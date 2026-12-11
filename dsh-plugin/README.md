@@ -53,7 +53,7 @@ POST /api/v1/sessions
 ## Requirements
 
 - DSH Web GUI and desktop Chrome or Edge for Web Serial.
-- The device flashed with the matching Agent Notice firmware and left on the `Agent Link` page.
+- The device flashed with the matching Agent Notice firmware. It boots directly into the `Agent Link` board and starts the service automatically; long-press OK returns to the menu.
 - Same LAN as the device; 2.4 GHz Wi-Fi; device reachable at the saved `http://<ip>:8080`.
 - Close `idf.py monitor` or any other program holding the USB serial port during setup.
 

@@ -135,9 +135,11 @@ http://127.0.0.1:<DSH-port>/passport
 
 Use desktop Chrome or Edge. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
 
-### 3. Put the device on the board
+### 3. Power on
 
-Open **Agent Link** on the device. Start a DSH session and the board will update on the next turn transition.
+The device boots directly into **Agent Link** and starts Wi-Fi and the HTTP board service. Long-press OK returns to the normal menu.
+
+Start a DSH session and the board updates from the 5-second snapshot heartbeat.
 
 ## Repository layout
 
@@ -160,6 +162,8 @@ LICENSE              MIT
 - **Sorting** — running first, then error, done, idle
 - **Retention** — completed/idle entries expire after 15 minutes when the next snapshot is built
 - **Push mode** — full snapshot on state changes (80 ms coalescing) plus a 5 s heartbeat; no assistant response body is transferred
+- **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent
+- **Boot behavior** — the device boots directly into Agent Link and starts Wi-Fi/HTTP automatically; long-press OK opens the menu
 
 ## Security
 
