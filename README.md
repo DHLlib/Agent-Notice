@@ -13,7 +13,7 @@
   <a href="#quick-start"><img alt="Flash in browser" src="https://img.shields.io/badge/install-local%20flasher-5eead4?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
-  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.2-5eead4?style=flat-square"></a>
+  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.3-5eead4?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -159,7 +159,7 @@ LICENSE              MIT
 - **Idle** — aborted or no recent activity
 - **Sorting** — running first, then error, done, idle
 - **Retention** — completed/idle entries expire after 15 minutes when the next snapshot is built
-- **Push mode** — event-driven with a 250 ms coalescing window; no assistant response body is transferred
+- **Push mode** — full snapshot on state changes (80 ms coalescing) plus a 5 s heartbeat; no assistant response body is transferred
 
 ## Security
 

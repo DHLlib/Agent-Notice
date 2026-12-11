@@ -14,7 +14,8 @@ The page uses the browser's Web Serial API to talk to an AI Passport over USB. W
 - Serves the setup page, stylesheet, and browser script from the package.
 - Web Serial setup: `ping`, `wifi.set`, serial notification toast.
 - Saves `{ deviceUrl, token }` in a DSH credential record after a successful Wi-Fi configuration.
-- Tracks live DSH sessions by project and pushes a **session board snapshot** on `turn/start`, `turn/end`, and first-user-label changes.
+- Tracks live DSH sessions by project and pushes a **full session board snapshot** on `turn/start`, `turn/end`, agent status changes, and first-user-label changes.
+- Pushes the same full snapshot every 5 seconds, so a rebooted device or newly opened Agent Link page converges without waiting for the next task.
 - Sends only project, session label, and state (`running`, `done`, `error`, `idle`); assistant response text is not sent to the device.
 - Agent tools: `passport_setup`, `passport_notify`, `passport_status`.
 - Device API used by the board: `POST /api/v1/sessions`.
@@ -47,6 +48,7 @@ POST /api/v1/sessions
 - Project headers are rendered as colored bands; sessions are indented below.
 - Colors: orange = running, green = done, red = failed, grey = idle.
 - Subagent sessions are excluded.
+- Live Agent status is read from `ctx.agents.list()` on every snapshot, so all running projects are included even after a Host restart.
 
 ## Requirements
 

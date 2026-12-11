@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'flasher')
-const VERSION = '0.3.2'
+const VERSION = '0.3.3'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
@@ -14,7 +14,8 @@ const SUMMARY_MAX_BYTES = 300
 const SESSION_LABEL_MAX = 11
 const PROJECT_LABEL_MAX = 14
 const BOARD_MAX_SESSIONS = 8
-const BOARD_PUSH_DELAY_MS = 250
+const BOARD_PUSH_DELAY_MS = 80
+const BOARD_HEARTBEAT_MS = 5000
 const BOARD_RETENTION_MS = 15 * 60 * 1000
 let lastBoard = null
 
@@ -597,6 +598,7 @@ function registerSessionBoard(ctx) {
         session: initialLabel || `#${session.id.slice(0, 8)}`,
         labelFromUser: Boolean(initialLabel),
         state: 'idle',
+        activeTurn: undefined,
         updatedAt: Date.now(),
       }
       sessions.set(session.id, entry)
@@ -604,7 +606,33 @@ function registerSessionBoard(ctx) {
     return entry
   }
 
+  const syncAgentStatus = () => {
+    let changed = false
+    for (const agent of ctx.agents.list()) {
+      const session = agent.session
+      if (!session || isSubagent(session)) continue
+      const entry = ensure(session)
+      if (agent.status === 'running') {
+        if (entry.activeTurn !== false && entry.state !== 'running') {
+          entry.state = 'running'
+          entry.activeTurn = true
+          entry.updatedAt = Date.now()
+          changed = true
+        }
+      } else {
+        entry.activeTurn = false
+        if (entry.state === 'running') {
+          entry.state = 'idle'
+          entry.updatedAt = Date.now()
+          changed = true
+        }
+      }
+    }
+    return changed
+  }
+
   const buildList = () => {
+    syncAgentStatus()
     const now = Date.now()
     for (const [id, entry] of sessions) {
       if (entry.state !== 'running' && now - entry.updatedAt > BOARD_RETENTION_MS) {
@@ -665,10 +693,11 @@ function registerSessionBoard(ctx) {
     timer.unref?.()
   }
 
-  const track = (session, state) => {
+  const track = (session, state, activeTurn) => {
     if (isSubagent(session)) return
     const entry = ensure(session)
     entry.state = state
+    entry.activeTurn = activeTurn
     entry.updatedAt = Date.now()
     schedule()
   }
@@ -676,23 +705,24 @@ function registerSessionBoard(ctx) {
   for (const session of ctx.sessions.list()) {
     if (!isSubagent(session)) ensure(session)
   }
+  syncAgentStatus()
   if (sessions.size > 0) schedule()
 
   const off = ctx.on('session/event', (session, event) => {
     if (isSubagent(session)) return
     try {
       if (event.type === 'turn/start') {
-        track(session, 'running')
+        track(session, 'running', true)
         return
       }
       if (event.type === 'turn/end') {
         const kind = event.data?.reason?.kind
         if (kind === 'completed') {
-          track(session, 'done')
+          track(session, 'done', false)
         } else if (kind === 'aborted' || kind === 'interrupted') {
-          track(session, 'idle')
+          track(session, 'idle', false)
         } else {
-          track(session, 'error')
+          track(session, 'error', false)
         }
         return
       }
@@ -713,14 +743,46 @@ function registerSessionBoard(ctx) {
     }
   })
 
+  const offAgentStatus = ctx.on('agent/status', (payload) => {
+    try {
+      const agent = payload?.agent
+      const status = payload?.status
+      const session = agent?.session
+      if (!session || isSubagent(session)) return
+      const entry = ensure(session)
+      if (status === 'running') {
+        if (entry.activeTurn !== false) {
+          entry.activeTurn = true
+          entry.state = 'running'
+          entry.updatedAt = Date.now()
+          schedule()
+        }
+      } else {
+        entry.activeTurn = false
+        if (entry.state === 'running') {
+          entry.state = 'idle'
+          entry.updatedAt = Date.now()
+          schedule()
+        }
+      }
+    } catch (error) {
+      console.warn(`[passport-dsh] agent status skipped: ${error.message}`)
+    }
+  })
+
+  const heartbeat = setInterval(() => schedule(), BOARD_HEARTBEAT_MS)
+  heartbeat.unref?.()
+
   return () => {
     disposed = true
     if (timer) clearTimeout(timer)
+    clearInterval(heartbeat)
     off()
+    offAgentStatus()
   }
 }
 
-export const inject = ['webServer', 'tools', 'credentials', 'sessions']
+export const inject = ['webServer', 'tools', 'credentials', 'sessions', 'agents']
 
 export function apply(ctx) {
   ctx.effect(() =>

@@ -443490,10 +443490,10 @@ index d39c848..0415ecd 100644
  )
 diff --git a/main/agent_notify.c b/main/agent_notify.c
 new file mode 100644
-index 0000000..47edac8
+index 0000000..9b617ed
 --- /dev/null
 +++ b/main/agent_notify.c
-@@ -0,0 +1,777 @@
+@@ -0,0 +1,793 @@
 +// main/agent_notify.c —— Agent 通知服务：Wi-Fi STA + HTTP server + USB 串口命令 + 通知队列。
 +#include "agent_notify.h"
 +
@@ -443612,6 +443612,20 @@ index 0000000..47edac8
 +    if (strcmp(state, "done") == 0) return AGENT_SESSION_DONE;
 +    if (strcmp(state, "error") == 0) return AGENT_SESSION_ERROR;
 +    return AGENT_SESSION_IDLE;
++}
++
++static bool board_equal(const agent_notify_board_t *left, const agent_notify_board_t *right)
++{
++    if (left->count != right->count) return false;
++    for (int i = 0; i < left->count; ++i) {
++        if (left->sessions[i].state != right->sessions[i].state ||
++            strcmp(left->sessions[i].id, right->sessions[i].id) != 0 ||
++            strcmp(left->sessions[i].project, right->sessions[i].project) != 0 ||
++            strcmp(left->sessions[i].session, right->sessions[i].session) != 0) {
++            return false;
++        }
++    }
++    return true;
 +}
 +
 +static bool enqueue_notification(const char *title, const char *summary, const char *status)
@@ -443759,8 +443773,10 @@ index 0000000..47edac8
 +
 +    if (!s_board_lock) return http_reply_error(req, "503 Service Unavailable", "board not ready");
 +    xSemaphoreTake(s_board_lock, portMAX_DELAY);
-+    next.revision = s_board.revision + 1;
-+    s_board = next;
++    if (!board_equal(&next, &s_board)) {
++        next.revision = s_board.revision + 1;
++        s_board = next;
++    }
 +    xSemaphoreGive(s_board_lock);
 +
 +    cJSON *reply = cJSON_CreateObject();
@@ -444365,7 +444381,7 @@ index a9258d9..6bdfac5 100644
 +esp_err_t demo_agent_notify_start(void); esp_err_t demo_agent_notify_stop(void);
 diff --git a/main/demo_agent_notify.c b/main/demo_agent_notify.c
 new file mode 100644
-index 0000000..79f5a42
+index 0000000..ba748f0
 --- /dev/null
 +++ b/main/demo_agent_notify.c
 @@ -0,0 +1,284 @@
@@ -444592,7 +444608,7 @@ index 0000000..79f5a42
 +{
 +    build_screen();
 +    s_board_rev = UINT32_MAX;
-+    s_timer = lv_timer_create(update_timer, 500, NULL);
++    s_timer = lv_timer_create(update_timer, 250, NULL);
 +    refresh_board();
 +}
 +
