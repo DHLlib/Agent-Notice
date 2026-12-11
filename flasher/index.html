@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install Agent Notice</title>
+  <meta name="description" content="Flash Agent Notice to a FoloToy AI Passport from your browser.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <img class="icon" src="icon.svg" width="64" height="64" alt="">
+      <p class="eyebrow">FOLOTOY AI PASSPORT · DSH</p>
+      <h1>Install Agent Notice</h1>
+      <p class="lede">A tiny project/session board for your agents. Flash it from Chrome or Edge — no ESP-IDF install.</p>
+      <div class="meta">
+        <span>ESP32-C3</span>
+        <span>8 MB flash</span>
+        <span>firmware 0.3.2</span>
+      </div>
+    </header>
+
+    <section class="card install-card">
+      <div class="card-head">
+        <h2>1. Connect and install</h2>
+        <p>Use a USB-C <strong>data</strong> cable. Put the device on the table; no button combo is needed.</p>
+      </div>
+
+      <div class="install-slot">
+        <esp-web-install-button manifest="manifest.json"></esp-web-install-button>
+      </div>
+
+      <p id="unsupported" class="notice" hidden>
+        This browser does not expose Web Serial. Use desktop Chrome or Edge over HTTPS or localhost.
+      </p>
+
+      <p class="fineprint">
+        This writes the bootloader, partition table, and application. The NVS partition is not erased, so Wi-Fi settings survive updates.
+      </p>
+    </section>
+
+    <section class="grid">
+      <article class="step">
+        <span class="num">2</span>
+        <h2>Open the setup page</h2>
+        <p>Start DSH, install the plugin from <code>dsh-plugin/</code>, and open <code>/passport</code> in the DSH Web GUI.</p>
+      </article>
+      <article class="step">
+        <span class="num">3</span>
+        <h2>Connect over USB</h2>
+        <p>Click <strong>Connect device</strong>, choose the USB JTAG/serial port, and let the page detect the firmware.</p>
+      </article>
+      <article class="step">
+        <span class="num">4</span>
+        <h2>Join Wi-Fi</h2>
+        <p>Enter a 2.4 GHz SSID and password. The device joins the LAN and starts showing the session board.</p>
+      </article>
+    </section>
+
+    <section class="card notes">
+      <h2>After flashing</h2>
+      <ul>
+        <li>The device reboots into the normal menu. Open <strong>Agent Link</strong> once to start the board.</li>
+        <li>Wi-Fi credentials are stored on the device only; they never reach DSH or the model.</li>
+        <li>Agents push project and session state — not the assistant's full response.</li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="https://github.com/DHLlib/Agent-Notice">GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/DHLlib/Agent-Notice/blob/master/firmware/README.md">Firmware notes</a>
+      <span>·</span>
+      <a href="https://github.com/DHLlib/Agent-Notice/blob/master/LICENSE">MIT</a>
+      <p>Independent community project. FoloToy AI Passport is a separate open-source project.</p>
+    </footer>
+  </main>
+
+  <script>
+    if (!('serial' in navigator)) {
+      document.getElementById('unsupported').hidden = false
+    }
+  </script>
+</body>
+</html>

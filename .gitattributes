@@ -1,2 +1,4 @@
 * text=auto
 *.patch -text
+*.bin -text
+*.jpg -text

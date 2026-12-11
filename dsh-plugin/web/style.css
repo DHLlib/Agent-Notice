@@ -202,6 +202,7 @@ textarea { resize: vertical; min-height: 58px; }
 .secret input { flex: 1; }
 
 .hint { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.hint a { color: var(--teal); }
 .hint-warn { color: var(--amber); }
 .hint[hidden] { display: none; }
 

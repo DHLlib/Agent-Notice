@@ -55,6 +55,16 @@ POST /api/v1/sessions
 - Same LAN as the device; 2.4 GHz Wi-Fi; device reachable at the saved `http://<ip>:8080`.
 - Close `idf.py monitor` or any other program holding the USB serial port during setup.
 
+## Browser flasher
+
+If the device does not have Agent Notice firmware yet, use the standalone browser flasher:
+
+```text
+https://dhlib.github.io/Agent-Notice/
+```
+
+It writes the bootloader, partition table, and application over Web Serial and preserves NVS.
+
 ## Security notes
 
 - The page is served on the DSH loopback origin; it does not expose a LAN listener.
