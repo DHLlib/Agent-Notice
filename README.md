@@ -1,57 +1,160 @@
-# Agent Notice
+<p align="center">
+  <img src="dsh-plugin/icon.svg" width="72" alt="Agent Notice icon">
+</p>
 
-A small, local-first notification bridge for FoloToy AI Passport, composed of:
+<h1 align="center">Agent Notice</h1>
 
-- `dsh-plugin/` — a DeepSeek Harness (DSH) Host plugin that exposes the `/passport` setup page, agent tools, and the project/session board.
-- `firmware/agent-notice.patch` — the device-side firmware change, applied on top of the FoloToy AI Passport firmware.
+<p align="center">
+  <strong>A tiny status board for your agents.</strong><br>
+  Know which project and session is running, finished, or failed — without opening a laptop.
+</p>
 
-The device screen is a compact project/session board, not a notification article:
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
+  <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
+  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.2-5eead4?style=flat-square"></a>
+  <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="firmware/README.md">Firmware</a> ·
+  <a href="dsh-plugin/README.md">DSH plugin</a> ·
+  <a href="https://github.com/DHLlib/Agent-Notice/issues">Issues</a>
+</p>
+
+---
+
+<p align="center">
+  <img src="assets/device.jpg" width="420" alt="Agent Notice running on a FoloToy AI Passport">
+</p>
+
+**Agent Notice** is a small, local-first companion for [DeepSeek Harness](https://github.com/deepseek-ai). It turns agent activity into a glanceable board on a 240×320 screen:
+
+- group sessions by project;
+- show the first 11 characters of the session title;
+- mark running sessions orange, completed green, failed red, and idle grey;
+- push state changes over the local network — never the assistant's full reply.
+
+It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of a DSH Host plugin plus a firmware patch.
+
+> This is an independent community project. FoloToy AI Passport is a separate open-source project; this repository is not affiliated with FoloToy.
+
+## Why
+
+A notification card is too much for a 240×320 display. A conversation summary is even worse.
+
+Agent Notice answers only the questions that matter at a glance:
 
 ```text
-AGENT                        1 运行
+AGENT                        2 运行
+human
+  kimi 和 deep               运行
 AI-passport
   还没刷到COM3                运行
 Home-Theater
   悬浮框右侧怎么有一片空        空闲
+BettaFish
+  分析一下这个项目的运行        空闲
 ```
 
-## Design
+No "task complete" banner. No repeated platform name. No wall of text. Just projects, sessions, and state.
 
-- One DSH Agent can own multiple projects and sessions.
-- Project identity comes from the session's `cwd` basename.
-- Session label comes from the first real user message, truncated to 11 characters.
-- `turn/start` marks a session running; `turn/end` marks it completed, failed, or idle.
-- Only session state is pushed; assistant response text is not sent to the device.
-- Status colors: orange = running, green = done, red = failed, grey = idle.
-- The device groups sessions by project and scrolls with UP/DOWN.
+## How it works
+
+```text
+DSH session events
+      │
+      ▼
+dsh-plugin ── project/session snapshot ── Wi-Fi ──► AI Passport
+      │                                                │
+      │                                                ├─ 240×320 board
+      └─ /passport setup page ◄── USB Web Serial ──────┘
+```
+
+The Host plugin watches session lifecycle events:
+
+| DSH event | Board state |
+| --- | --- |
+| `turn/start` | `running` (orange) |
+| `turn/end` + `completed` | `done` (green) |
+| `turn/end` + error/blocked | `error` (red) |
+| aborted or no activity | `idle` (grey) |
+
+Project identity comes from the session's `cwd`; the session label is the first real user message, truncated to 11 characters. Subagent sessions are excluded.
+
+## Quick start
+
+### 1. Build the device firmware
+
+Apply the firmware patch to a FoloToy AI Passport checkout:
+
+```bash
+git clone https://github.com/FoloToy/ai-passport.git
+cd ai-passport
+git apply /path/to/Agent-Notice/firmware/agent-notice.patch
+idf.py set-target esp32c3
+idf.py build
+```
+
+Flash the app partition (this preserves Wi-Fi credentials in NVS):
+
+```bash
+esptool.py --chip esp32c3 -p COM3 -b 460800 \
+  write_flash 0x10000 build/FoloToy-AI-Passport.bin
+```
+
+See [firmware/README.md](firmware/README.md) for the exact base commit, build environment, and HTTP protocol.
+
+### 2. Install the DSH plugin
+
+Install the bundle from [`dsh-plugin/`](dsh-plugin) using your DSH profile tooling, then open:
+
+```text
+http://127.0.0.1:<DSH-port>/passport
+```
+
+Use desktop Chrome or Edge. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
+
+### 3. Put the device on the board
+
+Open **Agent Link** on the device. Start a DSH session and the board will update on the next turn transition.
 
 ## Repository layout
 
 ```text
-dsh-plugin/
-  index.js            Host plugin: setup page, tools, board tracking
-  web/                Web Serial setup page
-  locale/             Plugin catalog text
-  cordis.patch.yml    DSH bundle patch
-firmware/
-  agent-notice.patch  Firmware patch against FoloToy AI Passport
-  README.md           Apply/build/flash instructions
+dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
+firmware/            Firmware patch and apply/build instructions
+assets/device.jpg    Device photo used above
+LICENSE              MIT
 ```
 
-## Plugin setup
+## Board rules
 
-1. Install the bundle from `dsh-plugin/` in a DSH profile.
-2. Open the DSH Web GUI at `/passport`.
-3. Connect the device with Chrome/Edge Web Serial and configure 2.4 GHz Wi-Fi.
-4. The plugin saves the device URL in DSH credentials; Wi-Fi credentials never reach DSH or the model.
-
-## Firmware
-
-See [`firmware/README.md`](firmware/README.md). The patch is verified against FoloToy AI Passport commit `c1edee1`.
+- **Project** — basename of `session.header.cwd`
+- **Session** — first real user message, max 11 characters
+- **Running** — `turn/start` observed
+- **Done** — `turn/end` with `completed`
+- **Error** — `turn/end` with error/blocked/max-tokens
+- **Idle** — aborted or no recent activity
+- **Sorting** — running first, then error, done, idle
+- **Retention** — completed/idle entries expire after 15 minutes when the next snapshot is built
+- **Push mode** — event-driven with a 250 ms coalescing window; no assistant response body is transferred
 
 ## Security
 
-- The page is served from the DSH loopback origin.
-- Wi-Fi credentials travel only from the page to the device over USB serial.
+- The setup page is served from the DSH loopback origin and does not expose a LAN listener.
+- Wi-Fi credentials move only from the page to the device over USB serial.
 - The device URL and optional token are stored in DSH credentials, not in this repository.
-- The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond a trusted network.
+- The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.
+
+## Acknowledgements
+
+- [FoloToy AI Passport](https://github.com/FoloToy/ai-passport) — open wearable AI hardware and BSP.
+- [DeepSeek Harness](https://github.com/deepseek-ai) — agent runtime and plugin host.
+- [LVGL](https://lvgl.io/) — embedded UI.
+- [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) — CJK glyphs, SIL Open Font License 1.1.
+
+## License
+
+[MIT](LICENSE) © 2026 DHLlib
