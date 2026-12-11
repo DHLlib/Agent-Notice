@@ -1,0 +1,64 @@
+# AI Passport DSH bridge
+
+A local DSH Host plugin that serves an AI Passport setup page at:
+
+```text
+http://127.0.0.1:<DSH-port>/passport
+```
+
+The page uses the browser's Web Serial API to talk to an AI Passport over USB. Wi‑Fi credentials are sent directly from the page to the device over the serial link; they are not sent to DSH, the model, or a remote service.
+
+## Scope
+
+- Registers `/passport` and `/passport/api/*` on the DSH web server.
+- Serves the setup page, stylesheet, and browser script from the package.
+- Web Serial setup: `ping`, `wifi.set`, serial notification toast.
+- Saves `{ deviceUrl, token }` in a DSH credential record after a successful Wi-Fi configuration.
+- Tracks live DSH sessions by project and pushes a **session board snapshot** on `turn/start`, `turn/end`, and first-user-label changes.
+- Sends only project, session label, and state (`running`, `done`, `error`, `idle`); assistant response text is not sent to the device.
+- Agent tools: `passport_setup`, `passport_notify`, `passport_status`.
+- Device API used by the board: `POST /api/v1/sessions`.
+- Manual notifications via `POST /api/v1/notify` still show a compact toast.
+
+## Device protocol
+
+The page writes `@PASSPORT` JSON lines over USB:
+
+```text
+@PASSPORT {"cmd":"ping"}
+@PASSPORT {"cmd":"wifi.set","ssid":"MyWiFi","password":"..."}
+@PASSPORT {"cmd":"notify","title":"Done","summary":"...","status":"success"}
+```
+
+The device HTTP app exposes:
+
+```text
+GET  /api/v1/health
+GET  /api/v1/status
+POST /api/v1/notify
+POST /api/v1/sessions
+```
+
+## Board rules
+
+- Project = `session.header.cwd` basename.
+- Session label = first real user message, truncated to 11 characters.
+- Running sessions sort first, then failed, completed, idle.
+- Project headers are rendered as colored bands; sessions are indented below.
+- Colors: orange = running, green = done, red = failed, grey = idle.
+- Subagent sessions are excluded.
+
+## Requirements
+
+- DSH Web GUI and desktop Chrome or Edge for Web Serial.
+- The device flashed with the matching Agent Notice firmware and left on the `Agent Link` page.
+- Same LAN as the device; 2.4 GHz Wi-Fi; device reachable at the saved `http://<ip>:8080`.
+- Close `idf.py monitor` or any other program holding the USB serial port during setup.
+
+## Security notes
+
+- The page is served on the DSH loopback origin; it does not expose a LAN listener.
+- Wi-Fi credentials stay in the page and the USB serial link; they are not stored by the Host.
+- The device URL and optional device token are stored in DSH credentials.
+- The device HTTP token is empty by default until a token is set through the serial protocol; use this on a trusted LAN only.
+- Session labels are rendered with a GB2312 font subset; rare or traditional characters may show a placeholder.

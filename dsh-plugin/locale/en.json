@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "AI Passport project/session board",
+    "description": "Adds the /passport setup page, three agent tools (passport_setup, passport_notify, passport_status), and a project-grouped session board on the device. The board shows running/completed/failed sessions by project, with 11-character session labels. Wi-Fi credentials stay in the page and USB link; configure the device once with Web Serial."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "AI Passport 项目/会话状态板",
+    "description": "提供 /passport 配网页、三个 Agent 工具（passport_setup、passport_notify、passport_status），以及设备端按项目分组的会话状态板。看板显示运行/完成/失败的会话，会话名截 11 字。Wi‑Fi 密码只留在页面和 USB 链路；设备通过 Web Serial 配网一次即可。"
+  }
+}

@@ -1,0 +1,3 @@
+- insert:
+    - id: passport-dsh
+      name: '@local/passport-dsh'
