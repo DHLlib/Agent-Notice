@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dhlib.github.io/Agent-Notice/"><img alt="Flash in browser" src="https://img.shields.io/badge/install-browser-5eead4?style=flat-square"></a>
+  <a href="#quick-start"><img alt="Flash in browser" src="https://img.shields.io/badge/install-local%20flasher-5eead4?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
   <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.2-5eead4?style=flat-square"></a>
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dhlib.github.io/Agent-Notice/"><strong>Install in your browser</strong></a> ·
+  <a href="#quick-start"><strong>Install locally</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="firmware/README.md">Firmware</a> ·
   <a href="dsh-plugin/README.md">DSH plugin</a> ·
@@ -87,15 +87,19 @@ Project identity comes from the session's `cwd`; the session label is the first 
 
 ## Quick start
 
-### 1. Flash from your browser
+### 1. Flash from the local DSH flasher
 
-Open the **[Agent Notice browser flasher](https://dhlib.github.io/Agent-Notice/)** in desktop Chrome or Edge:
+Start DSH and install the plugin from `dsh-plugin/`, then open:
+
+```text
+http://127.0.0.1:<DSH-port>/passport/flasher/
+```
 
 1. Connect the AI Passport with a USB-C **data** cable.
 2. Click **Install Agent Notice** and choose the USB JTAG/serial port.
 3. Keep the device connected until it reboots.
 
-The flasher writes the bootloader, partition table, and application; it does not erase NVS, so Wi-Fi settings survive updates.
+The flasher writes the bootloader, partition table, and application; it does not erase NVS, so Wi-Fi settings survive updates. ESP Web Tools is vendored into `flasher/esp-web-tools/`, so the page does not depend on a CDN.
 
 <details>
 <summary>Build the firmware from source instead</summary>
@@ -140,7 +144,7 @@ Open **Agent Link** on the device. Start a DSH session and the board will update
 ```text
 dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
 firmware/            Firmware patch and apply/build instructions
-flasher/             Static ESP Web Tools flasher page, deployed by GitHub Pages
+flasher/             Local browser flasher served at /passport/flasher/
 assets/device.jpg    Device photo used above
 LICENSE              MIT
 ```

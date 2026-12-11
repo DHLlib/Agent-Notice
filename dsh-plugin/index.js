@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises'
-import { dirname, join, basename } from 'node:path'
+import { dirname, join, basename, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
+const flasherDir = join(packageDir, '..', 'flasher')
 const VERSION = '0.3.2'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
@@ -297,6 +298,51 @@ async function serveFile(res, file, type) {
   }
 }
 
+const FLASHER_TYPES = new Map([
+  ['.html', 'text/html; charset=utf-8'],
+  ['.css', 'text/css; charset=utf-8'],
+  ['.js', 'text/javascript; charset=utf-8'],
+  ['.json', 'application/json; charset=utf-8'],
+  ['.svg', 'image/svg+xml'],
+  ['.bin', 'application/octet-stream'],
+])
+
+const FLASHER_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
+  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+async function serveFlasher(res, relativePath, headOnly) {
+  const relative = relativePath.replace(/^\/+/, '')
+  const file = resolve(flasherDir, relative || 'index.html')
+  const root = resolve(flasherDir) + sep
+  if (file !== resolve(flasherDir, 'index.html') && !file.startsWith(root)) {
+    send(res, 403, 'text/plain; charset=utf-8', 'Forbidden')
+    return
+  }
+
+  const extension = file.slice(file.lastIndexOf('.'))
+  const type = FLASHER_TYPES.get(extension)
+  if (!type) {
+    send(res, 404, 'text/plain; charset=utf-8', 'Not found')
+    return
+  }
+
+  try {
+    const body = await readFile(file)
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'Content-Type': type,
+      'Content-Length': body.byteLength,
+      'Content-Security-Policy': FLASHER_CSP,
+    })
+    if (headOnly) res.end()
+    else res.end(body)
+  } catch (error) {
+    send(res, 404, 'text/plain; charset=utf-8', `Flasher asset not found: ${relative}`)
+  }
+}
+
 async function handlePage(ctx, req, res) {
   const method = req.method ?? 'GET'
   if (method !== 'GET' && method !== 'HEAD' && method !== 'POST') {
@@ -305,6 +351,21 @@ async function handlePage(ctx, req, res) {
   }
 
   const path = requestPath(req)
+
+  if (path === '/passport/flasher') {
+    res.writeHead(302, { ...SECURITY_HEADERS, Location: '/passport/flasher/' })
+    res.end()
+    return
+  }
+
+  if (path === '/passport/flasher/' || path.startsWith('/passport/flasher/')) {
+    if (method !== 'GET' && method !== 'HEAD') {
+      send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed')
+      return
+    }
+    await serveFlasher(res, path.slice('/passport/flasher/'.length), method === 'HEAD')
+    return
+  }
 
   if (path === '/passport/api/health') {
     if (method === 'HEAD') {

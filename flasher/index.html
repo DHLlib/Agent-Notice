@@ -7,7 +7,8 @@
   <meta name="description" content="Flash Agent Notice to a FoloToy AI Passport from your browser.">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <script type="module" src="esp-web-tools/install-button.js"></script>
+  <script src="flasher.js" defer></script>
 </head>
 <body>
   <main>
@@ -78,11 +79,5 @@
       <p>Independent community project. FoloToy AI Passport is a separate open-source project.</p>
     </footer>
   </main>
-
-  <script>
-    if (!('serial' in navigator)) {
-      document.getElementById('unsupported').hidden = false
-    }
-  </script>
 </body>
 </html>

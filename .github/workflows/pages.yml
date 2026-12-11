@@ -1,11 +1,6 @@
 name: Deploy flasher
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - "flasher/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

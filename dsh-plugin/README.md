@@ -57,13 +57,13 @@ POST /api/v1/sessions
 
 ## Browser flasher
 
-If the device does not have Agent Notice firmware yet, use the standalone browser flasher:
+If the device does not have Agent Notice firmware yet, open the local flasher while DSH is running:
 
 ```text
-https://dhlib.github.io/Agent-Notice/
+http://127.0.0.1:<DSH-port>/passport/flasher/
 ```
 
-It writes the bootloader, partition table, and application over Web Serial and preserves NVS.
+It writes the bootloader, partition table, and application over Web Serial and preserves NVS. A standalone GitHub Pages mirror may also be available at `https://dhlib.github.io/Agent-Notice/` after Pages is enabled.
 
 ## Security notes
 
