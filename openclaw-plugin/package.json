@@ -1,0 +1,11 @@
+{
+  "name": "openclaw-agent-notice",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenClaw plugin that pushes session state to a FoloToy AI Passport board.",
+  "openclaw": {
+    "extensions": [
+      "./index.js"
+    ]
+  }
+}

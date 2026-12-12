@@ -1,0 +1,5 @@
+{
+  "id": "agent-notice",
+  "name": "Agent Notice",
+  "description": "Push OpenClaw session state to a FoloToy AI Passport board."
+}
