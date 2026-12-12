@@ -56,6 +56,7 @@ POST /api/v1/sessions     # full session-board snapshot
 ```json
 {
   "kind": "session-board",
+  "source": "dsh",
   "sessions": [
     {
       "id": "session-…",
@@ -67,4 +68,6 @@ POST /api/v1/sessions     # full session-board snapshot
 }
 ```
 
-States: `running`, `done`, `error`, `idle`.
+`source` identifies the host (for example `DSH` or `Kimi Code`). The device keeps one snapshot per source, merges them into a stable project-ordered board, and expires a silent source after 20 seconds. Multiple agents can therefore push at the same time without overwriting each other. The merged board holds up to 12 sessions, and each group header is rendered as `source/project`.
+
+States: `running`, `done`, `error`. `idle` is accepted for compatibility but filtered out of the displayed board.

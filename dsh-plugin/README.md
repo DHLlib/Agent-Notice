@@ -16,7 +16,8 @@ The page uses the browser's Web Serial API to talk to an AI Passport over USB. W
 - Saves `{ deviceUrl, token }` in a DSH credential record after a successful Wi-Fi configuration.
 - Tracks live DSH sessions by project and pushes a **full session board snapshot** on `turn/start`, `turn/end`, agent status changes, and first-user-label changes.
 - Pushes the same full snapshot every 5 seconds, so a rebooted device or newly opened Agent Link page converges without waiting for the next task.
-- Sends only project, session label, and state (`running`, `done`, `error`, `idle`); assistant response text is not sent to the device.
+- Sends only project, session label, and state (`running`, `done`, `error`); idle sessions are omitted, and assistant response text is not sent to the device.
+- Marks snapshots with `"source": "DSH"` so the device can merge them with other hosts.
 - Agent tools: `passport_setup`, `passport_notify`, `passport_status`.
 - Device API used by the board: `POST /api/v1/sessions`.
 - Manual notifications via `POST /api/v1/notify` still show a compact toast.
@@ -44,9 +45,9 @@ POST /api/v1/sessions
 
 - Project = `session.header.cwd` basename.
 - Session label = first real user message, truncated to 11 characters.
-- Running sessions sort first, then failed, completed, idle.
-- Project headers are rendered as colored bands; sessions are indented below.
-- Colors: orange = running, green = done, red = failed, grey = idle.
+- Running sessions sort first, then failed, completed; idle sessions are hidden.
+- Group headers are rendered as `DSH/<project>` and merged with other agent sources on the device.
+- Colors: orange = running, green = done, red = failed.
 - Subagent sessions are excluded.
 - Live Agent status is read from `ctx.agents.list()` on every snapshot, so all running projects are included even after a Host restart.
 

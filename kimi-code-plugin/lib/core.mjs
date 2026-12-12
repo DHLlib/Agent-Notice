@@ -33,8 +33,26 @@ function clampChars(value, maxChars) {
   return Array.from(String(value ?? '')).slice(0, maxChars).join('')
 }
 
+function textValue(value) {
+  if (value == null) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) {
+    return value.map(textValue).filter(Boolean).join('')
+  }
+  if (typeof value === 'object') {
+    for (const key of ['text', 'content', 'parts', 'blocks', 'segments', 'value', 'prompt', 'message', 'title', 'label']) {
+      if (key in value) {
+        const text = textValue(value[key])
+        if (text) return text
+      }
+    }
+  }
+  return ''
+}
+
 function cleanLabel(value) {
-  return String(value ?? '')
+  return textValue(value)
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean)
@@ -241,6 +259,7 @@ export function buildSessions(state) {
   const now = Date.now()
   const sessions = Object.values(state.sessions).filter((session) => {
     if (!session || typeof session !== 'object') return false
+    if (session.state === 'idle') return false
     const age = now - (Number(session.updatedAt) || 0)
     if (session.state === 'running') return age <= RUNNING_STALE_MS
     return age <= SESSION_RETENTION_MS
@@ -297,7 +316,7 @@ export async function pushBoard(state, config = loadConfig()) {
         'Content-Type': 'application/json',
         ...(config.token ? { 'X-Passport-Token': config.token } : {}),
       },
-      body: JSON.stringify({ kind: 'session-board', sessions, counts }),
+      body: JSON.stringify({ kind: 'session-board', source: 'Kimi Code', sessions, counts }),
       signal: controller.signal,
     })
     const text = await response.text()

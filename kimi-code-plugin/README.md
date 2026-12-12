@@ -19,7 +19,7 @@ It sends only project, 11-character session label, and state. It never sends the
 - A FoloToy AI Passport flashed with Agent Notice firmware, on the same LAN.
 - Device reachable at `http://<device-ip>:8080`.
 
-The device must already be connected to Wi-Fi. The one-time Wi-Fi setup page (`/passport`) ships with the DSH plugin; this Kimi Code plugin only sends board snapshots.
+The device must already be connected to Wi-Fi. This plugin ships its own `/passport` setup page (`setup-web.mjs`) so DSH is not required. The page configures Wi-Fi over Web Serial and saves the device URL to the plugin.
 
 ## Install
 
@@ -37,7 +37,21 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 
 ## Configure the device
 
-Run once from this directory:
+Start the standalone setup page:
+
+```bash
+node setup-web.mjs
+```
+
+Open the printed URL:
+
+```text
+http://127.0.0.1:8787/passport
+```
+
+Connect the AI Passport over USB-C, join 2.4 GHz Wi-Fi, and the page saves the device URL to the Kimi Code plugin automatically. The Wi-Fi password moves only between the page and the USB serial port; it is never sent to Kimi Code or the model.
+
+Alternative CLI:
 
 ```bash
 node setup.mjs --url http://192.168.1.20:8080
@@ -67,18 +81,22 @@ AGENT_NOTICE_HOME        # override state/config directory for tests
 
 | Kimi Code event | Board state |
 | --- | --- |
-| `SessionStart` | `idle` |
+| `SessionStart` | `idle` (hidden) |
 | `UserPromptSubmit` | label captured |
 | `TurnStarted` | `running` (orange) |
 | `Stop` | `done` (green) |
 | `StopFailure` | `error` (red) |
-| `Interrupt` | `idle` (grey) |
+| `Interrupt` | `idle` (hidden) |
 | `SessionHeartbeat` | keep alive |
 | `SessionEnd` | remove session |
+
+Idle sessions are intentionally not sent to the device. The board only displays running, completed, and failed work.
 
 All live sessions are stored in one state file, so multiple projects and sessions are pushed as a **full snapshot** rather than only the current session.
 
 The hook also starts a detached daemon that pushes the full snapshot every 5 seconds. This lets a rebooted device or a newly opened Agent Link board converge without waiting for the next task event.
+
+The snapshot includes `"source": "Kimi Code"`. The firmware keeps one board per source, merges DSH and Kimi Code sessions together, and expires a source after 20 seconds without a push. Running both hosts at once therefore does not overwrite the other board or retrigger the same audio cues. Group headers are rendered as `Kimi Code/<project>`.
 
 ## Files
 
@@ -88,6 +106,8 @@ hooks/agent-notice.mjs hook entry point; reads JSON from stdin
 lib/core.mjs           state, labels, board snapshot, device POST
 daemon.mjs             5s snapshot pusher; --stop to stop
 setup.mjs              device URL/token setup and health check
+setup-web.mjs          standalone /passport Web Serial setup page
+setup-page/            browser page served on 127.0.0.1
 ```
 
 Runtime state:

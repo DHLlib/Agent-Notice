@@ -64,6 +64,8 @@ test('sessions are grouped by project and SessionEnd removes one', () => {
   const state = blank()
   applyHook(state, { hook_event_name: 'SessionStart', session_id: 'a', cwd: 'D:\\Project\\A' })
   applyHook(state, { hook_event_name: 'SessionStart', session_id: 'b', cwd: 'D:\\Project\\B' })
+  applyHook(state, { hook_event_name: 'TurnStarted', session_id: 'a', cwd: 'D:\\Project\\A', prompt: '任务 A' })
+  applyHook(state, { hook_event_name: 'TurnStarted', session_id: 'b', cwd: 'D:\\Project\\B', prompt: '任务 B' })
   applyHook(state, { hook_event_name: 'Stop', session_id: 'b', cwd: 'D:\\Project\\B' })
 
   const board = buildSessions(state)
@@ -73,6 +75,28 @@ test('sessions are grouped by project and SessionEnd removes one', () => {
   applyHook(state, { hook_event_name: 'SessionEnd', session_id: 'a', cwd: 'D:\\Project\\A' })
   assert.equal(buildSessions(state).length, 1)
   assert.equal(buildSessions(state)[0].id, 'b')
+})
+
+test('idle sessions are hidden from the board', () => {
+  const state = blank()
+  applyHook(state, { hook_event_name: 'SessionStart', session_id: 'idle', cwd: 'D:\\Project\\idle' })
+  assert.equal(buildSessions(state).length, 0)
+  applyHook(state, { hook_event_name: 'TurnStarted', session_id: 'idle', cwd: 'D:\\Project\\idle', prompt: '开始' })
+  assert.equal(buildSessions(state).length, 1)
+  applyHook(state, { hook_event_name: 'Interrupt', session_id: 'idle', cwd: 'D:\\Project\\idle' })
+  assert.equal(buildSessions(state).length, 0)
+})
+
+test('object and array prompts become text, never [object Object]', () => {
+  const state = blank()
+  applyHook(state, {
+    hook_event_name: 'TurnStarted',
+    session_id: 's3',
+    prompt: [{ type: 'text', text: '修复支付回调' }, { type: 'text', text: '重复入账' }],
+    cwd: 'D:\\Project\\Demo\\payments',
+  })
+  assert.equal(state.sessions.s3.session, '修复支付回调重复入账')
+  assert.ok(!state.sessions.s3.session.includes('object'))
 })
 
 test('device URL gets an explicit port', () => {

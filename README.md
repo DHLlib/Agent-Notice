@@ -13,8 +13,8 @@
   <a href="#quick-start"><img alt="Flash in browser" src="https://img.shields.io/badge/install-local%20flasher-5eead4?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
-  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.3-5eead4?style=flat-square"></a>
-  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.0-7c3aed?style=flat-square"></a>
+  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.4-5eead4?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.1-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -37,7 +37,7 @@
 
 - group sessions by project;
 - show the first 11 characters of the session title;
-- mark running sessions orange, completed green, failed red, and idle grey;
+- mark running sessions orange, completed green, and failed red; idle sessions stay off the board;
 - push state changes over the local network — never the assistant's full reply.
 
 It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of a DSH Host plugin plus a firmware patch.
@@ -52,40 +52,40 @@ Agent Notice answers only the questions that matter at a glance:
 
 ```text
 AGENT                        2 运行
-human
+DSH/human
   kimi 和 deep               运行
-AI-passport
+DSH/AI-passport
   还没刷到COM3                运行
-Home-Theater
-  悬浮框右侧怎么有一片空        空闲
-BettaFish
-  分析一下这个项目的运行        空闲
+Kimi Code/login-page
+  把登录页改成分栏             完成
+Kimi Code/payments
+  修复支付回调                 失败
 ```
 
-No "task complete" banner. No repeated platform name. No wall of text. Just projects, sessions, and state.
+No "task complete" banner. No repeated platform name. No wall of text. Just `Agent/Project`, sessions, and a visible task state.
 
 ## How it works
 
 ```text
-DSH session events
+DSH / Kimi Code events
       │
       ▼
-dsh-plugin ── project/session snapshot ── Wi-Fi ──► AI Passport
-      │                                                │
-      │                                                ├─ 240×320 board
-      └─ /passport setup page ◄── USB Web Serial ──────┘
+host plugin ── Agent/Project snapshot ── Wi-Fi ──► AI Passport
+      │                                             │
+      │                                             ├─ 240×320 board
+      └─ /passport setup page ◄── USB Web Serial ───┘
 ```
 
-The Host plugin watches session lifecycle events:
+The host plugins watch session lifecycle events:
 
-| DSH event | Board state |
+| Event | Board state |
 | --- | --- |
-| `turn/start` | `running` (orange) |
-| `turn/end` + `completed` | `done` (green) |
-| `turn/end` + error/blocked | `error` (red) |
-| aborted or no activity | `idle` (grey) |
+| DSH `turn/start` / Kimi `TurnStarted` | `running` (orange) |
+| DSH `turn/end` + completed / Kimi `Stop` | `done` (green) |
+| DSH error/blocked / Kimi `StopFailure` | `error` (red) |
+| aborted, interrupted, or never started | hidden `idle` |
 
-Project identity comes from the session's `cwd`; the session label is the first real user message, truncated to 11 characters. Subagent sessions are excluded.
+Project identity comes from the session's `cwd`; the session label is the first real user message, truncated to 11 characters. Subagent sessions are excluded. Each group is rendered as `Agent/Project`.
 
 ## Quick start
 
@@ -149,13 +149,21 @@ Kimi Code 2.7+ with Node.js 18+ on `PATH`:
 /reload
 ```
 
-Then point the hooks at the device:
+Then start the standalone `/passport` setup page:
+
+```bash
+node kimi-code-plugin/setup-web.mjs
+```
+
+Open `http://127.0.0.1:8787/passport`, connect the device over USB, and finish Wi-Fi setup. The page belongs to the Kimi Code plugin and writes the device URL automatically; no DSH installation is required.
+
+The CLI alternative is:
 
 ```bash
 node kimi-code-plugin/setup.mjs --url http://<device-ip>:8080
 ```
 
-The one-time Wi-Fi setup page (`/passport`) still comes from the DSH plugin; the Kimi Code plugin only sends board snapshots. The hooks run locally, keep all project/session state in one file, and push a full snapshot through a 5-second daemon. See [kimi-code-plugin/README.md](kimi-code-plugin/README.md).
+The hooks run locally, keep all project/session state in one file, and push a full snapshot through a 5-second daemon. See [kimi-code-plugin/README.md](kimi-code-plugin/README.md).
 
 ### 3. Power on
 
@@ -176,21 +184,22 @@ LICENSE              MIT
 
 ## Board rules
 
-- **Project** — basename of the session `cwd`
+- **Group** — `AgentName/Project`, e.g. `DSH/AI-passport` or `Kimi Code/login-page`
 - **Session** — first real user message, max 11 characters
 - **Running** — DSH `turn/start`, or Kimi Code `TurnStarted`
 - **Done** — DSH `turn/end` with `completed`, or Kimi Code `Stop`
 - **Error** — DSH error/blocked/max-tokens, or Kimi Code `StopFailure`
-- **Idle** — aborted, interrupted, or no recent activity
-- **Sorting** — running first, then error, done, idle
+- **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, or after a DSH aborted/interrupted turn. It is not sent to the board.
+- **Sorting** — running first, then error, done; hidden idle sessions do not participate.
 - **Retention** — completed/idle entries expire after 15 minutes; running entries go stale after 10 minutes without a heartbeat
 - **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
+- **Multi-agent** — each host sends a `source`; the device merges DSH and Kimi Code snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent
 - **Boot behavior** — the device boots directly into Agent Link and starts Wi-Fi/HTTP automatically; long-press OK opens the menu
 
 ## Security
 
-- The setup page is served from the DSH loopback origin and does not expose a LAN listener.
+- The DSH `/passport` page is served from the DSH loopback origin; the Kimi Code plugin serves its own loopback `/passport` page. Neither page exposes a LAN listener.
 - Wi-Fi credentials move only from the page to the device over USB serial.
 - The device URL and optional token are stored in DSH credentials or the Kimi Code home, not in this repository.
 - The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.

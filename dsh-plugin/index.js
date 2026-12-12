@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'flasher')
-const VERSION = '0.3.3'
+const VERSION = '0.3.4'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
@@ -278,7 +278,7 @@ async function pushSessionBoard(ctx, sessions) {
     {
       method: 'POST',
       headers: deviceHeaders(device),
-      body: JSON.stringify({ kind: 'session-board', sessions, counts }),
+      body: JSON.stringify({ kind: 'session-board', source: 'DSH', sessions, counts }),
     },
     5000,
   )
@@ -642,6 +642,7 @@ function registerSessionBoard(ctx) {
 
     const groups = new Map()
     for (const entry of sessions.values()) {
+      if (entry.state === 'idle') continue
       if (!groups.has(entry.project)) groups.set(entry.project, [])
       groups.get(entry.project).push(entry)
     }

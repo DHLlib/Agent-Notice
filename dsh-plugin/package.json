@@ -1,6 +1,6 @@
 {
   "name": "@local/passport-dsh",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "type": "module",
   "description": "Local AI Passport setup page served by DSH at /passport.",
