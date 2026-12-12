@@ -57,7 +57,7 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **DeepSeek Harness (DSH)** | ✅ Verified | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
 
-Both integrations are verified end-to-end with firmware **0.4.1**: session tracking,
+Both integrations are verified end-to-end with firmware **0.4.2**: session tracking,
 `Agent/Project` grouping, running/done/error colors, the `/passport` setup page,
 and multi-agent board merging.
 
