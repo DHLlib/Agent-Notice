@@ -443491,10 +443491,10 @@ index d39c848..5895814 100644
  )
 diff --git a/main/agent_notify.c b/main/agent_notify.c
 new file mode 100644
-index 0000000..432ed73
+index 0000000..3f965e5
 --- /dev/null
 +++ b/main/agent_notify.c
-@@ -0,0 +1,981 @@
+@@ -0,0 +1,980 @@
 +// main/agent_notify.c —— Agent 通知服务：Wi-Fi STA + HTTP server + USB 串口命令 + 通知队列。
 +#include "agent_notify.h"
 +
@@ -444465,12 +444465,11 @@ index 0000000..432ed73
 +        copy_text(stats->name, sizeof(stats->name), source->name);
 +        stats->active = now - source->last_seen_us <= AGENT_SOURCE_TTL_US;
 +        for (int j = 0; j < source->count; ++j) {
-+            ++stats->total;
 +            switch (source->sessions[j].state) {
-+            case AGENT_SESSION_RUNNING: ++stats->running; break;
-+            case AGENT_SESSION_DONE: ++stats->done; break;
-+            case AGENT_SESSION_ERROR: ++stats->error; break;
-+            default: ++stats->idle; break;
++            case AGENT_SESSION_RUNNING: ++stats->running; ++stats->total; break;
++            case AGENT_SESSION_DONE: ++stats->done; ++stats->total; break;
++            case AGENT_SESSION_ERROR: ++stats->error; ++stats->total; break;
++            default: break;
 +            }
 +        }
 +    }
@@ -444478,10 +444477,10 @@ index 0000000..432ed73
 +}
 diff --git a/main/agent_notify.h b/main/agent_notify.h
 new file mode 100644
-index 0000000..4f8f711
+index 0000000..93adc2e
 --- /dev/null
 +++ b/main/agent_notify.h
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,88 @@
 +// main/agent_notify.h —— Agent 通知服务：Wi-Fi STA + HTTP + USB 串口 + 通知队列。
 +#pragma once
 +
@@ -444527,7 +444526,6 @@ index 0000000..4f8f711
 +    int running;
 +    int done;
 +    int error;
-+    int idle;
 +} agent_notify_source_stats_t;
 +
 +typedef struct {
@@ -444763,10 +444761,10 @@ index a9258d9..6bdfac5 100644
 +esp_err_t demo_agent_notify_start(void); esp_err_t demo_agent_notify_stop(void);
 diff --git a/main/demo_agent_notify.c b/main/demo_agent_notify.c
 new file mode 100644
-index 0000000..3d44ceb
+index 0000000..35a4830
 --- /dev/null
 +++ b/main/demo_agent_notify.c
-@@ -0,0 +1,703 @@
+@@ -0,0 +1,692 @@
 +// main/demo_agent_notify.c —— Agent Link 会话看板：按项目分组显示运行/完成状态。
 +#include "demo.h"
 +
@@ -444843,7 +444841,6 @@ index 0000000..3d44ceb
 +    lv_obj_t *name;
 +    lv_obj_t *active;
 +    lv_obj_t *counts1;
-+    lv_obj_t *counts2;
 +    agent_notify_source_stats_t stats;
 +} agent_row_t;
 +
@@ -444990,21 +444987,19 @@ index 0000000..3d44ceb
 +    int total = row->stats.total;
 +    if (total <= 0) return;
 +
-+    const int values[4] = {
++    const int values[3] = {
 +        row->stats.running,
 +        row->stats.done,
 +        row->stats.error,
-+        row->stats.idle,
 +    };
-+    const uint32_t colors[4] = {
++    const uint32_t colors[3] = {
 +        COLOR_ORANGE,
 +        COLOR_GREEN,
 +        COLOR_RED,
-+        COLOR_GREY,
 +    };
 +
 +    float start = 0;
-+    for (int i = 0; i < 4; ++i) {
++    for (int i = 0; i < 3; ++i) {
 +        if (values[i] <= 0) continue;
 +        float span = 360.0f * (float)values[i] / (float)total;
 +        float gap = span > 8.0f ? 2.0f : 0.0f;
@@ -445054,14 +445049,11 @@ index 0000000..3d44ceb
 +
 +        row->counts1 = label(s_agents, 64, y + 21, "", COLOR_MUTED, &app_font_14_cjk);
 +        lv_obj_set_width(row->counts1, 170);
-+        row->counts2 = label(s_agents, 64, y + 38, "", COLOR_MUTED, &app_font_14_cjk);
-+        lv_obj_set_width(row->counts2, 170);
 +
 +        set_visible(row->ring, false);
 +        set_visible(row->name, false);
 +        set_visible(row->active, false);
 +        set_visible(row->counts1, false);
-+        set_visible(row->counts2, false);
 +    }
 +
 +    s_agents_empty = label(s_agents, 0, 0, "暂无 Agent", COLOR_MUTED, &app_font_14_cjk);
@@ -445261,7 +445253,6 @@ index 0000000..3d44ceb
 +            set_visible(row->name, false);
 +            set_visible(row->active, false);
 +            set_visible(row->counts1, false);
-+            set_visible(row->counts2, false);
 +            continue;
 +        }
 +
@@ -445276,18 +445267,15 @@ index 0000000..3d44ceb
 +        lv_obj_set_style_text_color(row->active,
 +                                    lv_color_hex(row->stats.active ? COLOR_GREEN : COLOR_GREY), 0);
 +
-+        char line1[48];
-+        char line2[48];
-+        snprintf(line1, sizeof(line1), "运行 %d · 完成 %d", row->stats.running, row->stats.done);
-+        snprintf(line2, sizeof(line2), "失败 %d · 空闲 %d", row->stats.error, row->stats.idle);
++        char line1[64];
++        snprintf(line1, sizeof(line1), "运行 %d · 完成 %d · 失败 %d",
++                 row->stats.running, row->stats.done, row->stats.error);
 +        set_text(row->counts1, line1);
-+        set_text(row->counts2, line2);
 +
 +        set_visible(row->ring, true);
 +        set_visible(row->name, true);
 +        set_visible(row->active, true);
 +        set_visible(row->counts1, true);
-+        set_visible(row->counts2, true);
 +        lv_obj_invalidate(row->ring);
 +    }
 +
@@ -445409,7 +445397,6 @@ index 0000000..3d44ceb
 +        s_agent_rows[i].name = NULL;
 +        s_agent_rows[i].active = NULL;
 +        s_agent_rows[i].counts1 = NULL;
-+        s_agent_rows[i].counts2 = NULL;
 +    }
 +    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
 +        s_rows[i].band = NULL;
