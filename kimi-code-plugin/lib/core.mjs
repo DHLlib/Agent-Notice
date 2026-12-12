@@ -365,7 +365,7 @@ export function ensureDaemon() {
 
   try {
     const child = spawn(process.execPath, [daemonPath], {
-      cwd: pluginRoot,
+      cwd: dataDir,
       detached: true,
       stdio: 'ignore',
       env: {

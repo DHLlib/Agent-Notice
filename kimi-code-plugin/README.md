@@ -33,6 +33,16 @@ From this directory:
 
 Or use the `/plugins` UI in Kimi Code and select this directory.
 
+### Windows upgrade note
+
+If `/plugins install` fails with `EBUSY` or `resource busy or locked`, a previously started daemon still holds the managed plugin directory. Stop it and retry:
+
+```powershell
+node "$env:USERPROFILE\.kimi-code\plugins\managed\agent-notice\daemon.mjs" --stop
+```
+
+Version 0.1.2 and newer keep the daemon's working directory in `~/.kimi-code/agent-notice`, so future reinstalls do not lock the plugin directory.
+
 The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run with the plugin root as their working directory.
 
 ## Configure the device
