@@ -409,6 +409,10 @@ function init() {
   $('clear-log').addEventListener('click', () => {
     $('log').textContent = ''
   })
+  $('back-to-dsh')?.addEventListener('click', (event) => {
+    event.preventDefault()
+    if (history.length > 1) history.back()
+  })
 
   navigator.serial?.addEventListener('disconnect', (event) => {
     if (event.port === state.port) {

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'flasher')
-const VERSION = '0.3.6'
+const VERSION = '0.3.9'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
@@ -443,6 +443,16 @@ async function handlePage(ctx, req, res) {
     } catch (error) {
       sendJson(res, 502, { ok: false, error: error.message })
     }
+    return
+  }
+
+  if (path === '/passport/api/open') {
+    if (method !== 'POST') {
+      sendJson(res, 405, { ok: false, error: 'method not allowed' })
+      return
+    }
+    const url = setupUrl(ctx)
+    sendJson(res, 200, { ok: true, url, opened: openInBrowser(url) })
     return
   }
 
