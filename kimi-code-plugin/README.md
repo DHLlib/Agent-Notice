@@ -33,10 +33,11 @@ From this directory:
 
 Or use the `/plugins` UI in Kimi Code and select this directory.
 
-Start a Kimi Code session after enabling. If no device is configured yet, the
-first `SessionStart` starts the standalone setup page and opens it in the default
-browser. That onboarding attempt is remembered; later sessions only read the
-local config and do not reopen the page. No shell command is required.
+Start a Kimi Code session after enabling. The first session after a plugin
+install, reinstall, or update starts the setup page and opens it in the default
+browser once, even if a device was configured before. The marker stores the
+installation identity (`installedAt`), so a same-version reinstall also opens
+the page once, while ordinary sessions stay silent. No shell command is required.
 
 ### Windows upgrade note
 
@@ -52,8 +53,9 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 
 ## Configure the device
 
-The first Kimi Code session opens the setup page automatically when no device is
-configured. This happens once; later sessions stay silent. For a manual fallback:
+The first Kimi Code session after install/reinstall/update opens the setup page
+once, even when a device is already configured. Later sessions stay silent. For
+a manual fallback:
 
 ```bash
 node setup-web.mjs --open

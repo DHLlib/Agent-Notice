@@ -14,7 +14,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
   <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.4-5eead4?style=flat-square"></a>
-  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.4-7c3aed?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.6-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -149,7 +149,7 @@ Kimi Code 2.7+ with Node.js 18+ on `PATH`:
 /reload
 ```
 
-Start a Kimi Code session. If the device is not configured yet, the first unconfigured session automatically starts the `/passport` setup page and opens it in the browser. Connect the device over USB and finish Wi-Fi setup; the page writes the device URL automatically. Later sessions do not reopen it. No DSH installation is required.
+Start a Kimi Code session. The first session after plugin install, reinstall, or update automatically starts the `/passport` setup page and opens it in the browser once, even if a device was configured before. This includes a same-version reinstall. Later sessions stay silent. No DSH installation is required.
 
 Manual fallback:
 

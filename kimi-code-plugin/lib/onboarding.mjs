@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process'
 import {
   dataDir,
   kimiHome,
-  loadConfig,
   onboardingMarkerPath,
   pluginRoot,
 } from './core.mjs'
@@ -13,8 +12,28 @@ const descriptorPath = path.join(dataDir, 'setup-web.json')
 const markerPath = onboardingMarkerPath
 const lockPath = path.join(dataDir, 'setup-web.lock')
 const setupWebPath = path.join(pluginRoot, 'setup-web.mjs')
+const installedJsonPath = path.join(kimiHome, 'plugins', 'installed.json')
 const LOCK_STALE_MS = 30_000
 const NO_OPEN = process.env.AGENT_NOTICE_NO_OPEN === '1'
+
+function pluginVersion() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(pluginRoot, 'kimi.plugin.json'), 'utf8')).version || '0'
+  } catch {
+    return '0'
+  }
+}
+
+function installIdentity() {
+  try {
+    const installed = JSON.parse(fs.readFileSync(installedJsonPath, 'utf8'))
+    const entry = Array.isArray(installed.plugins)
+      ? installed.plugins.find((plugin) => plugin?.id === 'agent-notice')
+      : null
+    if (entry?.installedAt) return `install:${entry.installedAt}:version:${pluginVersion()}`
+  } catch {}
+  return `version:${pluginVersion()}`
+}
 
 function openBrowser(url) {
   if (NO_OPEN) return
@@ -47,7 +66,7 @@ function existingServer() {
 function alreadyShown() {
   try {
     const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'))
-    return Boolean(marker.shownAt)
+    return Boolean(marker.shownAt) && marker.installId === installIdentity()
   } catch {
     return false
   }
@@ -57,12 +76,12 @@ function markShown() {
   fs.mkdirSync(dataDir, { recursive: true })
   fs.writeFileSync(markerPath, JSON.stringify({
     shownAt: new Date().toISOString(),
-    version: '0.1.4',
+    installId: installIdentity(),
+    version: pluginVersion(),
   }, null, 2))
 }
 
 export function maybeOpenSetup() {
-  if (loadConfig()) return false
   if (alreadyShown()) return false
 
   const running = existingServer()

@@ -112,7 +112,6 @@ export function saveConfig(config) {
   const temp = `${configPath}.${process.pid}.tmp`
   fs.writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
   fs.renameSync(temp, configPath)
-  fs.rmSync(onboardingMarkerPath, { force: true })
 }
 
 export function clearConfig() {
