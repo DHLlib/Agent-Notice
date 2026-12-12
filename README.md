@@ -1,3 +1,7 @@
+<p align="right">
+  <a href="README.zh-CN.md">简体中文</a> · <strong>English</strong>
+</p>
+
 <p align="center">
   <img src="dsh-plugin/icon.svg" width="72" alt="Agent Notice icon">
 </p>
