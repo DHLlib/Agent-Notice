@@ -47,6 +47,8 @@
 | 使用 DeepSeek Harness | 安装 `dsh-plugin/`，使用 DSH 工具或设置页 |
 | 使用 Kimi Code | 安装 `kimi-code-plugin/`，使用 `/agent-notice:setup` |
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
+| 使用 OpenClaw | 安装 `openclaw-plugin/`（实验性），配置 `~/.openclaw/agent-notice.json` |
+| 使用 Hermes | 安装 `hermes-plugin/`（实验性），配置 `~/.hermes/agent-notice.json` |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -56,6 +58,8 @@
 dsh / DeepSeek Harness  → DSH
 kimi / kimi-code        → Kimi Code
 claude                  → Claude Code
+openclaw                → OpenClaw
+hermes                  → Hermes
 ```
 
 ---

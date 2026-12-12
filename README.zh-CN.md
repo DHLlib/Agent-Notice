@@ -20,6 +20,8 @@
   <a href="dsh-plugin/README.md"><img alt="DSH 插件" src="https://img.shields.io/badge/DSH%20plugin-0.4.0-5eead4?style=flat-square"></a>
   <a href="kimi-code-plugin/README.md"><img alt="Kimi Code 插件" src="https://img.shields.io/badge/Kimi%20Code%20plugin-0.1.17-7c3aed?style=flat-square"></a>
   <a href="claude-code-plugin/README.md"><img alt="Claude Code 插件" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.0-f59e0b?style=flat-square"></a>
+  <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.0-0ea5e9?style=flat-square"></a>
+  <a href="hermes-plugin/README.md"><img alt="Hermes 插件" src="https://img.shields.io/badge/Hermes%20plugin-0.1.0-14b8a6?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -32,6 +34,8 @@
   <a href="dsh-plugin/README.md">DSH 插件</a> ·
   <a href="kimi-code-plugin/README.md">Kimi Code 插件</a> ·
   <a href="claude-code-plugin/README.md">Claude Code 插件</a> ·
+  <a href="openclaw-plugin/README.md">OpenClaw 插件</a> ·
+  <a href="hermes-plugin/README.md">Hermes 插件</a> ·
   <a href="https://github.com/DHLlib/Agent-Notice/issues">Issues</a>
 </p>
 
@@ -41,14 +45,14 @@
   <img src="assets/device.jpg" width="420" alt="运行在 FoloToy AI Passport 上的 Agent Notice">
 </p>
 
-**Agent Notice** 是一个本地优先的小型伴侣，面向 [DeepSeek Harness](https://github.com/deepseek-ai)、[Kimi Code](https://github.com/MoonshotAI/kimi-code) 和 [Claude Code](https://code.claude.com/)。它把 Agent 的活动变成一块 240×320 的桌面看板，一眼就能看懂：
+**Agent Notice** 是一个本地优先的小型伴侣，面向 [DeepSeek Harness](https://github.com/deepseek-ai)、[Kimi Code](https://github.com/MoonshotAI/kimi-code)、[Claude Code](https://code.claude.com/)、[OpenClaw](https://openclaw.ai/) 和 [Hermes](https://hermesagent.com/)。它把 Agent 的活动变成一块 240×320 的桌面看板，一眼就能看懂：
 
 - 按项目分组展示会话；
 - 显示会话标题的前 11 个字符；
 - 运行中为橙色，已完成为绿色，失败为红色；空闲会话不上屏；
 - 通过局域网推送状态变化，不传 Assistant 的完整回复。
 
-它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code 和 Claude Code 的宿主插件，以及一个固件补丁组成。
+它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code、Claude Code、OpenClaw 和 Hermes 的宿主插件，以及一个固件补丁组成。
 
 > 这是一个独立的社区项目。FoloToy AI Passport 是另一个开源项目，本仓库与 FoloToy 没有隶属关系。
 
@@ -59,10 +63,12 @@
 | **DeepSeek Harness (DSH)** | ✅ 已验证 | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ 实验性 | [`claude-code-plugin/`](claude-code-plugin) |
+| **OpenClaw** | ⚠️ 实验性 | [`openclaw-plugin/`](openclaw-plugin) |
+| **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness 和 Kimi Code 均已在固件 **0.4.3** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。Claude Code 为实验性支持：状态机与 hook 路径已测试，但尚未在真实 Claude Code 安装中加载验证。
+DeepSeek Harness 和 Kimi Code 均已在固件 **0.4.3** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。Claude Code、OpenClaw 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
 
-其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。
+其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、**8 个会话**，五个 runtime 同时运行可能挤掉最旧的来源。
 
 > **AI Agent：** 请从 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) 开始，里面包含安装、配网、API、验证和排障步骤。
 
@@ -89,7 +95,7 @@ Kimi Code/payments
 ## 工作原理
 
 ```text
-DSH / Kimi Code / Claude Code 事件
+DSH / Kimi Code / Claude Code / OpenClaw / Hermes 事件
       │
       ▼
 宿主插件 ── Agent/项目 快照 ── Wi-Fi ──► AI Passport
@@ -102,10 +108,10 @@ DSH / Kimi Code / Claude Code 事件
 
 | 事件 | 看板状态 |
 | --- | --- |
-| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` | `running`（橙色） |
-| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` | `done`（绿色） |
-| DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` | `error`（红色） |
-| 中止、中断或从未开始 / Claude `SessionStart` / `Interrupt` | 隐藏的 `idle` |
+| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` | `running`（橙色） |
+| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` | `done`（绿色） |
+| DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error`（红色） |
+| 中止、中断或从未开始 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | 隐藏的 `idle` |
 
 项目名来自会话的 `cwd`；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
 
@@ -225,11 +231,43 @@ node claude-code-plugin/setup-web.mjs --open
 
 Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，状态与设备配置保存在该目录。详见 [claude-code-plugin/README.md](claude-code-plugin/README.md)。
 
+#### OpenClaw（实验性）
+
+把 [`openclaw-plugin/`](openclaw-plugin) 作为本地插件安装并启用，然后配置：
+
+```text
+~/.openclaw/agent-notice.json
+```
+
+```json
+{ "deviceUrl": "http://<device-ip>:8080", "token": "" }
+```
+
+插件使用 `definePluginEntry` 和 `api.on` 的
+`session_start` / `before_agent_run` / `agent_end` / `session_end`。
+详见 [openclaw-plugin/README.md](openclaw-plugin/README.md)。
+
+#### Hermes（实验性）
+
+把 [`hermes-plugin/`](hermes-plugin) 放到 `~/.hermes/plugins/agent-notice/`，
+在 `~/.hermes/config.yaml` 的 `plugins.enabled` 中加入 `agent-notice`，然后配置：
+
+```text
+~/.hermes/agent-notice.json
+```
+
+```json
+{ "deviceUrl": "http://<device-ip>:8080", "token": "" }
+```
+
+插件注册 `on_session_start`、`pre_llm_call`、`post_llm_call`、`on_session_end`。
+详见 [hermes-plugin/README.md](hermes-plugin/README.md)。
+
 ### 3. 开机
 
 设备会直接启动到 **Agent Link**，自动连接 Wi-Fi 并启动 HTTP 看板服务。长按 OK 返回普通菜单。
 
-启动 DSH、Kimi Code 或 Claude Code 会话，看板会随 5 秒快照心跳更新。
+启动 DSH、Kimi Code、Claude Code、OpenClaw 或 Hermes 会话，看板会随 5 秒快照心跳更新。
 
 ## 仓库结构
 
@@ -237,6 +275,8 @@ Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，状态与设备配置保�
 dsh-plugin/          DSH 宿主插件、配网页、工具、会话追踪
 kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
+openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置（实验性）
+hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
 firmware/            固件补丁与构建说明
 flasher/             本地浏览器烧录页，路径 /passport/flasher/
 docs/AGENT-GUIDE.md  面向 AI Agent 的使用、API、验证与排障
@@ -255,7 +295,7 @@ LICENSE              MIT
 - **排序** — 运行中优先，然后失败、完成；隐藏的空闲会话不参与
 - **保留** — 完成/空闲条目 15 分钟后过期；运行中的条目 10 分钟没有心跳后过期
 - **推送模式** — 状态变化时推送完整快照，外加 5 秒心跳；不传输 Assistant 回复正文
-- **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code 和 Claude Code 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
+- **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code、Claude Code、OpenClaw 和 Hermes 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
 - **声音提示** — ready、running、done、error 和手动通知有短提示音；心跳保持安静
 - **启动行为** — 设备直接进入 Agent Link，自动启动 Wi-Fi/HTTP；长按 OK 打开菜单
 
@@ -263,7 +303,7 @@ LICENSE              MIT
 
 - DSH `/passport` 页面由 DSH 的 loopback origin 提供；Kimi Code 和 Claude Code 插件各自提供自己的 loopback `/passport` 页面。三者都不会监听局域网。
 - Wi-Fi 凭据只从页面通过 USB 串口写入设备。
-- 设备 URL 和可选 token 保存在 DSH credentials、Kimi Code home 或 Claude Code 的 `CLAUDE_PLUGIN_DATA` 中，不进入本仓库。
+- 设备 URL 和可选 token 保存在 DSH credentials、Kimi Code home、Claude Code 的 `CLAUDE_PLUGIN_DATA`、`~/.openclaw/agent-notice.json` 或 `~/.hermes/agent-notice.json` 中，不进入本仓库。
 - 设备 HTTP API 面向可信局域网。如果要暴露到局域网之外，请先设置 token。
 
 ## 致谢
@@ -272,6 +312,8 @@ LICENSE              MIT
 - [DeepSeek Harness](https://github.com/deepseek-ai) — Agent runtime 与插件宿主。
 - [Kimi Code](https://github.com/MoonshotAI/kimi-code) — 带本地插件 hooks 的 CLI Agent。
 - [Claude Code](https://code.claude.com/) — 带插件 hooks 的 Agent runtime。
+- [OpenClaw](https://openclaw.ai/) — 带 typed plugin SDK 的开源 Agent 网关。
+- [Hermes](https://hermesagent.com/) — 带 Python 插件系统的 Agent runtime。
 - [LVGL](https://lvgl.io/) — 嵌入式 UI。
 - [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) — 中文字形，SIL Open Font License 1.1。
 
