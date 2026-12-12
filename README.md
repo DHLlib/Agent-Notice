@@ -14,7 +14,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
   <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.9-5eead4?style=flat-square"></a>
-  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.11-7c3aed?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.12-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -157,8 +157,8 @@ To reopen the page later, use the plugin command:
 /agent-notice:setup
 ```
 
-It reuses the setup service or starts it in the background, opens the browser,
-and returns immediately.
+It stops any previous setup service, starts a fresh one in the background, opens
+the browser, and returns immediately.
 
 Manual fallback:
 

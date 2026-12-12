@@ -62,9 +62,10 @@ To open it again, use the plugin command:
 /agent-notice:setup
 ```
 
-It reuses the running setup service, or starts it in the background, then opens
-the browser and returns immediately. The background service stops when the page
-closes, or after 30 minutes without requests.
+It stops any previous setup service, clears its descriptor, starts a fresh setup
+service in the background, opens the browser, and returns immediately. The
+background service stops when the page closes, or after 30 minutes without
+requests.
 
 Manual fallback:
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import {
   dataDir,
   kimiHome,
@@ -52,6 +52,40 @@ function isAlive(pid) {
   } catch {
     return false
   }
+}
+
+function readDescriptor() {
+  try {
+    return JSON.parse(fs.readFileSync(descriptorPath, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function terminateProcess(pid) {
+  if (process.platform === 'win32') {
+    try {
+      spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+        stdio: 'ignore',
+        windowsHide: true,
+      })
+    } catch {}
+    return
+  }
+  try { process.kill(pid) } catch {}
+}
+
+export async function replaceSetupService() {
+  const old = readDescriptor()
+  const oldPid = Number(old?.pid)
+  if (oldPid) {
+    terminateProcess(oldPid)
+    await sleep(500)
+  }
+  try { fs.rmSync(descriptorPath, { force: true }) } catch {}
+  return { started: spawnSetupServer() }
 }
 
 function existingServer() {
@@ -136,13 +170,4 @@ export function openExistingSetup() {
   if (!running) return null
   openBrowser(running.url)
   return running.url
-}
-
-export function startOrOpenSetup() {
-  const running = existingServer()
-  if (running) {
-    openBrowser(running.url)
-    return { url: running.url, started: false }
-  }
-  return { url: null, started: spawnSetupServer() }
 }
