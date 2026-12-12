@@ -13,12 +13,14 @@ The page uses the browser's Web Serial API to talk to an AI Passport over USB. W
 - Registers `/passport` and `/passport/api/*` on the DSH web server.
 - Serves the setup page, stylesheet, and browser script from the package.
 - Web Serial setup: `ping`, `wifi.set`, serial notification toast.
+- Adds a `Passport` button in the composer dock that opens `/passport` in a new tab.
+- `passport_setup` opens the same page in the default browser, so the port never has to be remembered.
 - Saves `{ deviceUrl, token }` in a DSH credential record after a successful Wi-Fi configuration.
 - Tracks live DSH sessions by project and pushes a **full session board snapshot** on `turn/start`, `turn/end`, agent status changes, and first-user-label changes.
 - Pushes the same full snapshot every 5 seconds, so a rebooted device or newly opened Agent Link page converges without waiting for the next task.
 - Sends only project, session label, and state (`running`, `done`, `error`); idle sessions are omitted, and assistant response text is not sent to the device.
 - Marks snapshots with `"source": "DSH"` so the device can merge them with other hosts.
-- Agent tools: `passport_setup`, `passport_notify`, `passport_status`.
+- Agent tools: `passport_setup` (opens the setup page in the default browser), `passport_notify`, `passport_status`.
 - Device API used by the board: `POST /api/v1/sessions`.
 - Manual notifications via `POST /api/v1/notify` still show a compact toast.
 

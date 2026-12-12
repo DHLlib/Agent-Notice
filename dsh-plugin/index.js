@@ -2,11 +2,12 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join, basename, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'flasher')
-const VERSION = '0.3.4'
+const VERSION = '0.3.6'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
@@ -77,6 +78,17 @@ function setupUrl(ctx) {
     return `${ctx.webServer.getOrigin()}/passport`
   } catch {
     return 'http://127.0.0.1:61433/passport'
+  }
+}
+
+function openInBrowser(url) {
+  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
+  try {
+    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -529,11 +541,13 @@ function registerTools(ctx) {
 
   const setup = {
     name: 'passport_setup',
-    description: 'Return the local AI Passport setup page URL. Open it in Chrome or Edge to configure the device.',
+    description: 'Open the local AI Passport setup page in the default browser. Use this when the user needs to configure or reconfigure the device.',
     parameters: emptyParameters,
     output: textOutput,
     async execute() {
-      return setupUrl(ctx)
+      const url = setupUrl(ctx)
+      openInBrowser(url)
+      return `Opened the AI Passport setup page: ${url}`
     },
   }
 

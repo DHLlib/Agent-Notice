@@ -63,6 +63,51 @@ function existingServer() {
   return null
 }
 
+async function waitForDescriptor(timeoutMs = 2500) {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    const running = existingServer()
+    if (running) return running
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  return null
+}
+
+function spawnSetupServer() {
+  fs.mkdirSync(dataDir, { recursive: true })
+  let lockFd
+  try {
+    lockFd = fs.openSync(lockPath, 'wx')
+    fs.writeFileSync(lockFd, String(process.pid))
+  } catch (error) {
+    if (error?.code === 'EEXIST') {
+      try {
+        const age = Date.now() - fs.statSync(lockPath).mtimeMs
+        if (age > LOCK_STALE_MS) fs.rmSync(lockPath, { force: true })
+      } catch {}
+    }
+    return false
+  }
+
+  try {
+    const child = spawn(process.execPath, [setupWebPath, '--open'], {
+      cwd: dataDir,
+      detached: true,
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        KIMI_CODE_HOME: kimiHome,
+        AGENT_NOTICE_HOME: dataDir,
+      },
+    })
+    child.unref()
+    return true
+  } finally {
+    try { fs.closeSync(lockFd) } catch {}
+    fs.rmSync(lockPath, { force: true })
+  }
+}
+
 function alreadyShown() {
   try {
     const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'))
@@ -91,37 +136,19 @@ export function maybeOpenSetup() {
     return true
   }
 
-  fs.mkdirSync(dataDir, { recursive: true })
-  let lockFd
-  try {
-    lockFd = fs.openSync(lockPath, 'wx')
-    fs.writeFileSync(lockFd, String(process.pid))
-  } catch (error) {
-    if (error?.code === 'EEXIST') {
-      try {
-        const age = Date.now() - fs.statSync(lockPath).mtimeMs
-        if (age > LOCK_STALE_MS) fs.rmSync(lockPath, { force: true })
-      } catch {}
-    }
-    return false
+  if (!spawnSetupServer()) return false
+  markShown()
+  return true
+}
+
+export async function forceOpenSetup() {
+  const running = existingServer()
+  if (running) {
+    openBrowser(running.url)
+    return running.url
   }
 
-  try {
-    const child = spawn(process.execPath, [setupWebPath, '--open'], {
-      cwd: dataDir,
-      detached: true,
-      stdio: 'ignore',
-      env: {
-        ...process.env,
-        KIMI_CODE_HOME: kimiHome,
-        AGENT_NOTICE_HOME: dataDir,
-      },
-    })
-    child.unref()
-    markShown()
-    return true
-  } finally {
-    try { fs.closeSync(lockFd) } catch {}
-    fs.rmSync(lockPath, { force: true })
-  }
+  spawnSetupServer()
+  const started = await waitForDescriptor()
+  return started?.url || null
 }

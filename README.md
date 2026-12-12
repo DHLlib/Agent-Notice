@@ -13,8 +13,8 @@
   <a href="#quick-start"><img alt="Flash in browser" src="https://img.shields.io/badge/install-local%20flasher-5eead4?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
-  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.4-5eead4?style=flat-square"></a>
-  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.6-7c3aed?style=flat-square"></a>
+  <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.6-5eead4?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.7-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -137,7 +137,7 @@ Install the bundle from [`dsh-plugin/`](dsh-plugin) using your DSH profile tooli
 http://127.0.0.1:<DSH-port>/passport
 ```
 
-Use desktop Chrome or Edge. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
+Use desktop Chrome or Edge. Click the **Passport** button in the DSH composer dock, or ask the agent to open `passport_setup`; the setup page opens in the default browser. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
 
 #### Kimi Code
 
@@ -150,6 +150,12 @@ Kimi Code 2.7+ with Node.js 18+ on `PATH`:
 ```
 
 Start a Kimi Code session. The first session after plugin install, reinstall, or update automatically starts the `/passport` setup page and opens it in the browser once, even if a device was configured before. This includes a same-version reinstall. Later sessions stay silent. No DSH installation is required.
+
+To reopen the page later, use the plugin command:
+
+```text
+/agent-notice:setup
+```
 
 Manual fallback:
 

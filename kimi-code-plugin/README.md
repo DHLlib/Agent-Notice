@@ -54,8 +54,16 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 ## Configure the device
 
 The first Kimi Code session after install/reinstall/update opens the setup page
-once, even when a device is already configured. Later sessions stay silent. For
-a manual fallback:
+once, even when a device is already configured. Later sessions stay silent.
+
+To reopen it at any time, use the plugin command:
+
+```text
+/agent-notice:setup
+```
+
+It runs a launcher that reuses the running setup service or starts it, then opens
+the browser; the user never needs to know the port. Manual fallback:
 
 ```bash
 node setup-web.mjs --open
@@ -128,11 +136,13 @@ The snapshot includes `"source": "Kimi Code"`. The firmware keeps one board per 
 
 ```text
 kimi.plugin.json       plugin manifest + hook rules
+commands/setup.md      /agent-notice:setup launcher prompt
 hooks/agent-notice.mjs hook entry point; reads JSON from stdin
-lib/onboarding.mjs     one-shot first-session /passport opening
+lib/onboarding.mjs     install-time onboarding + forced reopen
 lib/core.mjs           state, labels, board snapshot, device POST
 daemon.mjs             5s snapshot pusher; --stop to stop
 setup.mjs              device URL/token setup and health check
+setup-open.mjs         stable launcher for /agent-notice:setup
 setup-web.mjs          standalone /passport Web Serial setup page
 setup-page/            browser page served on 127.0.0.1
 ```
