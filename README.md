@@ -20,6 +20,7 @@
 
 <p align="center">
   <a href="#quick-start"><strong>Install locally</strong></a> ·
+  <a href="#supported-agents">Supported agents</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="firmware/README.md">Firmware</a> ·
   <a href="dsh-plugin/README.md">DSH plugin</a> ·
@@ -40,9 +41,24 @@
 - mark running sessions orange, completed green, and failed red; idle sessions stay off the board;
 - push state changes over the local network — never the assistant's full reply.
 
-It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of a DSH Host plugin plus a firmware patch.
+It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness and Kimi Code, plus a firmware patch.
 
 > This is an independent community project. FoloToy AI Passport is a separate open-source project; this repository is not affiliated with FoloToy.
+
+## Supported agents
+
+| Agent | Status | Integration |
+| --- | --- | --- |
+| **DeepSeek Harness (DSH)** | ✅ Verified | [`dsh-plugin/`](dsh-plugin) |
+| **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
+
+Both integrations are verified end-to-end with firmware **0.4.1**: session tracking,
+`Agent/Project` grouping, running/done/error colors, the `/passport` setup page,
+and multi-agent board merging.
+
+More agent runtimes can be supported by adding another host plugin and sending
+the same snapshot to the device HTTP API; they are not marked verified until
+tested on hardware.
 
 ## Why
 
