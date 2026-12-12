@@ -133,7 +133,7 @@ async function handleApi(request, response, pathname) {
     const config = loadConfig()
     sendJson(response, 200, {
       ok: true,
-      version: '0.1.14',
+      version: '0.1.16',
       configured: Boolean(config),
       deviceUrl: config?.deviceUrl || '',
     })

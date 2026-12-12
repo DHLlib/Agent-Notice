@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 
 process.env.AGENT_NOTICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-test-'))
-const { applyHook, buildSessions, normalizeDeviceUrl } = await import('../lib/core.mjs')
+process.env.KIMI_CODE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-kimi-'))
+const { applyHook, buildSessions, normalizeDeviceUrl, pluginStillInstalled, refreshSessionTitles } = await import('../lib/core.mjs')
 
 function blank() {
   return { version: 1, updatedAt: 0, sessions: {} }
@@ -116,6 +117,27 @@ test('session title wins over the first prompt and replaces a prompt label later
   assert.equal(state.sessions.titled.session, '登录页布局')
 })
 
+test('Kimi session state title wins over a stale hook title', () => {
+  const id = 'session_state_title'
+  const dir = path.join(process.env.KIMI_CODE_HOME, 'sessions', 'wd_demo', id)
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ id, title: '测试' }))
+
+  const state = blank()
+  applyHook(state, {
+    hook_event_name: 'SessionStart',
+    session_id: id,
+    session_title: '/agent-notice:setup',
+    cwd: 'D:\\Project\\Demo',
+  })
+  assert.equal(state.sessions[id].session, '测试')
+  assert.equal(state.sessions[id].labelSource, 'title')
+
+  state.sessions[id].session = '/agent-noti'
+  refreshSessionTitles(state)
+  assert.equal(state.sessions[id].session, '测试')
+})
+
 test('subagent turn prompts do not replace the user label', () => {
   const state = blank()
   const base = {
@@ -145,6 +167,26 @@ test('an injected label is repaired from the session title', () => {
     session_title: '塔防小游戏', cwd: 'D:\\Project\\BGYJ' })
   assert.equal(state.sessions.repair.session, '塔防小游戏')
   assert.equal(state.sessions.repair.labelSource, 'title')
+})
+
+test('daemon install guard follows installed.json', () => {
+  const installed = path.join(process.env.KIMI_CODE_HOME, 'plugins', 'installed.json')
+  fs.mkdirSync(path.dirname(installed), { recursive: true })
+
+  fs.writeFileSync(installed, JSON.stringify({
+    version: 1,
+    plugins: [{ id: 'agent-notice', enabled: true }],
+  }))
+  assert.equal(pluginStillInstalled(), true)
+
+  fs.writeFileSync(installed, JSON.stringify({
+    version: 1,
+    plugins: [{ id: 'agent-notice', enabled: false }],
+  }))
+  assert.equal(pluginStillInstalled(), false)
+
+  fs.writeFileSync(installed, JSON.stringify({ version: 1, plugins: [] }))
+  assert.equal(pluginStillInstalled(), false)
 })
 
 test('device URL gets an explicit port', () => {

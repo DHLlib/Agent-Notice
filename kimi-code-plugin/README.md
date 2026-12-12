@@ -13,7 +13,8 @@ plugin hooks ── state.json ── 5s daemon ── Wi-Fi ──► AI Passpo
 It sends only project, 11-character session label, and state. It never sends the assistant's response body.
 
 Session labels use Kimi's session title when available, otherwise the user's first
-prompt. Subagent delegation prompts and system prompts are ignored, with the
+prompt. The title is re-read from the Kimi session state so renames apply without
+a new hook; subagent delegation prompts and system prompts are ignored, with the
 session id as the final fallback.
 
 ## Requirements
@@ -52,6 +53,10 @@ node "$env:USERPROFILE\.kimi-code\plugins\managed\agent-notice\daemon.mjs" --sto
 ```
 
 Version 0.1.2 and newer keep the daemon's working directory in `~/.kimi-code/agent-notice`, so future reinstalls do not lock the plugin directory.
+
+The daemon checks `~/.kimi-code/plugins/installed.json` every heartbeat and exits
+when the plugin is uninstalled or disabled, or when the managed plugin directory
+disappears.
 
 The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run with the plugin root as their working directory.
 

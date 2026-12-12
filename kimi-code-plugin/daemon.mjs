@@ -5,7 +5,9 @@ import {
   daemonPidPath,
   loadConfig,
   loadState,
+  pluginStillInstalled,
   pushBoard,
+  refreshSessionTitles,
 } from './lib/core.mjs'
 
 const HEARTBEAT_MS = 5000
@@ -53,10 +55,13 @@ async function main() {
   process.on('SIGINT', stop)
 
   for (;;) {
+    if (!pluginStillInstalled()) break
+
     const config = loadConfig()
     if (!config) break
 
     const state = loadState()
+    refreshSessionTitles(state)
     const sessions = Object.keys(state.sessions).length
     if (sessions === 0) {
       await pushBoard(state, config)

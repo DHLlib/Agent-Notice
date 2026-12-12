@@ -30,6 +30,23 @@ function ensureDataDir() {
   fs.mkdirSync(dataDir, { recursive: true })
 }
 
+export function pluginStillInstalled() {
+  if (!fs.existsSync(path.join(pluginRoot, 'kimi.plugin.json'))) return false
+  const installedPath = path.join(kimiHome, 'plugins', 'installed.json')
+  const managed = pluginRoot.split(path.sep).includes('managed')
+  if (!fs.existsSync(installedPath)) return !managed
+  try {
+    const installed = JSON.parse(fs.readFileSync(installedPath, 'utf8'))
+    const entry = Array.isArray(installed.plugins)
+      ? installed.plugins.find((plugin) => plugin?.id === 'agent-notice')
+      : null
+    if (!entry) return false
+    return entry.enabled !== false
+  } catch {
+    return false
+  }
+}
+
 function clampChars(value, maxChars) {
   return Array.from(String(value ?? '')).slice(0, maxChars).join('')
 }
@@ -67,6 +84,22 @@ function projectName(payload) {
   const cwd = typeof payload?.cwd === 'string' ? payload.cwd : ''
   const name = cwd ? path.basename(cwd) : ''
   return clampChars(name || '未命名', PROJECT_LABEL_MAX)
+}
+
+function readSessionTitle(id) {
+  if (!id) return ''
+  const root = path.join(kimiHome, 'sessions')
+  try {
+    for (const workspace of fs.readdirSync(root, { withFileTypes: true })) {
+      if (!workspace.isDirectory()) continue
+      const file = path.join(root, workspace.name, id, 'state.json')
+      try {
+        const state = JSON.parse(fs.readFileSync(file, 'utf8'))
+        if (state?.id === id && typeof state.title === 'string') return state.title
+      } catch {}
+    }
+  } catch {}
+  return ''
 }
 
 function sessionId(payload) {
@@ -185,8 +218,8 @@ function isUserTurn(payload) {
   return origin == null || origin === '' || origin === 'user'
 }
 
-function labelFromPayload(payload, event) {
-  const title = cleanLabel(payload?.session_title ?? payload?.title)
+function labelFromPayload(payload, event, stateTitle = '') {
+  const title = cleanLabel(stateTitle) || cleanLabel(payload?.session_title ?? payload?.title)
   if (title && !looksLikeInjectedPrompt(title)) {
     return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
   }
@@ -228,7 +261,7 @@ export function applyHook(state, payload) {
     : (session.project || '未命名')
   session.updatedAt = now
 
-  const label = labelFromPayload(payload, event)
+  const label = labelFromPayload(payload, event, readSessionTitle(id))
   if (label && (!session.labelSource || session.labelSource === 'id' ||
     (label.source === 'title' && session.labelSource !== 'title'))) {
     session.session = label.label
@@ -261,6 +294,16 @@ export function applyHook(state, payload) {
       break
     default:
       break
+  }
+}
+
+export function refreshSessionTitles(state) {
+  for (const session of Object.values(state.sessions ?? {})) {
+    if (!session || typeof session !== 'object') continue
+    const title = cleanLabel(readSessionTitle(session.id))
+    if (!title || looksLikeInjectedPrompt(title)) continue
+    session.session = clampChars(title, SESSION_LABEL_MAX)
+    session.labelSource = 'title'
   }
 }
 
