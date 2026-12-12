@@ -1,0 +1,5 @@
+{
+  "name": "agent-notice",
+  "version": "0.1.0",
+  "description": "Send Claude Code session state to a FoloToy AI Passport over Wi-Fi."
+}

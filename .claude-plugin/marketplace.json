@@ -1,0 +1,13 @@
+{
+  "name": "agent-notice",
+  "owner": {
+    "name": "DHLlib"
+  },
+  "plugins": [
+    {
+      "name": "agent-notice",
+      "source": "./claude-code-plugin",
+      "description": "Push Claude Code session state to a FoloToy AI Passport board over Wi-Fi."
+    }
+  ]
+}

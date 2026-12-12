@@ -46,6 +46,7 @@
 | --- | --- |
 | 使用 DeepSeek Harness | 安装 `dsh-plugin/`，使用 DSH 工具或设置页 |
 | 使用 Kimi Code | 安装 `kimi-code-plugin/`，使用 `/agent-notice:setup` |
+| 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -54,6 +55,7 @@
 ```text
 dsh / DeepSeek Harness  → DSH
 kimi / kimi-code        → Kimi Code
+claude                  → Claude Code
 ```
 
 ---
@@ -194,7 +196,62 @@ curl http://<device-ip>:8080/api/v1/health
 
 ---
 
-## 4. 设备 HTTP API
+## 4. Claude Code（实验性）
+
+要求：
+
+```text
+Claude Code 支持插件与 hooks
+Node.js 18+ 在 PATH
+```
+
+安装：
+
+```bash
+claude plugin marketplace add <Agent-Notice 的绝对路径>
+claude plugin install agent-notice@agent-notice
+```
+
+或在 Claude Code 会话里：
+
+```text
+/plugin marketplace add <Agent-Notice 的绝对路径>
+/plugin install agent-notice@agent-notice
+```
+
+安装后启动新会话。首次 `SessionStart` 会自动打开配网页；之后可用：
+
+```text
+/agent-notice:setup
+```
+
+状态保存在 `CLAUDE_PLUGIN_DATA`，通常是：
+
+```text
+~/.claude/plugins/data/agent-notice/
+```
+
+Claude Code 的 hook 事件映射：
+
+```text
+SessionStart      → idle（不上屏）
+UserPromptSubmit  → running
+Stop              → done
+StopFailure       → error
+Interrupt         → idle（不上屏）
+SessionEnd        → 移除
+```
+
+会话标签优先取 `SessionStart` 的 `session_title`，没有则取第一条
+`UserPromptSubmit` 的 prompt，最多 11 个字符。
+
+**这是实验性接入。** 本仓库没有在真实 Claude Code 安装中加载验证过；
+如果用户的 Claude Code 没有加载 hook、`state.json` 不更新，不要继续猜，
+先按 `claude-code-plugin/README.md` 检查安装与 `CLAUDE_PLUGIN_DATA`。
+
+---
+
+## 5. 设备 HTTP API
 
 所有请求默认发往：
 
@@ -283,39 +340,40 @@ X-Passport-Token: <token>
 
 ---
 
-## 5. 状态映射
+## 6. 状态映射
 
 | 事件 | 看板状态 |
 | --- | --- |
-| DSH `turn/start` / Kimi `TurnStarted` | `running` |
-| DSH turn completed / Kimi `Stop` | `done` |
-| DSH error / Kimi `StopFailure` | `error` |
-| 未开始、中止、中断、空闲 | `idle`，不上屏 |
+| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` | `running` |
+| DSH turn completed / Kimi `Stop` / Claude `Stop` | `done` |
+| DSH error / Kimi `StopFailure` / Claude `StopFailure` | `error` |
+| 未开始、中止、中断、空闲 / Claude `SessionStart` | `idle`，不上屏 |
 
 `done` 不会自动变成 `idle`。插件会保留它，直到：
 
 - 15 分钟保留期到期；
-- Kimi `SessionEnd`；
+- Kimi `SessionEnd` / Claude `SessionEnd`；
 - 新的快照替换它。
 
 ---
 
-## 6. 验证清单
+## 7. 验证清单
 
 全部通过才算完成：
 
-- [ ] DSH / Kimi 插件已安装并启用
+- [ ] DSH / Kimi / Claude Code 插件已安装并启用
 - [ ] 配网页已在系统浏览器打开过
 - [ ] 设备已连接 2.4 GHz Wi-Fi
 - [ ] `GET /api/v1/health` 返回 `ok: true`
-- [ ] DSH health 返回 `configured: true`，或 Kimi `config.json` 已写入
+- [ ] DSH health 返回 `configured: true`，或 Kimi/Claude `config.json` 已写入
 - [ ] 发起一个真实会话，看板出现 `Agent/Project`
 - [ ] 会话结束后状态变为 `done`，颜色为绿色
 - [ ] 多 Agent 同时运行时看板不闪烁
+- [ ] Claude Code：`CLAUDE_PLUGIN_DATA` 下生成了 `state.json`（实验性）
 
 ---
 
-## 7. 排障
+## 8. 排障
 
 | 现象 | 检查 | 处理 |
 | --- | --- | --- |
@@ -333,7 +391,7 @@ X-Passport-Token: <token>
 
 ---
 
-## 8. 给用户的回复模板
+## 9. 给用户的回复模板
 
 ### 安装完成后
 
@@ -358,11 +416,12 @@ Wi-Fi 密码没有进入对话或日志。
 
 ---
 
-## 9. 仓库地图
+## 10. 仓库地图
 
 ```text
 dsh-plugin/          DSH Host 插件、配网页、工具
 kimi-code-plugin/    Kimi Code 插件、hooks、setup 服务、daemon
+claude-code-plugin/  Claude Code 插件、hooks、setup 服务、daemon（实验性）
 firmware/            固件补丁与构建说明
 flasher/             浏览器烧录页与固件产物
 assets/              设备照片
