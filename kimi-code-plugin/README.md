@@ -33,6 +33,11 @@ From this directory:
 
 Or use the `/plugins` UI in Kimi Code and select this directory.
 
+Start a Kimi Code session after enabling. If no device is configured yet, the
+first `SessionStart` starts the standalone setup page and opens it in the default
+browser. That onboarding attempt is remembered; later sessions only read the
+local config and do not reopen the page. No shell command is required.
+
 ### Windows upgrade note
 
 If `/plugins install` fails with `EBUSY` or `resource busy or locked`, a previously started daemon still holds the managed plugin directory. Stop it and retry:
@@ -47,7 +52,14 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 
 ## Configure the device
 
-Start the standalone setup page:
+The first Kimi Code session opens the setup page automatically when no device is
+configured. This happens once; later sessions stay silent. For a manual fallback:
+
+```bash
+node setup-web.mjs --open
+```
+
+Or start it without opening a browser:
 
 ```bash
 node setup-web.mjs
@@ -115,6 +127,7 @@ The snapshot includes `"source": "Kimi Code"`. The firmware keeps one board per 
 ```text
 kimi.plugin.json       plugin manifest + hook rules
 hooks/agent-notice.mjs hook entry point; reads JSON from stdin
+lib/onboarding.mjs     one-shot first-session /passport opening
 lib/core.mjs           state, labels, board snapshot, device POST
 daemon.mjs             5s snapshot pusher; --stop to stop
 setup.mjs              device URL/token setup and health check

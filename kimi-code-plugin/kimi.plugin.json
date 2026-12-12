@@ -1,6 +1,6 @@
 {
   "name": "agent-notice",
-  "version": "0.1.2",
+  "version": "0.1.4",
   "description": "Project/session board for FoloToy AI Passport, driven by Kimi Code hooks.",
   "author": "DHLlib",
   "homepage": "https://github.com/DHLlib/Agent-Notice",

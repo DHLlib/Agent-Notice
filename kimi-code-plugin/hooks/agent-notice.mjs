@@ -6,6 +6,7 @@ import {
   readStdin,
   withState,
 } from '../lib/core.mjs'
+import { maybeOpenSetup } from '../lib/onboarding.mjs'
 
 async function main() {
   const input = await readStdin()
@@ -17,6 +18,7 @@ async function main() {
   const state = await withState((next) => applyHook(next, payload))
   await pushBoard(state)
   if (Object.keys(state.sessions).length > 0) ensureDaemon()
+  if (payload.hook_event_name === 'SessionStart') maybeOpenSetup()
 }
 
 main().catch((error) => {

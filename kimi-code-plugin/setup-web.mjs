@@ -2,8 +2,10 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
+import { spawn } from 'node:child_process'
 import {
   configPath,
+  dataDir,
   loadConfig,
   normalizeDeviceUrl,
   pluginRoot,
@@ -13,11 +15,49 @@ import {
 const PAGE_ROOT = path.join(pluginRoot, 'setup-page')
 const DEFAULT_PORT = 8787
 const MAX_BODY = 16 * 1024
+const DESCRIPTOR_PATH = path.join(dataDir, 'setup-web.json')
+const OPEN_BROWSER = process.argv.includes('--open') && process.env.AGENT_NOTICE_NO_OPEN !== '1'
 
 function argValue(name) {
   const index = process.argv.indexOf(name)
   return index >= 0 ? process.argv[index + 1] : undefined
 }
+
+function openBrowser(url) {
+  if (!OPEN_BROWSER) return
+  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
+  try {
+    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
+  } catch {
+    // A headless environment can still use the printed URL.
+  }
+}
+
+function writeDescriptor(port) {
+  fs.mkdirSync(dataDir, { recursive: true })
+  fs.writeFileSync(DESCRIPTOR_PATH, JSON.stringify({
+    pid: process.pid,
+    url: `http://127.0.0.1:${port}/passport`,
+    port,
+    startedAt: new Date().toISOString(),
+  }, null, 2))
+}
+
+function cleanupDescriptor() {
+  try {
+    const current = JSON.parse(fs.readFileSync(DESCRIPTOR_PATH, 'utf8'))
+    if (Number(current.pid) === process.pid) fs.rmSync(DESCRIPTOR_PATH, { force: true })
+  } catch {}
+}
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    cleanupDescriptor()
+    process.exit(0)
+  })
+}
+process.on('exit', cleanupDescriptor)
 
 function sendJson(response, status, body) {
   response.writeHead(status, {
@@ -73,7 +113,7 @@ async function handleApi(request, response, pathname) {
     const config = loadConfig()
     sendJson(response, 200, {
       ok: true,
-      version: '0.1.2',
+      version: '0.1.4',
       configured: Boolean(config),
       deviceUrl: config?.deviceUrl || '',
     })
@@ -140,8 +180,11 @@ function listen(port, attemptsLeft) {
     process.exitCode = 1
   })
   server.listen(port, '127.0.0.1', () => {
-    console.log(`Agent Notice setup page: http://127.0.0.1:${port}/passport`)
+    const url = `http://127.0.0.1:${port}/passport`
+    writeDescriptor(port)
+    console.log(`Agent Notice setup page: ${url}`)
     console.log('Use Chrome or Edge on this computer; Web Serial requires localhost.')
+    openBrowser(url)
   })
 }
 

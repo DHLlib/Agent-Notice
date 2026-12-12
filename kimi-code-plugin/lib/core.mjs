@@ -13,6 +13,7 @@ export const lockPath = path.join(dataDir, 'state.lock')
 export const daemonLockPath = path.join(dataDir, 'daemon.lock')
 export const daemonPidPath = path.join(dataDir, 'daemon.pid')
 export const daemonPath = path.join(pluginRoot, 'daemon.mjs')
+export const onboardingMarkerPath = path.join(dataDir, 'onboarding.json')
 
 const SESSION_RETENTION_MS = 15 * 60 * 1000
 const RUNNING_STALE_MS = 10 * 60 * 1000
@@ -111,6 +112,7 @@ export function saveConfig(config) {
   const temp = `${configPath}.${process.pid}.tmp`
   fs.writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
   fs.renameSync(temp, configPath)
+  fs.rmSync(onboardingMarkerPath, { force: true })
 }
 
 export function clearConfig() {
