@@ -96,8 +96,7 @@ async function handleApi(request, response, pathname) {
   return false
 }
 
-const port = Number(argValue('--port')) || DEFAULT_PORT
-const server = http.createServer(async (request, response) => {
+async function handleRequest(request, response) {
   try {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname
     if (await handleApi(request, response, pathname)) return
@@ -125,14 +124,25 @@ const server = http.createServer(async (request, response) => {
   } catch (error) {
     sendJson(response, 500, { ok: false, error: error?.message || String(error) })
   }
-})
+}
 
-server.on('error', (error) => {
-  console.error(`Setup page failed: ${error.message}`)
-  process.exitCode = 1
-})
+const requestedPort = Number(argValue('--port')) || DEFAULT_PORT
 
-server.listen(port, '127.0.0.1', () => {
-  console.log(`Agent Notice setup page: http://127.0.0.1:${port}/passport`)
-  console.log('Use Chrome or Edge on this computer; Web Serial requires localhost.')
-})
+function listen(port, attemptsLeft) {
+  const server = http.createServer(handleRequest)
+  server.once('error', (error) => {
+    if (error?.code === 'EADDRINUSE' && attemptsLeft > 0) {
+      server.close()
+      listen(port + 1, attemptsLeft - 1)
+      return
+    }
+    console.error(`Setup page failed: ${error.message}`)
+    process.exitCode = 1
+  })
+  server.listen(port, '127.0.0.1', () => {
+    console.log(`Agent Notice setup page: http://127.0.0.1:${port}/passport`)
+    console.log('Use Chrome or Edge on this computer; Web Serial requires localhost.')
+  })
+}
+
+listen(requestedPort, 10)

@@ -1,6 +1,6 @@
 {
   "name": "Agent Notice",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "new_install_prompt_erase": false,
   "builds": [
     {

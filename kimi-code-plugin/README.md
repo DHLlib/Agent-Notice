@@ -49,6 +49,8 @@ Open the printed URL:
 http://127.0.0.1:8787/passport
 ```
 
+If 8787 is already in use, the server automatically picks the next free port and prints the actual URL.
+
 Connect the AI Passport over USB-C, join 2.4 GHz Wi-Fi, and the page saves the device URL to the Kimi Code plugin automatically. The Wi-Fi password moves only between the page and the USB serial port; it is never sent to Kimi Code or the model.
 
 Alternative CLI:
