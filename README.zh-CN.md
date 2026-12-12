@@ -57,7 +57,7 @@
 | **DeepSeek Harness (DSH)** | ✅ 已验证 | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 
-两个接入均已在固件 **0.4.2** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。
+两个接入均已在固件 **0.4.3** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。
 
 其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。
 
