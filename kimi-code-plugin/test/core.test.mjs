@@ -6,7 +6,7 @@ import path from 'node:path'
 
 process.env.AGENT_NOTICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-test-'))
 process.env.KIMI_CODE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-kimi-'))
-const { applyHook, buildSessions, normalizeDeviceUrl, pluginStillInstalled, refreshSessionTitles } = await import('../lib/core.mjs')
+const { applyHook, buildSessions, daemonIdentity, normalizeDeviceUrl, pluginStillInstalled, refreshSessionTitles } = await import('../lib/core.mjs')
 
 function blank() {
   return { version: 1, updatedAt: 0, sessions: {} }
@@ -187,6 +187,25 @@ test('daemon install guard follows installed.json', () => {
 
   fs.writeFileSync(installed, JSON.stringify({ version: 1, plugins: [] }))
   assert.equal(pluginStillInstalled(), false)
+})
+
+test('daemon identity includes the plugin version and install identity', () => {
+  const installed = path.join(process.env.KIMI_CODE_HOME, 'plugins', 'installed.json')
+  fs.mkdirSync(path.dirname(installed), { recursive: true })
+
+  fs.writeFileSync(installed, JSON.stringify({
+    version: 1,
+    plugins: [{ id: 'agent-notice', enabled: true, installedAt: '2026-01-01T00:00:00.000Z' }],
+  }))
+  const first = daemonIdentity()
+  assert.match(first, /^\d+\.\d+\.\d+:/)
+  assert.match(first, /2026-01-01T00:00:00\.000Z$/)
+
+  fs.writeFileSync(installed, JSON.stringify({
+    version: 1,
+    plugins: [{ id: 'agent-notice', enabled: true, installedAt: '2026-01-02T00:00:00.000Z' }],
+  }))
+  assert.notEqual(daemonIdentity(), first)
 })
 
 test('device URL gets an explicit port', () => {

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const kimiHome = process.env.KIMI_CODE_HOME || path.join(os.homedir(), '.kimi-code')
@@ -12,6 +12,7 @@ export const statePath = path.join(dataDir, 'state.json')
 export const lockPath = path.join(dataDir, 'state.lock')
 export const daemonLockPath = path.join(dataDir, 'daemon.lock')
 export const daemonPidPath = path.join(dataDir, 'daemon.pid')
+export const daemonVersionPath = path.join(dataDir, 'daemon.version')
 export const daemonPath = path.join(pluginRoot, 'daemon.mjs')
 export const onboardingMarkerPath = path.join(dataDir, 'onboarding.json')
 
@@ -44,6 +45,36 @@ export function pluginStillInstalled() {
     return entry.enabled !== false
   } catch {
     return false
+  }
+}
+
+export function daemonIdentity() {
+  let version = '0'
+  try {
+    version = JSON.parse(fs.readFileSync(path.join(pluginRoot, 'kimi.plugin.json'), 'utf8')).version || '0'
+  } catch {}
+  let installedAt = ''
+  try {
+    const installed = JSON.parse(fs.readFileSync(path.join(kimiHome, 'plugins', 'installed.json'), 'utf8'))
+    const entry = Array.isArray(installed.plugins)
+      ? installed.plugins.find((plugin) => plugin?.id === 'agent-notice')
+      : null
+    installedAt = entry?.installedAt || ''
+  } catch {}
+  return `${version}:${installedAt}`
+}
+
+function stopDaemon(pid) {
+  if (!pid) return
+  if (process.platform === 'win32') {
+    try {
+      spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
+        stdio: 'ignore',
+        windowsHide: true,
+      })
+    } catch {}
+  } else {
+    try { process.kill(pid) } catch {}
   }
 }
 
@@ -399,10 +430,21 @@ function isAlive(pid) {
 
 export function ensureDaemon() {
   if (!loadConfig()) return false
+  const identity = daemonIdentity()
+  let oldPid = 0
   try {
-    const pid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
-    if (isAlive(pid)) return false
+    oldPid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
+    if (isAlive(oldPid)) {
+      let runningIdentity = ''
+      try { runningIdentity = fs.readFileSync(daemonVersionPath, 'utf8').trim() } catch {}
+      if (runningIdentity === identity) return false
+      stopDaemon(oldPid)
+    }
   } catch {}
+
+  for (const file of [daemonPidPath, daemonLockPath, daemonVersionPath]) {
+    try { fs.rmSync(file, { force: true }) } catch {}
+  }
 
   ensureDataDir()
   let lockFd
@@ -423,6 +465,7 @@ export function ensureDaemon() {
   }
 
   try {
+    fs.writeFileSync(daemonVersionPath, identity)
     const child = spawn(process.execPath, [daemonPath], {
       cwd: dataDir,
       detached: true,
@@ -439,6 +482,7 @@ export function ensureDaemon() {
   } catch {
     fs.rmSync(daemonLockPath, { force: true })
     fs.rmSync(daemonPidPath, { force: true })
+    fs.rmSync(daemonVersionPath, { force: true })
     return false
   } finally {
     try { fs.closeSync(lockFd) } catch {}

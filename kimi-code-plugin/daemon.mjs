@@ -1,8 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  daemonIdentity,
   daemonLockPath,
   daemonPidPath,
+  daemonVersionPath,
   loadConfig,
   loadState,
   pluginStillInstalled,
@@ -56,6 +58,11 @@ async function main() {
 
   for (;;) {
     if (!pluginStillInstalled()) break
+    try {
+      if (fs.readFileSync(daemonVersionPath, 'utf8').trim() !== daemonIdentity()) break
+    } catch {
+      break
+    }
 
     const config = loadConfig()
     if (!config) break

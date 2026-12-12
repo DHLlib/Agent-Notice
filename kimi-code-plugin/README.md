@@ -56,7 +56,9 @@ Version 0.1.2 and newer keep the daemon's working directory in `~/.kimi-code/age
 
 The daemon checks `~/.kimi-code/plugins/installed.json` every heartbeat and exits
 when the plugin is uninstalled or disabled, or when the managed plugin directory
-disappears.
+disappears. Its version/install identity is recorded in `daemon.version`; the
+next hook after an install, reinstall, or update stops any daemon with a
+different identity and starts the new one.
 
 The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run with the plugin root as their working directory.
 
