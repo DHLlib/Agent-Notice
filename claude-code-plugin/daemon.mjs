@@ -13,7 +13,9 @@ import {
 } from './lib/core.mjs'
 
 const HEARTBEAT_MS = 5000
-const IDLE_EXIT_MS = 10 * 60 * 1000
+// Keep a presence heartbeat while any session exists, including idle sessions.
+// The device uses the 5 s snapshot to show the source as connected.
+const IDLE_EXIT_MS = 24 * 60 * 60 * 1000
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 

@@ -17,8 +17,8 @@ async function main() {
   if (payload.agent_id && payload.agent_id !== 'main') return
 
   const state = await withState((next) => applyHook(next, payload))
-  const visible = Object.values(state.sessions).some((session) => session && session.state !== 'idle')
-  if (visible) ensureDaemon()
+  const hasSessions = Object.keys(state.sessions).length > 0
+  if (hasSessions) ensureDaemon()
   if (payload.hook_event_name === 'SessionStart') maybeOpenSetup()
 }
 
