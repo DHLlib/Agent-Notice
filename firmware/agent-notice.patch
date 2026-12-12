@@ -444730,15 +444730,16 @@ index a9258d9..6bdfac5 100644
 +esp_err_t demo_agent_notify_start(void); esp_err_t demo_agent_notify_stop(void);
 diff --git a/main/demo_agent_notify.c b/main/demo_agent_notify.c
 new file mode 100644
-index 0000000..4e8c566
+index 0000000..683a008
 --- /dev/null
 +++ b/main/demo_agent_notify.c
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,440 @@
 +// main/demo_agent_notify.c —— Agent Link 会话看板：按项目分组显示运行/完成状态。
 +#include "demo.h"
 +
 +#include "agent_notify.h"
 +#include "agent_sfx.h"
++#include "bsp_battery.h"
 +#include "bsp_display.h"
 +
 +#include "esp_log.h"
@@ -444768,6 +444769,7 @@ index 0000000..4e8c566
 +static lv_obj_t *s_scr;
 +static lv_obj_t *s_board;
 +static lv_obj_t *s_counts;
++static lv_obj_t *s_battery;
 +static lv_obj_t *s_toast;
 +static lv_obj_t *s_toast_text;
 +static lv_obj_t *s_empty;
@@ -444777,6 +444779,8 @@ index 0000000..4e8c566
 +static agent_notify_board_t s_board_snapshot;
 +static agent_notify_board_t s_prev_board;
 +static bool s_prev_valid;
++static int s_battery_soc = -2;
++static uint32_t s_battery_read_at;
 +
 +typedef struct {
 +    lv_obj_t *band;
@@ -444886,12 +444890,17 @@ index 0000000..4e8c566
 +    lv_obj_set_style_bg_opa(s_scr, LV_OPA_COVER, 0);
 +    lv_obj_set_style_pad_all(s_scr, 0, 0);
 +
-+    label(s_scr, 16, 12, "AGENT", COLOR_TEAL, &app_font_20_cjk);
++    label(s_scr, 16, 12, "Notice", COLOR_TEAL, &app_font_20_cjk);
 +
 +    s_counts = label(s_scr, 0, 16, "0 运行", COLOR_MUTED, &app_font_14_cjk);
-+    lv_obj_set_width(s_counts, 110);
++    lv_obj_set_width(s_counts, 86);
 +    lv_obj_set_style_text_align(s_counts, LV_TEXT_ALIGN_RIGHT, 0);
-+    lv_obj_align(s_counts, LV_ALIGN_TOP_RIGHT, -16, 16);
++    lv_obj_align(s_counts, LV_ALIGN_TOP_RIGHT, -60, 16);
++
++    s_battery = label(s_scr, 0, 17, "", COLOR_MUTED, &app_font_14_cjk);
++    lv_obj_set_width(s_battery, 40);
++    lv_obj_set_style_text_align(s_battery, LV_TEXT_ALIGN_RIGHT, 0);
++    lv_obj_align(s_battery, LV_ALIGN_TOP_RIGHT, -16, 17);
 +
 +    s_board = lv_obj_create(s_scr);
 +    lv_obj_set_pos(s_board, 0, 40);
@@ -445048,9 +445057,34 @@ index 0000000..4e8c566
 +    set_visible(s_toast, true);
 +}
 +
++static void update_battery(void)
++{
++    uint32_t now = lv_tick_get();
++    if (s_battery_read_at != 0 && (int32_t)(now - s_battery_read_at) < 10000) return;
++    s_battery_read_at = now;
++
++    int soc = bsp_battery_soc();
++    s_battery_soc = soc;
++    char text[8];
++    if (soc < 0) {
++        snprintf(text, sizeof(text), "--%%");
++    } else {
++        if (soc > 100) soc = 100;
++        snprintf(text, sizeof(text), "%d%%", soc);
++    }
++    set_text(s_battery, text);
++
++    uint32_t color = COLOR_GREY;
++    if (s_battery_soc >= 50) color = COLOR_GREEN;
++    else if (s_battery_soc >= 20) color = COLOR_ORANGE;
++    else if (s_battery_soc >= 0) color = COLOR_RED;
++    if (s_battery) lv_obj_set_style_text_color(s_battery, lv_color_hex(color), 0);
++}
++
 +static void update_timer(lv_timer_t *timer)
 +{
 +    (void)timer;
++    update_battery();
 +    refresh_board();
 +
 +    agent_notify_event_t event;
@@ -445083,6 +445117,7 @@ index 0000000..4e8c566
 +    }
 +    s_board = NULL;
 +    s_counts = NULL;
++    s_battery = NULL;
 +    s_toast = NULL;
 +    s_toast_text = NULL;
 +    s_empty = NULL;
