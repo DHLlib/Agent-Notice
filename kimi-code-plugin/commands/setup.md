@@ -2,10 +2,12 @@
 description: Open the AI Passport setup page
 ---
 
-Open the AI Passport setup page. Run exactly this command from the shell:
+The AI Passport setup page is served by the plugin's local setup service. Run:
 
 ```bash
 node "$HOME/.kimi-code/plugins/managed/agent-notice/setup-open.mjs"
 ```
 
-Do not ask the user for a port. The launcher reuses the running setup service or starts it, then opens the default browser. Report the URL printed by the command.
+The launcher reuses the running setup service, or starts it in the background if
+it is not running, then opens the browser and exits. It does not wait for the
+service and does not need a port. Do not run `setup-web.mjs` directly.

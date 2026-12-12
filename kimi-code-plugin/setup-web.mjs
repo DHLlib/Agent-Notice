@@ -15,8 +15,28 @@ import {
 const PAGE_ROOT = path.join(pluginRoot, 'setup-page')
 const DEFAULT_PORT = 8787
 const MAX_BODY = 16 * 1024
+const IDLE_TIMEOUT_MS = 30 * 60 * 1000
 const DESCRIPTOR_PATH = path.join(dataDir, 'setup-web.json')
 const OPEN_BROWSER = process.argv.includes('--open') && process.env.AGENT_NOTICE_NO_OPEN !== '1'
+
+let lastActivity = Date.now()
+let shutdownTimer = null
+
+function touchActivity() {
+  lastActivity = Date.now()
+  if (shutdownTimer) {
+    clearTimeout(shutdownTimer)
+    shutdownTimer = null
+  }
+}
+
+function scheduleShutdown(delayMs) {
+  if (shutdownTimer) clearTimeout(shutdownTimer)
+  shutdownTimer = setTimeout(() => {
+    cleanupDescriptor()
+    process.exit(0)
+  }, delayMs)
+}
 
 function argValue(name) {
   const index = process.argv.indexOf(name)
@@ -113,10 +133,16 @@ async function handleApi(request, response, pathname) {
     const config = loadConfig()
     sendJson(response, 200, {
       ok: true,
-      version: '0.1.7',
+      version: '0.1.11',
       configured: Boolean(config),
       deviceUrl: config?.deviceUrl || '',
     })
+    return true
+  }
+
+  if (pathname === '/passport/api/close' && request.method === 'POST') {
+    sendJson(response, 200, { ok: true })
+    scheduleShutdown(3000)
     return true
   }
 
@@ -137,6 +163,7 @@ async function handleApi(request, response, pathname) {
 }
 
 async function handleRequest(request, response) {
+  touchActivity()
   try {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname
     if (await handleApi(request, response, pathname)) return
@@ -182,8 +209,15 @@ function listen(port, attemptsLeft) {
   server.listen(port, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${port}/passport`
     writeDescriptor(port)
+    touchActivity()
+    setInterval(() => {
+      if (Date.now() - lastActivity > IDLE_TIMEOUT_MS) {
+        cleanupDescriptor()
+        process.exit(0)
+      }
+    }, 60_000).unref()
     console.log(`Agent Notice setup page: ${url}`)
-    console.log('Use Chrome or Edge on this computer; Web Serial requires localhost.')
+    console.log('The background service stops when the page closes or after 30 minutes idle.')
     openBrowser(url)
   })
 }

@@ -63,16 +63,6 @@ function existingServer() {
   return null
 }
 
-async function waitForDescriptor(timeoutMs = 2500) {
-  const started = Date.now()
-  while (Date.now() - started < timeoutMs) {
-    const running = existingServer()
-    if (running) return running
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-  return null
-}
-
 function spawnSetupServer() {
   fs.mkdirSync(dataDir, { recursive: true })
   let lockFd
@@ -141,14 +131,18 @@ export function maybeOpenSetup() {
   return true
 }
 
-export async function forceOpenSetup() {
+export function openExistingSetup() {
+  const running = existingServer()
+  if (!running) return null
+  openBrowser(running.url)
+  return running.url
+}
+
+export function startOrOpenSetup() {
   const running = existingServer()
   if (running) {
     openBrowser(running.url)
-    return running.url
+    return { url: running.url, started: false }
   }
-
-  spawnSetupServer()
-  const started = await waitForDescriptor()
-  return started?.url || null
+  return { url: null, started: spawnSetupServer() }
 }

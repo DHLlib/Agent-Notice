@@ -56,14 +56,17 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 The first Kimi Code session after install/reinstall/update opens the setup page
 once, even when a device is already configured. Later sessions stay silent.
 
-To reopen it at any time, use the plugin command:
+To open it again, use the plugin command:
 
 ```text
 /agent-notice:setup
 ```
 
-It runs a launcher that reuses the running setup service or starts it, then opens
-the browser; the user never needs to know the port. Manual fallback:
+It reuses the running setup service, or starts it in the background, then opens
+the browser and returns immediately. The background service stops when the page
+closes, or after 30 minutes without requests.
+
+Manual fallback:
 
 ```bash
 node setup-web.mjs --open

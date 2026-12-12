@@ -1,15 +1,11 @@
 #!/usr/bin/env node
-import { forceOpenSetup } from './lib/onboarding.mjs'
+import { startOrOpenSetup } from './lib/onboarding.mjs'
 
-try {
-  const url = await forceOpenSetup()
-  if (url) {
-    console.log(`AI Passport setup page: ${url}`)
-  } else {
-    console.error('Could not start the AI Passport setup page.')
-    process.exitCode = 1
-  }
-} catch (error) {
-  console.error(error?.message || error)
-  process.exitCode = 1
+const result = startOrOpenSetup()
+if (result.url) {
+  console.log(`AI Passport setup page: ${result.url}`)
+} else if (result.started) {
+  console.log('AI Passport setup service started; the browser is opening the page.')
+} else {
+  console.log('AI Passport setup service could not be started.')
 }

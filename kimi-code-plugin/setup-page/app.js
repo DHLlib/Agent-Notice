@@ -420,6 +420,10 @@ function init() {
   window.addEventListener('beforeunload', () => {
     state.port?.close().catch(() => {})
   })
+
+  window.addEventListener('pagehide', () => {
+    try { navigator.sendBeacon('/passport/api/close') } catch {}
+  })
 }
 
 init()
