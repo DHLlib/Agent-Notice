@@ -21,6 +21,7 @@
 <p align="center">
   <a href="#quick-start"><strong>Install locally</strong></a> ·
   <a href="#supported-agents">Supported agents</a> ·
+  <a href="docs/AGENT-GUIDE.md">Agent guide</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="firmware/README.md">Firmware</a> ·
   <a href="dsh-plugin/README.md">DSH plugin</a> ·
@@ -59,6 +60,9 @@ and multi-agent board merging.
 More agent runtimes can be supported by adding another host plugin and sending
 the same snapshot to the device HTTP API; they are not marked verified until
 tested on hardware.
+
+> **AI agents:** start with [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the
+> install, setup, API, verification, and troubleshooting sequence.
 
 ## Why
 
@@ -203,6 +207,7 @@ dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
 kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 firmware/            Firmware patch and apply/build instructions
 flasher/             Local browser flasher served at /passport/flasher/
+docs/AGENT-GUIDE.md  AI-agent usage, API, verification, troubleshooting
 assets/device.jpg    Device photo used above
 LICENSE              MIT
 ```
