@@ -256,7 +256,7 @@ curl -X POST http://<device-ip>:8080/api/v1/sessions \
 | --- | --- |
 | `source` | 宿主名，例如 `DSH`、`Kimi Code`；默认 `Agent` |
 | `project` | 项目名，来自工作目录 basename |
-| `session` | 会话标签，建议不超过 11 个字符 |
+| `session` | 会话标签；平台标题优先，其次首条用户 prompt，建议不超过 11 个字符 |
 | `state` | `running` / `done` / `error`；`idle` 会被隐藏 |
 | `id` | 可选，用于去重 |
 

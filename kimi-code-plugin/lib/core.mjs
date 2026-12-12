@@ -176,11 +176,26 @@ export async function withState(mutator) {
   }
 }
 
-function labelFromPayload(payload) {
-  const prompt = cleanLabel(payload?.prompt ?? payload?.user_prompt ?? payload?.prompt_text)
-  if (prompt) return { label: clampChars(prompt, SESSION_LABEL_MAX), source: 'prompt' }
+function looksLikeInjectedPrompt(value) {
+  return /^You are\b/i.test(String(value ?? ''))
+}
+
+function isUserTurn(payload) {
+  const origin = payload?.origin_kind
+  return origin == null || origin === '' || origin === 'user'
+}
+
+function labelFromPayload(payload, event) {
   const title = cleanLabel(payload?.session_title ?? payload?.title)
-  if (title) return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
+  if (title && !looksLikeInjectedPrompt(title)) {
+    return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
+  }
+  const promptAllowed = event === 'UserPromptSubmit' ||
+    (event === 'TurnStarted' && isUserTurn(payload))
+  const prompt = promptAllowed
+    ? cleanLabel(payload?.prompt ?? payload?.user_prompt ?? payload?.prompt_text)
+    : ''
+  if (prompt) return { label: clampChars(prompt, SESSION_LABEL_MAX), source: 'prompt' }
   return null
 }
 
@@ -213,9 +228,9 @@ export function applyHook(state, payload) {
     : (session.project || '未命名')
   session.updatedAt = now
 
-  const label = labelFromPayload(payload)
+  const label = labelFromPayload(payload, event)
   if (label && (!session.labelSource || session.labelSource === 'id' ||
-    (label.source === 'prompt' && session.labelSource === 'title'))) {
+    (label.source === 'title' && session.labelSource !== 'title'))) {
     session.session = label.label
     session.labelSource = label.source
   }

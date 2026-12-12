@@ -17,8 +17,8 @@
   <a href="#快速开始"><img alt="本地烧录页" src="https://img.shields.io/badge/install-local%20flasher-5eead4?style=flat-square"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
-  <a href="dsh-plugin/README.md"><img alt="DSH 插件" src="https://img.shields.io/badge/DSH%20plugin-0.3.9-5eead4?style=flat-square"></a>
-  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code 插件" src="https://img.shields.io/badge/Kimi%20Code%20plugin-0.1.12-7c3aed?style=flat-square"></a>
+  <a href="dsh-plugin/README.md"><img alt="DSH 插件" src="https://img.shields.io/badge/DSH%20plugin-0.4.0-5eead4?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code 插件" src="https://img.shields.io/badge/Kimi%20Code%20plugin-0.1.14-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -104,7 +104,7 @@ DSH / Kimi Code 事件
 | DSH 错误/阻塞 / Kimi `StopFailure` | `error`（红色） |
 | 中止、中断或从未开始 | 隐藏的 `idle` |
 
-项目名来自会话的 `cwd`；会话标签是首条真实用户消息，截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
+项目名来自会话的 `cwd`；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
 
 ## 快速开始
 
@@ -213,7 +213,7 @@ LICENSE              MIT
 ## 看板规则
 
 - **分组** — `Agent名/项目`，例如 `DSH/AI-passport` 或 `Kimi Code/login-page`
-- **会话** — 首条真实用户消息，最多 11 个字符
+- **会话** — 优先平台会话标题，没有标题时使用首条真实用户消息；最多 11 个字符
 - **运行中** — DSH `turn/start`，或 Kimi Code `TurnStarted`
 - **已完成** — DSH `turn/end` 且 `completed`，或 Kimi Code `Stop`
 - **失败** — DSH error/blocked/max-tokens，或 Kimi Code `StopFailure`

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'flasher')
-const VERSION = '0.3.9'
+const VERSION = '0.4.0'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
@@ -267,6 +267,15 @@ function projectName(session) {
     : (typeof session.cwd === 'string' ? session.cwd : '')
   const name = cwd ? basename(cwd) : ''
   return clampChars(name || '未命名', PROJECT_LABEL_MAX)
+}
+
+function sessionTitle(ctx, session) {
+  try {
+    const snapshot = ctx.sessionTitle?.get(session)
+    return typeof snapshot?.title === 'string' ? snapshot.title : ''
+  } catch {
+    return ''
+  }
 }
 
 function stateRank(state) {
@@ -614,18 +623,23 @@ function registerSessionBoard(ctx) {
 
   const ensure = (session) => {
     let entry = sessions.get(session.id)
+    const title = clampChars(sessionTitle(ctx, session), SESSION_LABEL_MAX)
     if (!entry) {
-      const initialLabel = firstUserLabelFromSession(session)
+      const initialLabel = title || firstUserLabelFromSession(session)
       entry = {
         id: session.id,
         project: projectName(session),
         session: initialLabel || `#${session.id.slice(0, 8)}`,
-        labelFromUser: Boolean(initialLabel),
+        labelSource: title ? 'title' : initialLabel ? 'prompt' : 'id',
         state: 'idle',
         activeTurn: undefined,
         updatedAt: Date.now(),
       }
       sessions.set(session.id, entry)
+    } else if (title && entry.session !== title) {
+      entry.session = title
+      entry.labelSource = 'title'
+      entry.updatedAt = Date.now()
     }
     return entry
   }
@@ -736,6 +750,10 @@ function registerSessionBoard(ctx) {
   const off = ctx.on('session/event', (session, event) => {
     if (isSubagent(session)) return
     try {
+      const labelBefore = sessions.get(session.id)?.session
+      ensure(session)
+      if (sessions.get(session.id)?.session !== labelBefore) schedule()
+
       if (event.type === 'turn/start') {
         track(session, 'running', true)
         return
@@ -753,11 +771,12 @@ function registerSessionBoard(ctx) {
       }
       if (event.type === 'user/message') {
         const entry = ensure(session)
-        if (!entry.labelFromUser && (event.data?.source?.kind === 'user' || !event.data?.source)) {
+        if (entry.labelSource === 'id' &&
+            (event.data?.source?.kind === 'user' || !event.data?.source)) {
           const label = firstUserLabel(event.data?.message)
           if (label) {
             entry.session = label
-            entry.labelFromUser = true
+            entry.labelSource = 'prompt'
             entry.updatedAt = Date.now()
             schedule()
           }
@@ -807,7 +826,7 @@ function registerSessionBoard(ctx) {
   }
 }
 
-export const inject = ['webServer', 'tools', 'credentials', 'sessions', 'agents']
+export const inject = ['webServer', 'tools', 'credentials', 'sessions', 'agents', 'sessionTitle']
 
 export function apply(ctx) {
   ctx.effect(() =>

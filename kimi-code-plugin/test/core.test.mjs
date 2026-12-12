@@ -15,7 +15,6 @@ test('state transitions follow Kimi Code events', () => {
   const state = blank()
   const base = {
     session_id: 's1',
-    session_title: '登录页布局',
     cwd: 'D:\\Project\\Demo\\login-page',
   }
 
@@ -41,7 +40,6 @@ test('state keeps the first prompt and truncates to 11 characters', () => {
   applyHook(state, {
     hook_event_name: 'SessionStart',
     session_id: 's2',
-    session_title: '标题',
     cwd: 'D:\\Project\\Demo\\app',
   })
   applyHook(state, {
@@ -97,6 +95,56 @@ test('object and array prompts become text, never [object Object]', () => {
   })
   assert.equal(state.sessions.s3.session, '修复支付回调重复入账')
   assert.ok(!state.sessions.s3.session.includes('object'))
+})
+
+test('session title wins over the first prompt and replaces a prompt label later', () => {
+  const state = blank()
+  const base = {
+    session_id: 'titled',
+    cwd: 'D:\\Project\\Demo\\login-page',
+  }
+
+  applyHook(state, { ...base, hook_event_name: 'SessionStart' })
+  applyHook(state, { ...base, hook_event_name: 'TurnStarted', prompt: '把登录页改成左右分栏' })
+  assert.equal(state.sessions.titled.session, '把登录页改成左右分栏')
+
+  applyHook(state, { ...base, hook_event_name: 'SessionHeartbeat', session_title: '登录页布局' })
+  assert.equal(state.sessions.titled.session, '登录页布局')
+  assert.equal(state.sessions.titled.labelSource, 'title')
+
+  applyHook(state, { ...base, hook_event_name: 'TurnStarted', prompt: '第二条用户输入' })
+  assert.equal(state.sessions.titled.session, '登录页布局')
+})
+
+test('subagent turn prompts do not replace the user label', () => {
+  const state = blank()
+  const base = {
+    session_id: 'sub',
+    session_title: '塔防小游戏',
+    cwd: 'D:\\Project\\BGYJ',
+  }
+
+  applyHook(state, { ...base, hook_event_name: 'TurnStarted', origin_kind: 'task',
+    prompt: 'You are a software engineering expert with many years of programming experience.' })
+  assert.equal(state.sessions.sub.state, 'running')
+  assert.equal(state.sessions.sub.session, '塔防小游戏')
+
+  applyHook(state, { ...base, hook_event_name: 'UserPromptSubmit', origin_kind: 'user',
+    prompt: '做一个塔防小游戏' })
+  assert.equal(state.sessions.sub.session, '塔防小游戏')
+})
+
+test('an injected label is repaired from the session title', () => {
+  const state = blank()
+  applyHook(state, { hook_event_name: 'SessionStart', session_id: 'repair',
+    session_title: '塔防小游戏', cwd: 'D:\\Project\\BGYJ' })
+  state.sessions.repair.session = 'You are a s'
+  state.sessions.repair.labelSource = 'prompt'
+
+  applyHook(state, { hook_event_name: 'SessionHeartbeat', session_id: 'repair',
+    session_title: '塔防小游戏', cwd: 'D:\\Project\\BGYJ' })
+  assert.equal(state.sessions.repair.session, '塔防小游戏')
+  assert.equal(state.sessions.repair.labelSource, 'title')
 })
 
 test('device URL gets an explicit port', () => {

@@ -12,6 +12,10 @@ plugin hooks ── state.json ── 5s daemon ── Wi-Fi ──► AI Passpo
 
 It sends only project, 11-character session label, and state. It never sends the assistant's response body.
 
+Session labels use Kimi's session title when available, otherwise the user's first
+prompt. Subagent delegation prompts and system prompts are ignored, with the
+session id as the final fallback.
+
 ## Requirements
 
 - Kimi Code CLI 2.7 or newer with plugin hooks support.

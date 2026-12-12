@@ -46,7 +46,7 @@ POST /api/v1/sessions
 ## Board rules
 
 - Project = `session.header.cwd` basename.
-- Session label = first real user message, truncated to 11 characters.
+- Session label = DSH session title when available, otherwise the first real user message, truncated to 11 characters.
 - Running sessions sort first, then failed, completed; idle sessions are hidden.
 - Group headers are rendered as `DSH/<project>` and merged with other agent sources on the device.
 - Colors: orange = running, green = done, red = failed.
