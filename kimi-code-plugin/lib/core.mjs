@@ -1,0 +1,378 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { spawn } from 'node:child_process'
+
+export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+export const kimiHome = process.env.KIMI_CODE_HOME || path.join(os.homedir(), '.kimi-code')
+export const dataDir = process.env.AGENT_NOTICE_HOME || path.join(kimiHome, 'agent-notice')
+export const configPath = path.join(dataDir, 'config.json')
+export const statePath = path.join(dataDir, 'state.json')
+export const lockPath = path.join(dataDir, 'state.lock')
+export const daemonLockPath = path.join(dataDir, 'daemon.lock')
+export const daemonPidPath = path.join(dataDir, 'daemon.pid')
+export const daemonPath = path.join(pluginRoot, 'daemon.mjs')
+
+const SESSION_RETENTION_MS = 15 * 60 * 1000
+const RUNNING_STALE_MS = 10 * 60 * 1000
+const LOCK_STALE_MS = 10 * 1000
+const LOCK_WAIT_MS = 2000
+const BOARD_MAX_SESSIONS = 8
+const SESSION_LABEL_MAX = 11
+const PROJECT_LABEL_MAX = 14
+const DEVICE_TIMEOUT_MS = 2000
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function ensureDataDir() {
+  fs.mkdirSync(dataDir, { recursive: true })
+}
+
+function clampChars(value, maxChars) {
+  return Array.from(String(value ?? '')).slice(0, maxChars).join('')
+}
+
+function cleanLabel(value) {
+  return String(value ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(Boolean)
+    ?.replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*_`#>~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim() ?? ''
+}
+
+function projectName(payload) {
+  const cwd = typeof payload?.cwd === 'string' ? payload.cwd : ''
+  const name = cwd ? path.basename(cwd) : ''
+  return clampChars(name || '未命名', PROJECT_LABEL_MAX)
+}
+
+function sessionId(payload) {
+  return typeof payload?.session_id === 'string' ? payload.session_id : ''
+}
+
+export function normalizeDeviceUrl(value) {
+  let raw = String(value ?? '').trim()
+  if (!raw) throw new Error('device URL is required')
+  if (!/^https?:\/\//i.test(raw)) raw = `http://${raw}`
+  const url = new URL(raw)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('device URL must start with http:// or https://')
+  }
+  if (!url.port) url.port = '8080'
+  url.hash = ''
+  url.search = ''
+  url.pathname = url.pathname.replace(/\/+$/, '')
+  return url.toString().replace(/\/$/, '')
+}
+
+export function loadConfig() {
+  let stored = {}
+  try {
+    stored = JSON.parse(fs.readFileSync(configPath, 'utf8'))
+  } catch {
+    stored = {}
+  }
+  const deviceUrl = process.env.AGENT_NOTICE_DEVICE_URL || stored.deviceUrl
+  if (!deviceUrl) return null
+  try {
+    return {
+      deviceUrl: normalizeDeviceUrl(deviceUrl),
+      token: process.env.AGENT_NOTICE_TOKEN || (typeof stored.token === 'string' ? stored.token : ''),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function saveConfig(config) {
+  ensureDataDir()
+  const temp = `${configPath}.${process.pid}.tmp`
+  fs.writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
+  fs.renameSync(temp, configPath)
+}
+
+export function clearConfig() {
+  fs.rmSync(configPath, { force: true })
+}
+
+export function loadState() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'))
+    if (!parsed || typeof parsed !== 'object' || !parsed.sessions || typeof parsed.sessions !== 'object') {
+      return { version: 1, updatedAt: 0, sessions: {} }
+    }
+    return { version: 1, updatedAt: Number(parsed.updatedAt) || 0, sessions: parsed.sessions }
+  } catch {
+    return { version: 1, updatedAt: 0, sessions: {} }
+  }
+}
+
+function saveState(state) {
+  ensureDataDir()
+  const temp = `${statePath}.${process.pid}.tmp`
+  fs.writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+  fs.renameSync(temp, statePath)
+}
+
+async function acquireLock() {
+  ensureDataDir()
+  const started = Date.now()
+  for (;;) {
+    try {
+      const fd = fs.openSync(lockPath, 'wx')
+      fs.writeFileSync(fd, String(process.pid))
+      return () => {
+        try { fs.closeSync(fd) } catch {}
+        fs.rmSync(lockPath, { force: true })
+      }
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error
+      try {
+        const age = Date.now() - fs.statSync(lockPath).mtimeMs
+        if (age > LOCK_STALE_MS) {
+          fs.rmSync(lockPath, { force: true })
+          continue
+        }
+      } catch {}
+      if (Date.now() - started > LOCK_WAIT_MS) throw new Error('state lock timeout')
+      await sleep(50)
+    }
+  }
+}
+
+export async function withState(mutator) {
+  const release = await acquireLock()
+  try {
+    const state = loadState()
+    await mutator(state)
+    state.updatedAt = Date.now()
+    saveState(state)
+    return state
+  } finally {
+    release()
+  }
+}
+
+function labelFromPayload(payload) {
+  const prompt = cleanLabel(payload?.prompt ?? payload?.user_prompt ?? payload?.prompt_text)
+  if (prompt) return { label: clampChars(prompt, SESSION_LABEL_MAX), source: 'prompt' }
+  const title = cleanLabel(payload?.session_title ?? payload?.title)
+  if (title) return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
+  return null
+}
+
+export function applyHook(state, payload) {
+  const id = sessionId(payload)
+  if (!id) return
+  const event = payload?.hook_event_name
+
+  if (event === 'SessionEnd') {
+    delete state.sessions[id]
+    return
+  }
+
+  const now = Date.now()
+  let session = state.sessions[id]
+  if (!session) {
+    session = {
+      id,
+      project: projectName(payload),
+      session: '',
+      labelSource: '',
+      state: 'idle',
+      updatedAt: now,
+    }
+    state.sessions[id] = session
+  }
+
+  session.project = projectName(payload) !== '未命名'
+    ? projectName(payload)
+    : (session.project || '未命名')
+  session.updatedAt = now
+
+  const label = labelFromPayload(payload)
+  if (label && (!session.labelSource || session.labelSource === 'id' ||
+    (label.source === 'prompt' && session.labelSource === 'title'))) {
+    session.session = label.label
+    session.labelSource = label.source
+  }
+  if (!session.session) {
+    session.session = `#${id.slice(0, 8)}`
+    session.labelSource = 'id'
+  }
+
+  switch (event) {
+    case 'SessionStart':
+      session.state = 'idle'
+      break
+    case 'TurnStarted':
+      session.state = 'running'
+      break
+    case 'Stop':
+      session.state = 'done'
+      break
+    case 'StopFailure':
+      session.state = 'error'
+      break
+    case 'Interrupt':
+      session.state = 'idle'
+      break
+    case 'SessionHeartbeat':
+      break
+    case 'UserPromptSubmit':
+      break
+    default:
+      break
+  }
+}
+
+function stateRank(value) {
+  if (value === 'running') return 0
+  if (value === 'error') return 1
+  if (value === 'done') return 2
+  return 3
+}
+
+export function buildSessions(state) {
+  const now = Date.now()
+  const sessions = Object.values(state.sessions).filter((session) => {
+    if (!session || typeof session !== 'object') return false
+    const age = now - (Number(session.updatedAt) || 0)
+    if (session.state === 'running') return age <= RUNNING_STALE_MS
+    return age <= SESSION_RETENTION_MS
+  })
+
+  const groups = new Map()
+  for (const session of sessions) {
+    if (!groups.has(session.project)) groups.set(session.project, [])
+    groups.get(session.project).push(session)
+  }
+
+  const ordered = [...groups.entries()]
+    .map(([project, list]) => {
+      list.sort((left, right) =>
+        stateRank(left.state) - stateRank(right.state) ||
+        (Number(right.updatedAt) || 0) - (Number(left.updatedAt) || 0))
+      return {
+        project,
+        list,
+        rank: stateRank(list[0].state),
+        latest: Number(list[0].updatedAt) || 0,
+      }
+    })
+    .sort((left, right) => left.rank - right.rank || right.latest - left.latest)
+
+  const flat = []
+  for (const group of ordered) {
+    for (const session of group.list) {
+      flat.push({
+        id: session.id,
+        project: session.project,
+        session: session.session,
+        state: session.state,
+      })
+    }
+  }
+  return flat.slice(0, BOARD_MAX_SESSIONS)
+}
+
+export async function pushBoard(state, config = loadConfig()) {
+  if (!config) return { skipped: true }
+  const sessions = buildSessions(state)
+  const counts = { running: 0, done: 0, error: 0, idle: 0, total: sessions.length }
+  for (const session of sessions) {
+    if (counts[session.state] !== undefined) counts[session.state] += 1
+  }
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DEVICE_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${config.deviceUrl}/api/v1/sessions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(config.token ? { 'X-Passport-Token': config.token } : {}),
+      },
+      body: JSON.stringify({ kind: 'session-board', sessions, counts }),
+      signal: controller.signal,
+    })
+    const text = await response.text()
+    return { ok: response.ok, status: response.status, body: text }
+  } catch (error) {
+    return { ok: false, error: error?.message || String(error) }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function isAlive(pid) {
+  if (!pid) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function ensureDaemon() {
+  if (!loadConfig()) return false
+  try {
+    const pid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
+    if (isAlive(pid)) return false
+  } catch {}
+
+  ensureDataDir()
+  let lockFd
+  try {
+    lockFd = fs.openSync(daemonLockPath, 'wx')
+    fs.writeFileSync(lockFd, String(process.pid))
+  } catch (error) {
+    if (error?.code !== 'EEXIST') return false
+    try {
+      const age = Date.now() - fs.statSync(daemonLockPath).mtimeMs
+      const pid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
+      if (age > 30000 && !isAlive(pid)) {
+        fs.rmSync(daemonLockPath, { force: true })
+        fs.rmSync(daemonPidPath, { force: true })
+      }
+    } catch {}
+    return false
+  }
+
+  try {
+    const child = spawn(process.execPath, [daemonPath], {
+      cwd: pluginRoot,
+      detached: true,
+      stdio: 'ignore',
+      env: {
+        ...process.env,
+        KIMI_CODE_HOME: kimiHome,
+        AGENT_NOTICE_HOME: dataDir,
+      },
+    })
+    child.unref()
+    fs.writeFileSync(daemonPidPath, String(child.pid))
+    return true
+  } catch {
+    fs.rmSync(daemonLockPath, { force: true })
+    fs.rmSync(daemonPidPath, { force: true })
+    return false
+  } finally {
+    try { fs.closeSync(lockFd) } catch {}
+  }
+}
+
+export function readStdin() {
+  return new Promise((resolve, reject) => {
+    let input = ''
+    process.stdin.setEncoding('utf8')
+    process.stdin.on('data', (chunk) => { input += chunk })
+    process.stdin.on('end', () => resolve(input))
+    process.stdin.on('error', reject)
+  })
+}

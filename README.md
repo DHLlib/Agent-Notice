@@ -14,6 +14,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Firmware: ESP-IDF 5.5.3" src="https://img.shields.io/badge/firmware-ESP--IDF%205.5.3-blue?style=flat-square"></a>
   <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH-plugin-0.3.3-5eead4?style=flat-square"></a>
+  <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code-plugin-0.1.0-7c3aed?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -22,6 +23,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="firmware/README.md">Firmware</a> ·
   <a href="dsh-plugin/README.md">DSH plugin</a> ·
+  <a href="kimi-code-plugin/README.md">Kimi Code plugin</a> ·
   <a href="https://github.com/DHLlib/Agent-Notice/issues">Issues</a>
 </p>
 
@@ -31,7 +33,7 @@
   <img src="assets/device.jpg" width="420" alt="Agent Notice running on a FoloToy AI Passport">
 </p>
 
-**Agent Notice** is a small, local-first companion for [DeepSeek Harness](https://github.com/deepseek-ai). It turns agent activity into a glanceable board on a 240×320 screen:
+**Agent Notice** is a small, local-first companion for [DeepSeek Harness](https://github.com/deepseek-ai) and [Kimi Code](https://github.com/MoonshotAI/kimi-code). It turns agent activity into a glanceable board on a 240×320 screen:
 
 - group sessions by project;
 - show the first 11 characters of the session title;
@@ -125,7 +127,9 @@ See [firmware/README.md](firmware/README.md) for the exact base commit, build en
 
 </details>
 
-### 2. Install the DSH plugin
+### 2. Install a host plugin
+
+#### DeepSeek Harness
 
 Install the bundle from [`dsh-plugin/`](dsh-plugin) using your DSH profile tooling, then open:
 
@@ -135,16 +139,35 @@ http://127.0.0.1:<DSH-port>/passport
 
 Use desktop Chrome or Edge. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
 
+#### Kimi Code
+
+Kimi Code 2.7+ with Node.js 18+ on `PATH`:
+
+```text
+/plugins install <absolute-path-to-kimi-code-plugin>
+/plugins enable agent-notice
+/reload
+```
+
+Then point the hooks at the device:
+
+```bash
+node kimi-code-plugin/setup.mjs --url http://<device-ip>:8080
+```
+
+The one-time Wi-Fi setup page (`/passport`) still comes from the DSH plugin; the Kimi Code plugin only sends board snapshots. The hooks run locally, keep all project/session state in one file, and push a full snapshot through a 5-second daemon. See [kimi-code-plugin/README.md](kimi-code-plugin/README.md).
+
 ### 3. Power on
 
 The device boots directly into **Agent Link** and starts Wi-Fi and the HTTP board service. Long-press OK returns to the normal menu.
 
-Start a DSH session and the board updates from the 5-second snapshot heartbeat.
+Start a DSH or Kimi Code session and the board updates from the 5-second snapshot heartbeat.
 
 ## Repository layout
 
 ```text
 dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
+kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 firmware/            Firmware patch and apply/build instructions
 flasher/             Local browser flasher served at /passport/flasher/
 assets/device.jpg    Device photo used above
@@ -153,15 +176,15 @@ LICENSE              MIT
 
 ## Board rules
 
-- **Project** — basename of `session.header.cwd`
+- **Project** — basename of the session `cwd`
 - **Session** — first real user message, max 11 characters
-- **Running** — `turn/start` observed
-- **Done** — `turn/end` with `completed`
-- **Error** — `turn/end` with error/blocked/max-tokens
-- **Idle** — aborted or no recent activity
+- **Running** — DSH `turn/start`, or Kimi Code `TurnStarted`
+- **Done** — DSH `turn/end` with `completed`, or Kimi Code `Stop`
+- **Error** — DSH error/blocked/max-tokens, or Kimi Code `StopFailure`
+- **Idle** — aborted, interrupted, or no recent activity
 - **Sorting** — running first, then error, done, idle
-- **Retention** — completed/idle entries expire after 15 minutes when the next snapshot is built
-- **Push mode** — full snapshot on state changes (80 ms coalescing) plus a 5 s heartbeat; no assistant response body is transferred
+- **Retention** — completed/idle entries expire after 15 minutes; running entries go stale after 10 minutes without a heartbeat
+- **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent
 - **Boot behavior** — the device boots directly into Agent Link and starts Wi-Fi/HTTP automatically; long-press OK opens the menu
 
@@ -169,13 +192,14 @@ LICENSE              MIT
 
 - The setup page is served from the DSH loopback origin and does not expose a LAN listener.
 - Wi-Fi credentials move only from the page to the device over USB serial.
-- The device URL and optional token are stored in DSH credentials, not in this repository.
+- The device URL and optional token are stored in DSH credentials or the Kimi Code home, not in this repository.
 - The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.
 
 ## Acknowledgements
 
 - [FoloToy AI Passport](https://github.com/FoloToy/ai-passport) — open wearable AI hardware and BSP.
 - [DeepSeek Harness](https://github.com/deepseek-ai) — agent runtime and plugin host.
+- [Kimi Code](https://github.com/MoonshotAI/kimi-code) — CLI agent with local plugin hooks.
 - [LVGL](https://lvgl.io/) — embedded UI.
 - [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) — CJK glyphs, SIL Open Font License 1.1.
 

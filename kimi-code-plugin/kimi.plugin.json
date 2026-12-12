@@ -1,0 +1,56 @@
+{
+  "name": "agent-notice",
+  "version": "0.1.0",
+  "description": "Project/session board for FoloToy AI Passport, driven by Kimi Code hooks.",
+  "author": "DHLlib",
+  "homepage": "https://github.com/DHLlib/Agent-Notice",
+  "license": "MIT",
+  "interface": {
+    "displayName": "Agent Notice",
+    "shortDescription": "Show Kimi Code projects and sessions on an AI Passport.",
+    "developerName": "DHLlib",
+    "websiteURL": "https://github.com/DHLlib/Agent-Notice"
+  },
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "UserPromptSubmit",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "TurnStarted",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "StopFailure",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "Interrupt",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "SessionHeartbeat",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    },
+    {
+      "event": "SessionEnd",
+      "command": "node ./hooks/agent-notice.mjs",
+      "timeout": 5
+    }
+  ]
+}

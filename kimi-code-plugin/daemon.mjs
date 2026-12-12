@@ -1,0 +1,82 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import {
+  daemonLockPath,
+  daemonPidPath,
+  loadConfig,
+  loadState,
+  pushBoard,
+} from './lib/core.mjs'
+
+const HEARTBEAT_MS = 5000
+const IDLE_EXIT_MS = 10 * 60 * 1000
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function cleanup() {
+  try {
+    const pid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
+    if (pid !== process.pid) return
+  } catch {
+    return
+  }
+  fs.rmSync(daemonPidPath, { force: true })
+  fs.rmSync(daemonLockPath, { force: true })
+}
+
+async function stopExisting() {
+  try {
+    const pid = Number(fs.readFileSync(daemonPidPath, 'utf8'))
+    if (pid && pid !== process.pid) {
+      try { process.kill(pid) } catch {}
+    }
+  } catch {}
+  fs.rmSync(daemonPidPath, { force: true })
+  fs.rmSync(daemonLockPath, { force: true })
+}
+
+async function main() {
+  if (process.argv.includes('--stop')) {
+    await stopExisting()
+    console.log('agent-notice daemon stopped')
+    return
+  }
+
+  fs.mkdirSync(path.dirname(daemonPidPath), { recursive: true })
+  fs.writeFileSync(daemonPidPath, String(process.pid))
+
+  const stop = () => {
+    cleanup()
+    process.exit(0)
+  }
+  process.on('SIGTERM', stop)
+  process.on('SIGINT', stop)
+
+  for (;;) {
+    const config = loadConfig()
+    if (!config) break
+
+    const state = loadState()
+    const sessions = Object.keys(state.sessions).length
+    if (sessions === 0) {
+      await pushBoard(state, config)
+      break
+    }
+
+    const running = Object.values(state.sessions)
+      .some((session) => session && session.state === 'running' &&
+        Date.now() - (Number(session.updatedAt) || 0) <= 10 * 60 * 1000)
+
+    if (!running && Date.now() - (Number(state.updatedAt) || 0) > IDLE_EXIT_MS) break
+
+    await pushBoard(state, config)
+    await sleep(HEARTBEAT_MS)
+  }
+
+  cleanup()
+}
+
+main().catch(() => {
+  cleanup()
+  process.exit(0)
+})
