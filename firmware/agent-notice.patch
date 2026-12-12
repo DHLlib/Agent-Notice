@@ -444370,10 +444370,10 @@ index 0000000..f3bb916
 +void agent_notify_get_board(agent_notify_board_t *out);
 diff --git a/main/agent_sfx.c b/main/agent_sfx.c
 new file mode 100644
-index 0000000..d9711a6
+index 0000000..fe05c41
 --- /dev/null
 +++ b/main/agent_sfx.c
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,152 @@
 +// main/agent_sfx.c —— 用 ES8311/I2S 播放短提示音；独立任务，不阻塞 LVGL。
 +#include "agent_sfx.h"
 +
@@ -444394,7 +444394,7 @@ index 0000000..d9711a6
 +#define SFX_RATE 16000
 +#define SFX_CHUNK 128
 +#define SFX_AMPLITUDE 7000
-+#define SFX_VOLUME 40
++#define SFX_VOLUME 50
 +#define SFX_STOP ((agent_sfx_t)0xFF)
 +
 +static QueueHandle_t s_queue;
@@ -444408,6 +444408,7 @@ index 0000000..d9711a6
 +    int done = 0;
 +    int16_t buffer[SFX_CHUNK];
 +
++    ESP_LOGD(TAG, "note %lu Hz %lu ms", (unsigned long)hz, (unsigned long)ms);
 +    while (done < total && s_run) {
 +        int count = total - done;
 +        if (count > SFX_CHUNK) count = SFX_CHUNK;
@@ -444441,9 +444442,11 @@ index 0000000..d9711a6
 +        play_note(660, 110);
 +        break;
 +    case AGENT_SFX_DONE:
-+        play_note(880, 90);
-+        play_note(1174, 90);
-+        play_note(1568, 160);
++        play_note(880, 110);
++        vTaskDelay(pdMS_TO_TICKS(45));
++        play_note(1174, 110);
++        vTaskDelay(pdMS_TO_TICKS(45));
++        play_note(1568, 180);
 +        break;
 +    case AGENT_SFX_ERROR:
 +        play_note(330, 140);
@@ -444467,11 +444470,13 @@ index 0000000..d9711a6
 +        if (audio_ready) bsp_audio_set_volume(SFX_VOLUME);
 +    }
 +    if (!audio_ready) ESP_LOGW(TAG, "audio unavailable; sounds disabled");
++    else ESP_LOGI(TAG, "audio ready, volume=%d", SFX_VOLUME);
 +
 +    for (;;) {
 +        agent_sfx_t sound;
 +        if (xQueueReceive(s_queue, &sound, portMAX_DELAY) != pdTRUE) continue;
 +        if (!s_run || sound == SFX_STOP) break;
++        ESP_LOGD(TAG, "sound %d", (int)sound);
 +        if (audio_ready) play_sequence(sound);
 +    }
 +
