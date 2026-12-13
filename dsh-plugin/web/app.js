@@ -1,6 +1,18 @@
 const PREFIX = '@PASSPORT '
 const BAUD_RATE = 115200
 
+// 每个宿主由 packages/shared/build.mjs 注入这一份配置；缺省值让页面单独打开也能用。
+const HOST = {
+  label: 'AI Passport',
+  title: 'AI Passport · 配网',
+  eyebrow: 'AI PASSPORT / SETUP',
+  lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。',
+  notifyTitle: '来自 Agent 的测试',
+  flasher: false,
+  deviceStatus: false,
+  ...(window.__PASSPORT_HOST__ ?? {}),
+}
+
 const state = {
   port: null,
   reader: null,
@@ -545,10 +557,55 @@ async function checkPluginHealth() {
   }
 }
 
+// Kimi Code / Claude Code 的设置服务器提供 /passport/api/device，
+// 可以在页面上直接显示「设备是否已联网」。DSH 没有该端点，因此由配置关闭。
+async function checkDeviceStatus() {
+  const el = $('device-status')
+  if (!el) return
+  el.hidden = false
+  try {
+    const response = await fetch('/passport/api/device', { cache: 'no-store' })
+    const data = await response.json()
+    if (!response.ok || !data.ok) throw new Error(`HTTP ${response.status}`)
+    if (!data.configured) {
+      el.className = 'hint hint-warn'
+      el.textContent = '设备尚未配置。请先用 USB 完成刷机和 Wi‑Fi 配网。'
+      return
+    }
+    if (data.online) {
+      el.className = 'hint hint-ok'
+      el.textContent = `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`
+      appendLog(`设备在线：${data.deviceUrl}`, 'in')
+    } else {
+      el.className = 'hint hint-warn'
+      el.textContent = `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi‑Fi 或设备电源。`
+      appendLog(`设备离线：${data.deviceUrl}`, 'warn')
+    }
+  } catch (error) {
+    el.className = 'hint hint-warn'
+    el.textContent = `设备状态检测失败：${error.message}`
+  }
+}
+
+// 把宿主差异收敛到这里：标题、眉标、说明、测试通知默认值、可选卡片。
+function applyHostConfig() {
+  document.title = HOST.title
+  const eyebrow = $('eyebrow')
+  if (eyebrow) eyebrow.textContent = HOST.eyebrow
+  const lede = $('lede')
+  if (lede && HOST.lede) lede.textContent = HOST.lede
+  const notify = $('notify-title')
+  if (notify && HOST.notifyTitle) notify.value = HOST.notifyTitle
+  const flasher = $('flasher-hint')
+  if (flasher) flasher.hidden = !HOST.flasher
+}
+
 function init() {
+  applyHostConfig()
   checkBrowserSupport()
   checkPluginHealth()
   loadDeviceConfig()
+  if (HOST.deviceStatus) checkDeviceStatus()
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)

@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>AI Passport · Claude Code 配网</title>
+  <title>AI Passport · 配网</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/passport/style.css">
+  <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力 -->
+  <script>window.__PASSPORT_HOST__ = {"label":"Claude Code","title":"AI Passport · Claude Code 配网","eyebrow":"AI PASSPORT / CLAUDE CODE","lede":"用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Claude Code 或模型。","notifyTitle":"来自 Claude Code 的测试","flasher":false,"deviceStatus":false};</script>
   <script type="module" src="/passport/app.js"></script>
 </head>
 <body>
@@ -22,11 +24,11 @@
         </svg>
       </div>
       <div class="hero-copy">
-        <p class="eyebrow">AI PASSPORT / CLAUDE CODE</p>
+        <p class="eyebrow" id="eyebrow">AI PASSPORT / SETUP</p>
         <h1>连接你的通行证</h1>
-        <p class="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Claude Code 或模型。</p>
+        <p class="lede" id="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
       </div>
-      <span id="plugin-state" class="pill" data-state="pending">检查 Claude Code 插件…</span>
+      <span id="plugin-state" class="pill" data-state="pending">检查插件…</span>
     </header>
 
     <section class="card" aria-labelledby="connect-title">
@@ -34,13 +36,14 @@
         <h2 id="connect-title"><span class="step">01</span>连接设备</h2>
         <span id="serial-state" class="state">未连接</span>
       </div>
+      <p id="device-status" class="hint" hidden></p>
       <p class="muted">需要 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页。先在设备上进入 <strong>Agent Link</strong> 页面，再连接；请先关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
       <div class="row">
         <button id="connect" class="primary" type="button">连接设备</button>
         <button id="disconnect" type="button" disabled>断开</button>
       </div>
       <p id="browser-hint" class="hint hint-warn" hidden></p>
-      <p class="hint">还没有 Agent Notice 固件？先按 <a href="https://github.com/DHLlib/Agent-Notice" target="_blank" rel="noreferrer">Agent-Notice 仓库</a> 的说明刷入固件。</p>
+      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
     </section>
 
     <section class="card" aria-labelledby="wifi-title">
@@ -59,7 +62,7 @@
             <button id="toggle-password" class="ghost small" type="button" aria-label="显示密码">显示</button>
           </span>
         </label>
-        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 Claude Code 或模型。</p>
+        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 DSH 或模型。</p>
         <button id="wifi-submit" class="primary" type="submit" disabled>保存并连接</button>
       </form>
       <p id="wifi-result" class="result" role="status"></p>
@@ -76,7 +79,7 @@
           <span>设备地址</span>
           <input id="device-url" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.3.78:8080">
         </label>
-        <p class="hint">手填时只写 IP 也可以，端口默认 8080。没有保存地址时插件不会推送会话状态。</p>
+        <p class="hint">手填时只写 IP 也可以，端口默认 8080。没有保存地址时插件不会推送会话状态，测试通知也不可用。</p>
         <div class="row">
           <button id="device-submit" class="primary" type="submit">保存地址</button>
           <button id="device-clear" class="ghost" type="button">清除地址</button>
@@ -92,11 +95,11 @@
       <form id="notify-form" novalidate>
         <label class="field">
           <span>标题</span>
-          <input id="notify-title" type="text" maxlength="64" value="来自 Claude Code 的测试">
+          <input id="notify-title" type="text" maxlength="64" value="来自 Agent 的测试">
         </label>
         <label class="field">
           <span>内容</span>
-          <textarea id="notify-summary" rows="2" maxlength="512">Claude Code 配网页面已就绪。</textarea>
+          <textarea id="notify-summary" rows="2" maxlength="512">配网页面已就绪。</textarea>
         </label>
         <button id="notify-submit" class="primary" type="submit" disabled>发送测试通知</button>
       </form>
@@ -112,8 +115,8 @@
     </section>
 
     <footer class="foot">
-      <span>AI Passport · Claude Code Web Serial setup</span>
-      <span>设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
+      <span>AI Passport · Web Serial setup</span>
+      <span><a id="back-to-dsh" href="#">← 返回 DSH</a> · 设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
     </footer>
   </main>
 </body>

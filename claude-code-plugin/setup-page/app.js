@@ -1,6 +1,18 @@
 const PREFIX = '@PASSPORT '
 const BAUD_RATE = 115200
 
+// 每个宿主由 packages/shared/build.mjs 注入这一份配置；缺省值让页面单独打开也能用。
+const HOST = {
+  label: 'AI Passport',
+  title: 'AI Passport · 配网',
+  eyebrow: 'AI PASSPORT / SETUP',
+  lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。',
+  notifyTitle: '来自 Agent 的测试',
+  flasher: false,
+  deviceStatus: false,
+  ...(window.__PASSPORT_HOST__ ?? {}),
+}
+
 const state = {
   port: null,
   reader: null,
@@ -282,7 +294,7 @@ async function saveDeviceConfig(ip) {
     })
     const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
-    appendLog(`设备地址已保存到 Claude Code 插件：${deviceUrl}`, 'in')
+    appendLog(`设备地址已保存到插件：${deviceUrl}`, 'in')
     applyDeviceState(true, deviceUrl)
     return deviceUrl
   } catch (error) {
@@ -325,7 +337,7 @@ function applyDeviceState(configured, deviceUrl) {
 
 async function loadDeviceConfig() {
   try {
-    const response = await fetch('/passport/api/health', { cache: 'no-store' })
+    const response = await fetch('/passport/api/config', { cache: 'no-store' })
     const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
     applyDeviceState(Boolean(data.configured), data.deviceUrl || '')
@@ -477,7 +489,7 @@ async function handleWifiSubmit(event) {
     if (reply.ok === true) {
       const ip = reply.ip ? `：${reply.ip}` : ''
       const saved = await saveDeviceConfig(reply.ip)
-      setResult('wifi-result', `设备已连接 Wi‑Fi${ip}${saved ? '；已保存到 Claude Code 插件' : ''}`, saved ? 'ok' : 'busy')
+      setResult('wifi-result', `设备已连接 Wi‑Fi${ip}${saved ? '；已保存到插件' : ''}`, saved ? 'ok' : 'busy')
       $('password').value = ''
       appendLog(`Wi‑Fi 连接成功${ip}`, 'in')
     } else {
@@ -532,23 +544,68 @@ async function checkPluginHealth() {
     const response = await fetch('/passport/api/health', { cache: 'no-store' })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json()
-    setPill('Claude Code 插件已加载', 'ok')
-    appendLog(`Claude Code 插件路由正常 · v${data.version || '?'}`, 'in')
+    setPill('插件已加载', 'ok')
+    appendLog(`插件路由正常 · v${data.version || '?'}`, 'in')
     if (data.configured) {
       appendLog(`已保存设备：${data.deviceUrl}`, 'in')
     } else {
-      appendLog('尚未保存设备；完成 Wi‑Fi 配网后会自动保存。', 'in')
+      appendLog('尚未保存设备地址；在「设备地址」里填写后才会推送会话状态。', 'in')
     }
   } catch (error) {
-    setPill('Claude Code 插件路由不可用', 'error')
-    appendLog(`Claude Code 插件健康检查失败：${error.message}`, 'error')
+    setPill('插件路由不可用', 'error')
+    appendLog(`插件健康检查失败：${error.message}`, 'error')
   }
 }
 
+// Kimi Code / Claude Code 的设置服务器提供 /passport/api/device，
+// 可以在页面上直接显示「设备是否已联网」。DSH 没有该端点，因此由配置关闭。
+async function checkDeviceStatus() {
+  const el = $('device-status')
+  if (!el) return
+  el.hidden = false
+  try {
+    const response = await fetch('/passport/api/device', { cache: 'no-store' })
+    const data = await response.json()
+    if (!response.ok || !data.ok) throw new Error(`HTTP ${response.status}`)
+    if (!data.configured) {
+      el.className = 'hint hint-warn'
+      el.textContent = '设备尚未配置。请先用 USB 完成刷机和 Wi‑Fi 配网。'
+      return
+    }
+    if (data.online) {
+      el.className = 'hint hint-ok'
+      el.textContent = `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`
+      appendLog(`设备在线：${data.deviceUrl}`, 'in')
+    } else {
+      el.className = 'hint hint-warn'
+      el.textContent = `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi‑Fi 或设备电源。`
+      appendLog(`设备离线：${data.deviceUrl}`, 'warn')
+    }
+  } catch (error) {
+    el.className = 'hint hint-warn'
+    el.textContent = `设备状态检测失败：${error.message}`
+  }
+}
+
+// 把宿主差异收敛到这里：标题、眉标、说明、测试通知默认值、可选卡片。
+function applyHostConfig() {
+  document.title = HOST.title
+  const eyebrow = $('eyebrow')
+  if (eyebrow) eyebrow.textContent = HOST.eyebrow
+  const lede = $('lede')
+  if (lede && HOST.lede) lede.textContent = HOST.lede
+  const notify = $('notify-title')
+  if (notify && HOST.notifyTitle) notify.value = HOST.notifyTitle
+  const flasher = $('flasher-hint')
+  if (flasher) flasher.hidden = !HOST.flasher
+}
+
 function init() {
+  applyHostConfig()
   checkBrowserSupport()
   checkPluginHealth()
   loadDeviceConfig()
+  if (HOST.deviceStatus) checkDeviceStatus()
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)
@@ -566,6 +623,10 @@ function init() {
   $('clear-log').addEventListener('click', () => {
     $('log').textContent = ''
   })
+  $('back-to-dsh')?.addEventListener('click', (event) => {
+    event.preventDefault()
+    if (history.length > 1) history.back()
+  })
 
   navigator.serial?.addEventListener('disconnect', (event) => {
     if (event.port === state.port) {
@@ -576,10 +637,6 @@ function init() {
 
   window.addEventListener('beforeunload', () => {
     state.port?.close().catch(() => {})
-  })
-
-  window.addEventListener('pagehide', () => {
-    try { navigator.sendBeacon('/passport/api/close') } catch {}
   })
 }
 

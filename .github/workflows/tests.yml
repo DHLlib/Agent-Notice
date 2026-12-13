@@ -22,6 +22,9 @@ jobs:
             openclaw-plugin/test/discover.test.mjs \
             kimi-code-plugin/test/core.test.mjs \
             claude-code-plugin/test/core.test.mjs
+      # 已生成的设置页必须与 packages/shared/src/web 保持一致（产物入库策略）
+      - name: Generated setup pages are up to date
+        run: node packages/shared/build.mjs --check
       # 跨宿主行为快照：重构后必须与录制的 golden 一致
       - name: Shared conformance tests
         run: node --test packages/shared/test/golden.test.mjs

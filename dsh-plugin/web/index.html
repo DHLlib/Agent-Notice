@@ -7,6 +7,8 @@
   <title>AI Passport · 配网</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/passport/style.css">
+  <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力 -->
+  <script>window.__PASSPORT_HOST__ = {"label":"DSH","title":"AI Passport · 配网","eyebrow":"AI PASSPORT / SETUP","notifyTitle":"来自 DSH 的测试","flasher":true,"deviceStatus":false};</script>
   <script type="module" src="/passport/app.js"></script>
 </head>
 <body>
@@ -22,9 +24,9 @@
         </svg>
       </div>
       <div class="hero-copy">
-        <p class="eyebrow">AI PASSPORT / SETUP</p>
+        <p class="eyebrow" id="eyebrow">AI PASSPORT / SETUP</p>
         <h1>连接你的通行证</h1>
-        <p class="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
+        <p class="lede" id="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
       </div>
       <span id="plugin-state" class="pill" data-state="pending">检查插件…</span>
     </header>
@@ -34,13 +36,14 @@
         <h2 id="connect-title"><span class="step">01</span>连接设备</h2>
         <span id="serial-state" class="state">未连接</span>
       </div>
+      <p id="device-status" class="hint" hidden></p>
       <p class="muted">需要 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页。先在设备上进入 <strong>Agent Link</strong> 页面，再连接；请先关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
       <div class="row">
         <button id="connect" class="primary" type="button">连接设备</button>
         <button id="disconnect" type="button" disabled>断开</button>
       </div>
       <p id="browser-hint" class="hint hint-warn" hidden></p>
-      <p class="hint">还没有 Agent Notice 固件？<a href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
+      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
     </section>
 
     <section class="card" aria-labelledby="wifi-title">
@@ -92,7 +95,7 @@
       <form id="notify-form" novalidate>
         <label class="field">
           <span>标题</span>
-          <input id="notify-title" type="text" maxlength="64" value="来自 DSH 的测试">
+          <input id="notify-title" type="text" maxlength="64" value="来自 Agent 的测试">
         </label>
         <label class="field">
           <span>内容</span>
