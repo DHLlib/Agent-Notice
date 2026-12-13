@@ -9,6 +9,7 @@ import path from 'node:path'
 import { probeHealth } from '../shared/protocol.mjs'
 
 const MAX_BODY_BYTES = 16 * 1024
+const DEFAULT_GATEWAY_PORT = 18789
 const PAGE_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
 
 const ASSETS = new Map([
@@ -19,6 +20,24 @@ const ASSETS = new Map([
 function isLoopback(request) {
   const address = request.socket?.remoteAddress ?? ''
   return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
+}
+
+/**
+ * 找到配置页所在的可访问地址。
+ * Gateway 的端口不是我们定的：优先读 Gateway 自己注入的环境变量，
+ * 其次读 ~/.openclaw/openclaw.json 的 gateway.port，最后回落到默认值。
+ */
+export function resolveSetupUrl({ env = process.env, configFile } = {}) {
+  let port = Number(env.OPENCLAW_GATEWAY_PORT || 0)
+  if (!port && configFile) {
+    try {
+      const config = JSON.parse(fs.readFileSync(configFile, 'utf8'))
+      port = Number(config?.gateway?.port) || 0
+    } catch {
+      // 配置文件缺失或损坏时用默认端口。
+    }
+  }
+  return `http://127.0.0.1:${port || DEFAULT_GATEWAY_PORT}/passport`
 }
 
 function sendJson(response, status, body) {

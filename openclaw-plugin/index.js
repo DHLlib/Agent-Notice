@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
 import { applyEvent, buildSnapshot, createBoard, pruneBoard } from './lib/board.mjs'
 import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
-import { createSetupRoute } from './lib/setup-route.mjs'
+import { createSetupRoute, resolveSetupUrl } from './lib/setup-route.mjs'
 import { createFileConfigStore } from './shared/config.mjs'
 import { createBoardPusher } from './shared/protocol.mjs'
 import { readPluginVersion } from './shared/version.mjs'
@@ -87,11 +87,15 @@ export default definePluginEntry({
       version: packageVersion,
       store: configStore,
     })
+    const gatewayUrl = resolveSetupUrl({ configFile: path.join(home, 'openclaw.json') })
     api.registerHttpRoute?.({
       path: '/passport',
       auth: 'plugin',
       match: 'prefix',
       handler: handleSetupRoute,
     })
+    // Gateway 对未知路径有 SPA 兜底，装没装都返回 200，用户看不出入口在哪；
+    // 启动时把地址打出来，至少能在日志里找到。
+    console.log(`[agent-notice] setup page: ${gatewayUrl}`)
   },
 })
