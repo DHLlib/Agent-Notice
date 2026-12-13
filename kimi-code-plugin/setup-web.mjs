@@ -128,6 +128,27 @@ function readJson(request) {
   })
 }
 
+async function probeDevice(config) {
+  if (!config?.deviceUrl) return { configured: false, online: false }
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 1500)
+  try {
+    const response = await fetch(`${config.deviceUrl}/api/v1/health`, { signal: controller.signal })
+    const health = await response.json().catch(() => ({}))
+    return {
+      configured: true,
+      online: response.ok && health.device === 'AI Passport',
+      deviceUrl: config.deviceUrl,
+      firmware: health.firmware || '',
+      wifi: Boolean(health.wifi),
+    }
+  } catch (error) {
+    return { configured: true, online: false, deviceUrl: config.deviceUrl, error: error?.message || String(error) }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 async function handleApi(request, response, pathname) {
   if (pathname === '/passport/api/health' && request.method === 'GET') {
     const config = loadConfig()
@@ -137,6 +158,12 @@ async function handleApi(request, response, pathname) {
       configured: Boolean(config),
       deviceUrl: config?.deviceUrl || '',
     })
+    return true
+  }
+
+  if (pathname === '/passport/api/device' && request.method === 'GET') {
+    const result = await probeDevice(loadConfig())
+    sendJson(response, 200, { ok: true, ...result })
     return true
   }
 

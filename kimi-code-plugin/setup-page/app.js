@@ -70,7 +70,13 @@ function setConnectedUi(connected) {
   $('disconnect').disabled = !connected
   $('wifi-submit').disabled = !connected
   $('notify-submit').disabled = !connected
-  setSerialState(connected ? '已连接' : '未连接', connected ? 'ok' : '')
+  setSerialState(connected ? 'USB 已连接' : 'USB 未连接', connected ? 'ok' : '')
+  const status = $('device-status')
+  if (status) {
+    status.textContent = connected
+      ? 'USB 已连接。如果设备已经联网，不需要重复配网。'
+      : 'USB 未连接。设备已经联网时不需要 USB；这里只影响刷机和 Wi-Fi 配置。'
+  }
 }
 
 function clearPending(reason) {
@@ -234,7 +240,7 @@ async function connect() {
     }
   } catch (error) {
     appendLog(`连接串口失败：${error.message}`, 'error')
-    setSerialState('未连接', '')
+    setSerialState('未连接')
     setConnectedUi(false)
   } finally {
     button.textContent = '连接设备'
@@ -391,9 +397,37 @@ async function checkPluginHealth() {
   }
 }
 
+async function checkDeviceStatus() {
+  const el = $('device-status')
+  if (!el) return
+  try {
+    const response = await fetch('/passport/api/device', { cache: 'no-store' })
+    const data = await response.json()
+    if (!response.ok || !data.ok) throw new Error(`HTTP ${response.status}`)
+    if (!data.configured) {
+      el.className = 'hint hint-warn'
+      el.textContent = '设备尚未配置。请先用 USB 完成刷机和 Wi-Fi 配网。'
+      return
+    }
+    if (data.online) {
+      el.className = 'hint hint-ok'
+      el.textContent = `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`
+      appendLog(`设备在线：${data.deviceUrl}`, 'in')
+    } else {
+      el.className = 'hint hint-warn'
+      el.textContent = `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi-Fi 或设备电源。`
+      appendLog(`设备离线：${data.deviceUrl}`, 'warn')
+    }
+  } catch (error) {
+    el.className = 'hint hint-warn'
+    el.textContent = `设备状态检测失败：${error.message}`
+  }
+}
+
 function init() {
   checkBrowserSupport()
   checkPluginHealth()
+  checkDeviceStatus()
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)

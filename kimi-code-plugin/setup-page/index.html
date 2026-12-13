@@ -31,9 +31,10 @@
 
     <section class="card" aria-labelledby="connect-title">
       <div class="card-head">
-        <h2 id="connect-title"><span class="step">01</span>连接设备</h2>
-        <span id="serial-state" class="state">未连接</span>
+        <h2 id="connect-title"><span class="step">01</span>连接 USB（刷机 / 配网）</h2>
+        <span id="serial-state" class="state">USB 未连接</span>
       </div>
+      <p id="device-status" class="hint">正在检测设备是否已在局域网在线…</p>
       <p class="muted">需要 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页。先在设备上进入 <strong>Agent Link</strong> 页面，再连接；请先关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
       <div class="row">
         <button id="connect" class="primary" type="button">连接设备</button>
