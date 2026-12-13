@@ -395,35 +395,58 @@ async function handleDeviceClear() {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Opening the USB CDC port resets the chip, so Wi-Fi is still associating for
+// the first ten-odd seconds. Keep polling instead of reading once.
+const DEVICE_ADDRESS_TIMEOUT_MS = 30000
+
 async function syncDeviceAddress() {
   if (!state.connected) return
-  try {
-    await send({ cmd: 'wifi.status' })
-    const reply = await waitFor(
-      (message) => message && message.ok !== undefined && message.ip !== undefined,
-      4000,
-      '读取设备地址',
-    )
-    if (!reply.connected || !reply.ip) {
-      setResult('device-result', '设备还没连上 Wi‑Fi；完成上面的配网后会自动保存地址。', 'busy')
-      return
+  const deadline = Date.now() + DEVICE_ADDRESS_TIMEOUT_MS
+  let lastError = ''
+  let attempt = 0
+
+  setResult('device-result', '正在通过串口读取设备地址…', 'busy')
+  while (state.connected && Date.now() < deadline) {
+    attempt += 1
+    try {
+      await send({ cmd: 'wifi.status' })
+      const reply = await waitFor(
+        (message) => message && message.ok !== undefined && message.ip !== undefined,
+        4000,
+        '读取设备地址',
+      )
+      if (reply.connected && reply.ip) {
+        const deviceUrl = `http://${reply.ip}:8080`
+        const response = await fetch('/passport/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceUrl, token: '' }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+        const saved = data.deviceUrl || deviceUrl
+        applyDeviceState(true, saved)
+        setResult('device-result', `已从设备读取并保存 ${saved}，不需要手填。`, 'ok')
+        appendLog(`设备地址已从串口读取：${saved}`, 'in')
+        return
+      }
+      lastError = '设备还没连上 Wi‑Fi'
+      setResult('device-result', '设备刚上电，正在等它连上 Wi‑Fi…（最长 30 秒）', 'busy')
+    } catch (error) {
+      lastError = error.message
     }
-    const deviceUrl = `http://${reply.ip}:8080`
-    const response = await fetch('/passport/api/config', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deviceUrl, token: '' }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
-    const saved = data.deviceUrl || deviceUrl
-    applyDeviceState(true, saved)
-    setResult('device-result', `已从设备读取并保存 ${saved}，不需要手填。`, 'ok')
-    appendLog(`设备地址已从串口读取：${saved}`, 'in')
-  } catch (error) {
-    appendLog(`读取设备地址失败：${error.message}`, 'warn')
-    setResult('device-result', `没能从设备读取地址（${error.message}），可以手动填写。`, 'error')
+    await sleep(attempt === 1 ? 800 : 1500)
   }
+
+  if (!state.connected) return
+  setResult(
+    'device-result',
+    `没能自动读取地址（${lastError || '超时'}）。可以完成上面的 Wi‑Fi 配网，或手动填写。`,
+    'error',
+  )
+  appendLog(`自动读取设备地址失败：${lastError || '超时'}`, 'warn')
 }
 
 async function handleWifiSubmit(event) {
