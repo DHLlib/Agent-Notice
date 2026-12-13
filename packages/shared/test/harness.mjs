@@ -63,7 +63,7 @@ const OPENCLAW_EVENTS = {
   end: 'End',
 }
 
-function runOpenclawCase(board, applyEvent, buildSnapshot, caseDef, base) {
+function runOpenclawCase(board, applyEvent, buildSnapshot, caseDef, base, pruneBoard) {
   for (const step of caseDef.steps) {
     const eventName = OPENCLAW_EVENTS[step.type]
     // OpenClaw 没有 "回到 idle" 这类事件，记成 unsupported 而不是伪造等价物。
@@ -75,6 +75,8 @@ function runOpenclawCase(board, applyEvent, buildSnapshot, caseDef, base) {
     applyEvent(board, eventName, event, { sessionKey: step.id, workspaceDir: step.cwd })
   }
   freezeClock(base + (caseDef.snapshotAt ?? 0))
+  // 与 pushSnapshot 的真实顺序一致：先清理过期会话，再取快照。
+  pruneBoard(board)
   return { supported: true, snapshot: buildSnapshot(board) }
 }
 
@@ -147,7 +149,7 @@ export async function runAll() {
     const result = { openclaw: {}, kimi: {}, claude: {} }
     for (const caseDef of cases) {
       result.openclaw[caseDef.name] = normalizeResult(
-        runOpenclawCase(openclaw.createBoard(), openclaw.applyEvent, openclaw.buildSnapshot, caseDef, baseTimeMs),
+        runOpenclawCase(openclaw.createBoard(), openclaw.applyEvent, openclaw.buildSnapshot, caseDef, baseTimeMs, openclaw.pruneBoard),
       )
       result.kimi[caseDef.name] = normalizeResult(runKimiFamilyCase(kimi, caseDef, baseTimeMs, KIMI_EVENTS))
       result.claude[caseDef.name] = normalizeResult(runKimiFamilyCase(claude, caseDef, baseTimeMs, CLAUDE_EVENTS))

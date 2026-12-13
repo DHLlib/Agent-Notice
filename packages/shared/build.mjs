@@ -55,6 +55,11 @@ const HOSTS = [
 const ASSETS = ['index.html', 'app.js', 'style.css']
 const checkOnly = process.argv.includes('--check')
 
+// 共享源码按目录原样复制到各插件。三个宿主都是「复制安装」，
+// 所以插件包内必须自带这些模块；不做打包，保持相对 import 即可。
+const SHARED_TARGETS = ['dsh-plugin/shared', 'kimi-code-plugin/shared', 'claude-code-plugin/shared', 'openclaw-plugin/shared']
+const SHARED_SOURCES = fs.readdirSync(path.join(here, 'src')).filter((name) => name.endsWith('.mjs'))
+
 function render(asset, host) {
   const raw = fs.readFileSync(path.join(sourceDir, asset), 'utf8')
   if (asset !== 'index.html') return raw
@@ -67,6 +72,24 @@ for (const { dir, host } of HOSTS) {
   for (const asset of ASSETS) {
     const target = path.join(targetDir, asset)
     const next = render(asset, host)
+    const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
+    if (current === next) continue
+    if (checkOnly) {
+      console.error(`stale: ${path.relative(repoRoot, target)}`)
+      stale += 1
+      continue
+    }
+    fs.mkdirSync(targetDir, { recursive: true })
+    fs.writeFileSync(target, next, 'utf8')
+    console.log(`wrote ${path.relative(repoRoot, target)}`)
+  }
+}
+
+for (const sharedDir of SHARED_TARGETS) {
+  const targetDir = path.join(repoRoot, sharedDir)
+  for (const name of SHARED_SOURCES) {
+    const target = path.join(targetDir, name)
+    const next = fs.readFileSync(path.join(here, 'src', name), 'utf8')
     const current = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
     if (current === next) continue
     if (checkOnly) {

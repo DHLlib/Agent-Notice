@@ -48,28 +48,21 @@
     "supported": true,
     "sessions": [
       {
-        "id": "a1",
-        "project": "alpha",
-        "session": "改接口",
-        "state": "done"
-      },
-      {
         "id": "b1",
         "project": "beta",
         "session": "写文档",
         "state": "running"
+      },
+      {
+        "id": "a1",
+        "project": "alpha",
+        "session": "改接口",
+        "state": "done"
       }
     ]
   },
   "finished-kept-then-expired": {
     "supported": true,
-    "sessions": [
-      {
-        "id": "c1",
-        "project": "app",
-        "session": "跑一次",
-        "state": "done"
-      }
-    ]
+    "sessions": []
   }
 }

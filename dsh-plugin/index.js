@@ -3,6 +3,7 @@ import { dirname, join, basename, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
+import { buildSnapshot, createBoardState, pruneBoard } from './shared/board.mjs'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
@@ -671,45 +672,15 @@ function registerSessionBoard(ctx) {
 
   const buildList = () => {
     syncAgentStatus()
-    const now = Date.now()
-    for (const [id, entry] of sessions) {
-      if (entry.state !== 'running' && now - entry.updatedAt > BOARD_RETENTION_MS) {
-        sessions.delete(id)
-      }
+    // 会话仍存在 Map 里（DSH 的增量更新依赖它），但排序、截断与保留策略
+    // 统一交给 shared/board.mjs，避免和其他宿主出现规则漂移。
+    const store = createBoardState()
+    for (const [id, entry] of sessions) store.sessions[id] = entry
+    pruneBoard(store, Date.now())
+    for (const id of [...sessions.keys()]) {
+      if (!Object.hasOwn(store.sessions, id)) sessions.delete(id)
     }
-
-    const groups = new Map()
-    for (const entry of sessions.values()) {
-      if (entry.state === 'idle') continue
-      if (!groups.has(entry.project)) groups.set(entry.project, [])
-      groups.get(entry.project).push(entry)
-    }
-
-    const ordered = [...groups.entries()]
-      .map(([project, list]) => {
-        list.sort((left, right) =>
-          stateRank(left.state) - stateRank(right.state) || right.updatedAt - left.updatedAt)
-        return {
-          project,
-          list,
-          rank: stateRank(list[0].state),
-          latest: list[0].updatedAt,
-        }
-      })
-      .sort((left, right) => left.rank - right.rank || right.latest - left.latest)
-
-    const flat = []
-    for (const group of ordered) {
-      for (const entry of group.list) {
-        flat.push({
-          id: entry.id,
-          project: entry.project,
-          session: entry.session,
-          state: entry.state,
-        })
-      }
-    }
-    return flat.slice(0, BOARD_MAX_SESSIONS)
+    return buildSnapshot(store, {}).sessions
   }
 
   const schedule = () => {

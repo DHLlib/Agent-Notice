@@ -1,21 +1,24 @@
-const SESSION_LABEL_MAX = 11
-const PROJECT_LABEL_MAX = 14
-const RUNNING_STALE_MS = 2 * 60 * 60 * 1000
-const FINISHED_RETENTION_MS = 15 * 60 * 1000
-const IDLE_RETENTION_MS = 60 * 60 * 1000
+// openclaw-plugin/lib/board.mjs
+//
+// OpenClaw 侧只剩「宿主 payload → 统一事件」的翻译；状态机、排序、保留策略
+// 全部来自 packages/shared/src/board.mjs（由 packages/shared/build.mjs 生成）。
+import {
+  applyEvent as applySharedEvent,
+  buildSnapshot as buildSharedSnapshot,
+  createBoardState,
+  pruneBoard as pruneSharedBoard,
+  PROJECT_LABEL_MAX,
+  SESSION_LABEL_MAX,
+  cleanLabel,
+  clampChars,
+} from '../shared/board.mjs'
 
-function cleanText(value) {
-  if (Array.isArray(value)) {
-    return value.map(cleanText).filter(Boolean).join(' ')
-  }
-  if (value && typeof value === 'object') {
-    return cleanText(value.text ?? value.content ?? value.message ?? '')
-  }
-  return String(value ?? '').replace(/\s+/g, ' ').trim()
-}
-
-function clampChars(value, max) {
-  return Array.from(cleanText(value)).slice(0, max).join('')
+const EVENT_TYPES = {
+  SessionStart: 'idle',
+  Running: 'running',
+  Done: 'done',
+  Error: 'error',
+  End: 'end',
 }
 
 function unwrap(event, ctx) {
@@ -40,20 +43,11 @@ function projectName(event, ctx) {
   return clampChars(parts[parts.length - 1] || '', PROJECT_LABEL_MAX)
 }
 
-function titleOf(event, ctx) {
-  const merged = unwrap(event, ctx)
-  return cleanText(merged.session_title ?? merged.sessionTitle ?? merged.title)
-}
-
-function promptOf(event, ctx) {
-  const merged = unwrap(event, ctx)
-  return cleanText(merged.prompt ?? merged.userPrompt ?? merged.user_prompt ?? merged.message)
-}
-
 function labelOf(event, ctx, current) {
-  const title = titleOf(event, ctx)
+  const merged = unwrap(event, ctx)
+  const title = cleanLabel(merged.session_title ?? merged.sessionTitle ?? merged.title)
   if (title) return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
-  const prompt = promptOf(event, ctx)
+  const prompt = cleanLabel(merged.prompt ?? merged.userPrompt ?? merged.user_prompt ?? merged.message)
   if (prompt && (!current?.labelSource || current.labelSource === 'id')) {
     return { label: clampChars(prompt, SESSION_LABEL_MAX), source: 'prompt' }
   }
@@ -61,67 +55,33 @@ function labelOf(event, ctx, current) {
 }
 
 export function createBoard() {
-  return { sessions: new Map() }
+  return createBoardState()
 }
 
 export function pruneBoard(board, now = Date.now()) {
-  let changed = false
-  for (const [id, session] of board.sessions) {
-    const age = now - (Number(session.updatedAt) || 0)
-    const expired = (session.state === 'running' && age > RUNNING_STALE_MS) ||
-      ((session.state === 'done' || session.state === 'error') && age > FINISHED_RETENTION_MS) ||
-      (session.state === 'idle' && age > IDLE_RETENTION_MS)
-    if (expired) {
-      board.sessions.delete(id)
-      changed = true
-    }
-  }
-  return changed
+  const before = Object.keys(board.sessions).length
+  pruneSharedBoard(board, now)
+  return Object.keys(board.sessions).length !== before
 }
 
 export function applyEvent(board, eventName, event, ctx) {
   const id = sessionId(event, ctx)
   if (!id) return
-  const now = Date.now()
+  const type = EVENT_TYPES[eventName]
+  if (!type) return
 
-  if (eventName === 'End') {
-    board.sessions.delete(id)
-    return
-  }
-
-  let session = board.sessions.get(id)
-  if (!session) {
-    session = { id, project: '未命名', session: '', labelSource: '', state: 'idle', updatedAt: now }
-    board.sessions.set(id, session)
-  }
-
-  const project = projectName(event, ctx)
-  if (project) session.project = project
-
-  const label = labelOf(event, ctx, session)
-  if (label) {
-    session.session = label.label
-    session.labelSource = label.source
-  }
-  if (!session.session) {
-    session.session = `#${id.slice(0, 8)}`
-    session.labelSource = 'id'
-  }
-  session.updatedAt = now
-
-  if (eventName === 'SessionStart') session.state = 'idle'
-  else if (eventName === 'Running') session.state = 'running'
-  else if (eventName === 'Done') session.state = 'done'
-  else if (eventName === 'Error') session.state = 'error'
+  const current = board.sessions[id]
+  const label = type === 'end' ? null : labelOf(event, ctx, current)
+  applySharedEvent(board, {
+    id,
+    type,
+    project: projectName(event, ctx) || undefined,
+    label: label?.label,
+    labelSource: label?.source,
+    at: Date.now(),
+  })
 }
 
 export function buildSnapshot(board) {
-  const sessions = [...board.sessions.values()]
-    .filter((session) => session.state !== 'idle')
-    .map(({ labelSource, ...session }) => session)
-  const counts = { running: 0, done: 0, error: 0, idle: 0 }
-  for (const session of sessions) {
-    if (session.state in counts) counts[session.state] += 1
-  }
-  return { source: 'OpenClaw', sessions, counts }
+  return buildSharedSnapshot(board, { source: 'OpenClaw' })
 }

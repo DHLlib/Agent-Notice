@@ -3,6 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn, spawnSync } from 'node:child_process'
+import {
+  applyEvent as applyBoardEvent,
+  buildSnapshot as buildBoardSnapshot,
+  pruneBoard,
+} from '../shared/board.mjs'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const claudeHome = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
@@ -229,120 +234,46 @@ function labelFromPayload(payload, event) {
   return null
 }
 
+// Claude Code 的 hook 名 → 统一事件类型。省略 type 表示只刷新时间与标签。
+const HOOK_EVENT_TYPES = {
+  SessionStart: 'idle',
+  UserPromptSubmit: 'running',
+  Stop: 'done',
+  StopFailure: 'error',
+  Interrupt: 'idle',
+  SessionEnd: 'end',
+}
+
 export function applyHook(state, payload) {
   const id = sessionId(payload)
   if (!id) return
   const event = payload?.hook_event_name
 
-  if (event === 'SessionEnd') {
-    delete state.sessions[id]
-    return
-  }
+  const current = state.sessions[id]
+  const project = projectName(payload)
+  const label = event === 'SessionEnd' ? null : labelFromPayload(payload, event)
+  const takeLabel = label && (!current?.labelSource || current.labelSource === 'id' ||
+    (label.source === 'title' && current.labelSource !== 'title'))
 
-  const now = Date.now()
-  let session = state.sessions[id]
-  if (!session) {
-    session = {
-      id,
-      project: projectName(payload),
-      session: '',
-      labelSource: '',
-      state: 'idle',
-      updatedAt: now,
-    }
-    state.sessions[id] = session
-  }
-
-  session.project = projectName(payload) !== '未命名'
-    ? projectName(payload)
-    : (session.project || '未命名')
-  session.updatedAt = now
-
-  const label = labelFromPayload(payload, event)
-  if (label && (!session.labelSource || session.labelSource === 'id' ||
-    (label.source === 'title' && session.labelSource !== 'title'))) {
-    session.session = label.label
-    session.labelSource = label.source
-  }
-  if (!session.session) {
-    session.session = `#${id.slice(0, 8)}`
-    session.labelSource = 'id'
-  }
-
-  switch (event) {
-    case 'SessionStart':
-      session.state = 'idle'
-      break
-    case 'UserPromptSubmit':
-      session.state = 'running'
-      break
-    case 'Stop':
-      session.state = 'done'
-      break
-    case 'StopFailure':
-      session.state = 'error'
-      break
-    case 'Interrupt':
-      session.state = 'idle'
-      break
-    default:
-      break
-  }
+  // 状态机、标签落库与时间戳统一走 shared，索引与排序规则和固件一致。
+  applyBoardEvent(state, {
+    id,
+    type: HOOK_EVENT_TYPES[event],
+    project: project && project !== '未命名' ? project : undefined,
+    label: takeLabel ? label.label : undefined,
+    labelSource: takeLabel ? label.source : undefined,
+    at: Date.now(),
+  })
 }
 
 export function refreshSessionTitles() {
   // Claude Code exposes session_title on SessionStart; there is no external title store to poll.
 }
 
-function stateRank(value) {
-  if (value === 'running') return 0
-  if (value === 'error') return 1
-  if (value === 'done') return 2
-  return 3
-}
-
 export function buildSessions(state) {
-  const now = Date.now()
-  const sessions = Object.values(state.sessions).filter((session) => {
-    if (!session || typeof session !== 'object') return false
-    if (session.state === 'idle') return false
-    const age = now - (Number(session.updatedAt) || 0)
-    if (session.state === 'running') return age <= RUNNING_STALE_MS
-    return age <= SESSION_RETENTION_MS
-  })
-
-  const groups = new Map()
-  for (const session of sessions) {
-    if (!groups.has(session.project)) groups.set(session.project, [])
-    groups.get(session.project).push(session)
-  }
-
-  const ordered = [...groups.entries()]
-    .map(([project, list]) => {
-      list.sort((left, right) =>
-        stateRank(left.state) - stateRank(right.state) ||
-        (Number(right.updatedAt) || 0) - (Number(left.updatedAt) || 0))
-      return {
-        project,
-        list,
-        rank: stateRank(list[0].state),
-        latest: Number(list[0].updatedAt) || 0,
-      }
-    })
-    .sort((left, right) => left.rank - right.rank || right.latest - left.latest)
-
-  const flat = []
-  for (const group of ordered) {
-    for (const session of group.list) {
-      flat.push({
-        id: session.id,
-        project: session.project,
-        session: session.session,
-        state: session.state,
-      })
-    }
-  }
-  return flat.slice(0, BOARD_MAX_SESSIONS)
+  // 过期清理 + 排序 + 截断都由 shared 负责，与固件 agent_board 的规则一致。
+  pruneBoard(state, Date.now())
+  return buildBoardSnapshot(state, {}).sessions
 }
 
 export async function pushBoard(state, config = loadConfig()) {

@@ -58,7 +58,8 @@ test('finished sessions expire so the eight-row device pool does not stay full',
   const base = { context: { sessionId: 's4', cwd: 'D:\\Project\\Demo\\app' } }
   applyEvent(board, 'Running', { ...base, context: { ...base.context, prompt: '旧任务' } })
   applyEvent(board, 'Done', base)
-  const session = [...board.sessions.values()][0]
+  // 通过公开的 board.sessions 映射回写时间，不依赖内部容器类型。
+  const session = Object.values(board.sessions)[0]
   session.updatedAt = Date.now() - 16 * 60 * 1000
   assert.equal(pruneBoard(board), true)
   assert.equal(buildSnapshot(board).sessions.length, 0)
