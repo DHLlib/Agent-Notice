@@ -65,9 +65,29 @@
       <p id="wifi-result" class="result" role="status"></p>
     </section>
 
+    <section class="card" aria-labelledby="device-title">
+      <div class="card-head">
+        <h2 id="device-title"><span class="step">03</span>设备地址</h2>
+        <span id="device-state" class="state">未保存</span>
+      </div>
+      <p class="muted">连上 USB 后插件会自动从设备读取地址，一般不用手填。只有设备没插在本机、或要改指到另一台设备时才需要手动填写。</p>
+      <form id="device-form" novalidate>
+        <label class="field">
+          <span>设备地址</span>
+          <input id="device-url" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.3.78:8080">
+        </label>
+        <p class="hint">手填时只写 IP 也可以，端口默认 8080。没有保存地址时插件不会推送会话状态。</p>
+        <div class="row">
+          <button id="device-submit" class="primary" type="submit">保存地址</button>
+          <button id="device-clear" class="ghost" type="button">清除地址</button>
+        </div>
+      </form>
+      <p id="device-result" class="result" role="status"></p>
+    </section>
+
     <section class="card" aria-labelledby="notify-heading">
       <div class="card-head">
-        <h2 id="notify-heading"><span class="step">03</span>测试通知</h2>
+        <h2 id="notify-heading"><span class="step">04</span>测试通知</h2>
       </div>
       <form id="notify-form" novalidate>
         <label class="field">

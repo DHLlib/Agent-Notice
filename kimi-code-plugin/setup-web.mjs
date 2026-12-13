@@ -4,6 +4,7 @@ import http from 'node:http'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import {
+  clearConfig,
   configPath,
   dataDir,
   loadConfig,
@@ -154,7 +155,7 @@ async function handleApi(request, response, pathname) {
     const config = loadConfig()
     sendJson(response, 200, {
       ok: true,
-      version: '0.1.17',
+      version: '0.1.18',
       configured: Boolean(config),
       deviceUrl: config?.deviceUrl || '',
     })
@@ -182,6 +183,16 @@ async function handleApi(request, response, pathname) {
       sendJson(response, 200, { ok: true, deviceUrl, configPath })
     } catch (error) {
       sendJson(response, 400, { ok: false, error: error?.message || String(error) })
+    }
+    return true
+  }
+
+  if (pathname === '/passport/api/clear' && request.method === 'POST') {
+    try {
+      clearConfig()
+      sendJson(response, 200, { ok: true, configured: false })
+    } catch (error) {
+      sendJson(response, 500, { ok: false, error: error?.message || String(error) })
     }
     return true
   }

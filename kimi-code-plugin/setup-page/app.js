@@ -234,6 +234,7 @@ async function connect() {
       const version = info.firmware || info.version
       appendLog(`${name}${version ? ` · ${version}` : ''} 已响应`, 'in')
       setSerialState(`已连接 · ${name}`, 'ok')
+      await syncDeviceAddress()
     } catch {
       appendLog('串口已打开，但没有收到 @PASSPORT 握手响应。请确认：1) 已刷入本分支固件；2) 设备停留在 Agent Link 页面；3) 没有其他程序占用串口。', 'warn')
       setSerialState('已连接 · 未识别固件', 'error')
@@ -288,10 +289,140 @@ async function saveDeviceConfig(ip) {
     const data = await response.json().catch(() => ({}))
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
     appendLog(`设备地址已保存到 Kimi Code 插件：${deviceUrl}`, 'in')
+    applyDeviceState(true, deviceUrl)
     return deviceUrl
   } catch (error) {
     appendLog(`保存设备地址失败：${error.message}`, 'warn')
     return ''
+  }
+}
+
+function normalizeDeviceInput(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) throw new Error('请先填写设备地址，例如 http://192.168.3.78:8080')
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw)
+  if (hasScheme && !/^https?:\/\//i.test(raw)) {
+    throw new Error('设备地址只支持 http:// 或 https://')
+  }
+  let url
+  try {
+    url = new URL(hasScheme ? raw : `http://${raw}`)
+  } catch {
+    throw new Error('设备地址格式不对，例如 http://192.168.3.78:8080')
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('设备地址只支持 http:// 或 https://')
+  }
+  if (!url.hostname) throw new Error('设备地址缺少主机名，例如 http://192.168.3.78:8080')
+  if (!url.port && url.protocol === 'http:') url.port = '8080'
+  url.hash = ''
+  url.search = ''
+  url.pathname = url.pathname.replace(/\/+$/, '')
+  return url.toString().replace(/\/$/, '')
+}
+
+function applyDeviceState(configured, deviceUrl) {
+  const mark = $('device-state')
+  mark.textContent = configured ? '已保存' : '未保存'
+  if (configured) mark.dataset.state = 'ok'
+  else delete mark.dataset.state
+  $('device-url').value = configured ? deviceUrl || '' : ''
+}
+
+async function loadDeviceConfig() {
+  try {
+    const response = await fetch('/passport/api/health', { cache: 'no-store' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    applyDeviceState(Boolean(data.configured), data.deviceUrl || '')
+  } catch (error) {
+    const mark = $('device-state')
+    mark.textContent = '读取失败'
+    mark.dataset.state = 'error'
+    setResult('device-result', `读取设备地址失败：${error.message}`, 'error')
+  }
+}
+
+async function handleDeviceSubmit(event) {
+  event.preventDefault()
+  let deviceUrl
+  try {
+    deviceUrl = normalizeDeviceInput($('device-url').value)
+  } catch (error) {
+    setResult('device-result', error.message, 'error')
+    return
+  }
+
+  const button = $('device-submit')
+  button.disabled = true
+  setResult('device-result', '正在保存…', 'busy')
+  try {
+    const response = await fetch('/passport/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceUrl, token: '' }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    const saved = data.deviceUrl || deviceUrl
+    applyDeviceState(true, saved)
+    setResult('device-result', `已保存 ${saved}。会话状态会在 5 秒内推到设备；仍不上屏时检查 IP 与 Wi‑Fi 是否同一网段。`, 'ok')
+    appendLog(`设备地址已保存：${saved}`, 'in')
+  } catch (error) {
+    setResult('device-result', `保存失败：${error.message}`, 'error')
+    appendLog(`保存设备地址失败：${error.message}`, 'warn')
+  } finally {
+    button.disabled = false
+  }
+}
+
+async function handleDeviceClear() {
+  const button = $('device-clear')
+  button.disabled = true
+  setResult('device-result', '正在清除…', 'busy')
+  try {
+    const response = await fetch('/passport/api/clear', { method: 'POST' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    applyDeviceState(false, '')
+    setResult('device-result', '设备地址已清除，插件已停止推送。', 'ok')
+    appendLog('设备地址已清除', 'warn')
+  } catch (error) {
+    setResult('device-result', `清除失败：${error.message}`, 'error')
+    appendLog(`清除设备地址失败：${error.message}`, 'warn')
+  } finally {
+    button.disabled = false
+  }
+}
+
+async function syncDeviceAddress() {
+  if (!state.connected) return
+  try {
+    await send({ cmd: 'wifi.status' })
+    const reply = await waitFor(
+      (message) => message && message.ok !== undefined && message.ip !== undefined,
+      4000,
+      '读取设备地址',
+    )
+    if (!reply.connected || !reply.ip) {
+      setResult('device-result', '设备还没连上 Wi‑Fi；完成上面的配网后会自动保存地址。', 'busy')
+      return
+    }
+    const deviceUrl = `http://${reply.ip}:8080`
+    const response = await fetch('/passport/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceUrl, token: '' }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    const saved = data.deviceUrl || deviceUrl
+    applyDeviceState(true, saved)
+    setResult('device-result', `已从设备读取并保存 ${saved}，不需要手填。`, 'ok')
+    appendLog(`设备地址已从串口读取：${saved}`, 'in')
+  } catch (error) {
+    appendLog(`读取设备地址失败：${error.message}`, 'warn')
+    setResult('device-result', `没能从设备读取地址（${error.message}），可以手动填写。`, 'error')
   }
 }
 
@@ -428,10 +559,13 @@ function init() {
   checkBrowserSupport()
   checkPluginHealth()
   checkDeviceStatus()
+  loadDeviceConfig()
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)
   $('wifi-form').addEventListener('submit', handleWifiSubmit)
+  $('device-form').addEventListener('submit', handleDeviceSubmit)
+  $('device-clear').addEventListener('click', handleDeviceClear)
   $('notify-form').addEventListener('submit', handleNotifySubmit)
   $('toggle-password').addEventListener('click', () => {
     const input = $('password')
