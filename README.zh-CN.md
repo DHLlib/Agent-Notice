@@ -42,8 +42,11 @@
 ---
 
 <p align="center">
-  <img src="assets/device.jpg" width="420" alt="运行在 FoloToy AI Passport 上的 Agent Notice">
+  <img src="assets/device-sessions.jpg" width="300" alt="设备上的会话看板，按 Agent 与项目分组">
+  <img src="assets/device-agents.jpg" width="300" alt="设备上的 Agent 统计页">
 </p>
+
+<p align="center">同一块 240×320 屏幕上的两个页面：<b>会话看板</b>与 <b>Agent 统计</b>。</p>
 
 **Agent Notice** 是一个本地优先的小型伴侣，面向 [DeepSeek Harness](https://github.com/deepseek-ai)、[Kimi Code](https://github.com/MoonshotAI/kimi-code)、[Claude Code](https://code.claude.com/)、[OpenClaw](https://openclaw.ai/) 和 [Hermes](https://hermesagent.com/)。它把 Agent 的活动变成一块 240×320 的桌面看板，一眼就能看懂：
 
@@ -52,12 +55,7 @@
 - 运行中为橙色，已完成为绿色，失败为红色；空闲会话不上屏；
 - 通过局域网推送状态变化，不传 Assistant 的完整回复。
 
-<p align="center">
-  <img src="assets/device-sessions.jpg" width="300" alt="设备上的会话看板，按 Agent 与项目分组">
-  <img src="assets/device-agents.jpg" width="300" alt="设备上的 Agent 统计页">
-</p>
-
-同一块 240×320 屏幕上有两个页面。左边是**会话看板**：每个来源占一行 `Agent/Project`，下面是会话标题、状态和 11 字标签——DSH、Kimi Code、OpenClaw 可以同时出现在一屏。右边是 **Agent 统计**：按来源统计运行 / 完成 / 失败的数量，以及最近一次上报距今多久（`刚刚` 表示正在持续上报），哪个来源掉线一眼就能看出来。
+左边是**会话看板**：每个来源占一行 `Agent/Project`，下面是会话标题和状态——DSH、Kimi Code、OpenClaw 可以同时出现在一屏。右边是 **Agent 统计**：按来源统计运行 / 完成 / 失败的数量，以及最近一次上报距今多久（`刚刚` 表示正在持续上报），哪个来源掉线一眼就能看出来。
 
 它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code、Claude Code、OpenClaw 和 Hermes 的宿主插件，以及一个固件补丁组成。
 
@@ -317,7 +315,6 @@ packages/shared/     看板、协议、配置、发现、设置服务器、daemo
 packages/conformance/ 宿主无关的看板用例，Node 与 Python 共用
 .github/workflows/   CI：各宿主单测 + 跨宿主一致性检查
 docs/AGENT-GUIDE.md  面向 AI Agent 的使用、API、验证与排障
-assets/device.jpg    上方使用的设备照片
 assets/device-sessions.jpg   会话看板截图
 assets/device-agents.jpg     Agent 统计截图
 LICENSE              MIT
