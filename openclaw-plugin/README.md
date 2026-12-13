@@ -52,6 +52,17 @@ GET http://<ip>:8080/api/v1/health
 自动发现只负责 IP，不会猜 token。设备设置了 token 时，需要手动补上。
 `deviceUrl` 必须可被 OpenClaw Gateway 访问。
 
+### 环境变量覆盖（优先级最高）
+
+不想让插件写配置文件、或所在网段无法扫描时，直接给环境变量：
+
+```bash
+AGENT_NOTICE_DEVICE_URL=http://192.168.3.78:8080
+AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
+```
+
+设置了 `AGENT_NOTICE_DEVICE_URL` 后，插件不再读配置文件、也不再自动发现。
+
 ## 事件映射
 
 ```text

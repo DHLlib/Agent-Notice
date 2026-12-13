@@ -10,10 +10,15 @@ const DISCOVERY_RETRY_MS = 30000
 const DISCOVERY_START_DELAY_MS = 2000
 const home = process.env.OPENCLAW_HOME || path.join(os.homedir(), '.openclaw')
 const configPath = path.join(home, 'agent-notice.json')
+// Explicit environment configuration wins over the file and disables discovery,
+// so a locked-down or non-discoverable network still has a way in.
+const envDeviceUrl = String(process.env.AGENT_NOTICE_DEVICE_URL || '').trim().replace(/\/+$/, '')
+const envToken = String(process.env.AGENT_NOTICE_TOKEN || '')
 let lastSnapshot = ''
 let discovering = false
 
 function loadConfig() {
+  if (envDeviceUrl) return { deviceUrl: envDeviceUrl, token: envToken }
   try {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
     if (typeof config?.deviceUrl !== 'string' || !config.deviceUrl) return null
@@ -24,7 +29,7 @@ function loadConfig() {
 }
 
 async function autoDiscover(board) {
-  if (discovering || fs.existsSync(configPath)) return
+  if (envDeviceUrl || discovering || fs.existsSync(configPath)) return
   discovering = true
   try {
     const device = await discoverDevice()
