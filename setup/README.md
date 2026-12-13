@@ -1,0 +1,64 @@
+# AI Passport device setup
+
+独立设备设置页。刷机、Wi-Fi 配网都不依赖 DSH、OpenClaw、Kimi、Claude 或 Hermes。
+
+## 本地运行
+
+在仓库根目录：
+
+```bash
+node setup/serve.mjs
+```
+
+启动器会打印并自动打开：
+
+```text
+http://127.0.0.1:8790/
+```
+
+Windows 没有 Node.js 时可以用 Python 兜底：
+
+```bash
+python -m http.server 8790 --bind 127.0.0.1 --directory setup
+```
+
+然后手动打开 `http://127.0.0.1:8790/`。Python 自带的服务器可能显示 `http://[::]:8790/`，
+不要用那个地址，Web Serial 请使用 `127.0.0.1`。
+
+## 静态部署
+
+`setup/` 整个目录就是站点根目录，可以原样发布到 GitHub Pages、对象存储或任意 HTTPS 静态主机。
+
+```text
+setup/
+  index.html          设置页
+  app.js              USB / @PASSPORT / wifi.set
+  style.css
+  flasher/            ESP Web Install 页面
+    manifest.json
+    firmware/
+    esp-web-tools/
+```
+
+必须保持 `flasher/` 与 `index.html` 的相对路径不变。
+
+## 流程
+
+1. 插上 USB-C 数据线。
+2. 打开刷机页，选择 USB JTAG/串口，刷入固件。
+3. 回到设置页，连接设备，填写 2.4 GHz SSID 和密码。
+4. 设备返回 IP。
+5. 安装任意 Agent 插件，插件自动发现设备。
+
+刷机不会擦除 NVS，所以已有 Wi-Fi 设置会保留。
+
+## 安全边界
+
+- Wi-Fi 密码只从浏览器通过 USB 串口发给设备。
+- 不经过 Agent、模型或任何远程服务。
+- `@PASSPORT` 串口协议只在本机浏览器和 USB 设备之间使用。
+- 设备 token 不由 setup 页面生成；设备设置 token 后，在 Agent 插件配置中补。
+
+## 固件版本
+
+固件产物以 `flasher/manifest.json` 和 `flasher/firmware/` 为准。发布新固件时只更新这一份，其他 Agent 适配器不复制固件。

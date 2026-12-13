@@ -20,7 +20,7 @@
   <a href="dsh-plugin/README.md"><img alt="DSH plugin" src="https://img.shields.io/badge/DSH%20plugin-0.4.0-5eead4?style=flat-square"></a>
   <a href="kimi-code-plugin/README.md"><img alt="Kimi Code plugin" src="https://img.shields.io/badge/Kimi%20Code%20plugin-0.1.17-7c3aed?style=flat-square"></a>
 <a href="claude-code-plugin/README.md"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.0-f59e0b?style=flat-square"></a>
-<a href="openclaw-plugin/README.md"><img alt="OpenClaw plugin" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.0-0ea5e9?style=flat-square"></a>
+<a href="openclaw-plugin/README.md"><img alt="OpenClaw plugin" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.1-0ea5e9?style=flat-square"></a>
 <a href="hermes-plugin/README.md"><img alt="Hermes plugin" src="https://img.shields.io/badge/Hermes%20plugin-0.1.0-14b8a6?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
@@ -125,19 +125,43 @@ Project identity comes from the session's `cwd`; the session label is the platfo
 
 ## Quick start
 
-### 1. Flash from the local DSH flasher
+The device setup is independent of any Agent. You only need Chrome or Edge and a USB-C **data** cable.
 
-Start DSH and install the plugin from `dsh-plugin/`, then open:
+### 1. Open the standalone setup page
 
-```text
-http://127.0.0.1:<DSH-port>/passport/flasher/
+From a checkout of this repository:
+
+```bash
+node setup/serve.mjs
 ```
 
-1. Connect the AI Passport with a USB-C **data** cable.
-2. Click **Install Agent Notice** and choose the USB JTAG/serial port.
-3. Keep the device connected until it reboots.
+It prints the exact URL and opens:
 
-The flasher writes the bootloader, partition table, and application; it does not erase NVS, so Wi-Fi settings survive updates. ESP Web Tools is vendored into `flasher/esp-web-tools/`, so the page does not depend on a CDN.
+```text
+http://127.0.0.1:8790/
+```
+
+If Node.js is unavailable, the Python fallback is:
+
+```bash
+python -m http.server 8790 --bind 127.0.0.1 --directory setup
+# then open http://127.0.0.1:8790/ manually
+```
+
+The same `setup/` directory can be published as a static HTTPS site; Web Serial works on HTTPS and on localhost.
+
+### 2. Flash and configure Wi-Fi
+
+1. Click **Open flasher**, connect the AI Passport with a USB-C **data** cable, and choose the USB JTAG/serial port.
+2. Keep the device connected until it reboots.
+3. Return to the setup page, click **Connect device**, and enter a 2.4 GHz SSID and password.
+4. Wait for the device to report its IP address.
+
+The flasher writes the bootloader, partition table, and application; it does not erase NVS, so Wi-Fi settings survive firmware updates. ESP Web Tools is vendored into `setup/flasher/esp-web-tools/`, so the page does not depend on a CDN. Wi-Fi credentials travel only from the browser to the device over USB; they never pass through an Agent or model.
+
+### 3. Install any Agent adapter
+
+Install the adapter for the host you actually use. OpenClaw discovers the device on the LAN and creates its own config; the other adapters currently use their own setup page to save the device URL. No hardware pairing page is required.
 
 <details>
 <summary>Build the firmware from source instead</summary>
@@ -163,7 +187,7 @@ See [firmware/README.md](firmware/README.md) for the exact base commit, build en
 
 </details>
 
-### 2. Install a host plugin
+### 4. Install a host plugin
 
 #### DeepSeek Harness
 
@@ -244,15 +268,18 @@ See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
 #### OpenClaw (experimental)
 
-Install [`openclaw-plugin/`](openclaw-plugin) as a local OpenClaw plugin, enable it, and configure:
+Install [`openclaw-plugin/`](openclaw-plugin) as a local OpenClaw plugin:
 
-```text
-~/.openclaw/agent-notice.json
+```bash
+openclaw plugins install "<Agent-Notice path>/openclaw-plugin" --accept-capabilities
+openclaw plugins enable agent-notice
+openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
+openclaw plugins reload agent-notice
 ```
 
-```json
-{ "deviceUrl": "http://<device-ip>:8080", "token": "" }
-```
+On first run, if `~/.openclaw/agent-notice.json` is missing, the plugin scans the
+local `/24` subnet for `GET /api/v1/health` and writes the config automatically.
+The token is left empty; add it manually if the device requires one.
 
 The plugin uses `definePluginEntry` and typed `api.on` hooks for
 `session_start` / `before_agent_run` / `agent_end` / `session_end`.
@@ -289,7 +316,8 @@ claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experiment
 openclaw-plugin/     OpenClaw plugin, typed hooks, device config (experimental)
 hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
 firmware/            Firmware patch and apply/build instructions
-flasher/             Local browser flasher served at /passport/flasher/
+setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
+setup/flasher/       Browser flasher and firmware artifacts, served by setup/
 docs/AGENT-GUIDE.md  AI-agent usage, API, verification, troubleshooting
 assets/device.jpg    Device photo used above
 LICENSE              MIT

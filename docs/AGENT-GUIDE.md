@@ -50,7 +50,7 @@
 | 使用 OpenClaw | 安装 `openclaw-plugin/`（实验性），配置 `~/.openclaw/agent-notice.json` |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），配置 `~/.hermes/agent-notice.json` |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
-| 还没有刷固件 | 先按 `flasher/` 或 `firmware/README.md` 刷入 0.4.x |
+| 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
 宿主判断优先看用户当前运行的 CLI：
 
@@ -427,7 +427,7 @@ dsh-plugin/          DSH Host 插件、配网页、工具
 kimi-code-plugin/    Kimi Code 插件、hooks、setup 服务、daemon
 claude-code-plugin/  Claude Code 插件、hooks、setup 服务、daemon（实验性）
 firmware/            固件补丁与构建说明
-flasher/             浏览器烧录页与固件产物
+setup/               独立设备设置：刷机、Wi-Fi、固件产物
 assets/              设备照片
 ```
 

@@ -20,7 +20,7 @@
   <a href="dsh-plugin/README.md"><img alt="DSH 插件" src="https://img.shields.io/badge/DSH%20plugin-0.4.0-5eead4?style=flat-square"></a>
   <a href="kimi-code-plugin/README.md"><img alt="Kimi Code 插件" src="https://img.shields.io/badge/Kimi%20Code%20plugin-0.1.17-7c3aed?style=flat-square"></a>
   <a href="claude-code-plugin/README.md"><img alt="Claude Code 插件" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.0-f59e0b?style=flat-square"></a>
-  <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.0-0ea5e9?style=flat-square"></a>
+  <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.1-0ea5e9?style=flat-square"></a>
   <a href="hermes-plugin/README.md"><img alt="Hermes 插件" src="https://img.shields.io/badge/Hermes%20plugin-0.1.0-14b8a6?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
@@ -117,19 +117,43 @@ DSH / Kimi Code / Claude Code / OpenClaw / Hermes 事件
 
 ## 快速开始
 
-### 1. 从本地烧录页刷入固件
+设备设置不依赖任何 Agent。只需要 Chrome 或 Edge，以及一根 USB-C **数据线**。
 
-启动 DSH，安装 `dsh-plugin/`，然后打开：
+### 1. 打开独立设置页
 
-```text
-http://127.0.0.1:<DSH-port>/passport/flasher/
+在仓库目录运行：
+
+```bash
+node setup/serve.mjs
 ```
 
-1. 用 USB-C **数据线**连接 AI Passport。
-2. 点击 **安装 Agent Notice**，选择 USB JTAG/串口。
-3. 保持连接，直到设备重启。
+启动器会打印并自动打开：
 
-烧录页会写入 bootloader、分区表和应用程序；不会擦除 NVS，所以 Wi-Fi 设置可以保留。ESP Web Tools 已经内置在 `flasher/esp-web-tools/`，页面不依赖 CDN。
+```text
+http://127.0.0.1:8790/
+```
+
+没有 Node.js 时用 Python 兜底：
+
+```bash
+python -m http.server 8790 --bind 127.0.0.1 --directory setup
+# 然后手动打开 http://127.0.0.1:8790/
+```
+
+`setup/` 也可以直接发布成静态 HTTPS 站点；Web Serial 在 HTTPS 和 localhost 都可用。
+
+### 2. 刷机并连接 Wi-Fi
+
+1. 点击 **打开刷机页**，用 USB-C **数据线**连接 AI Passport，选择 USB JTAG/串口。
+2. 保持连接，直到设备重启。
+3. 回到设置页，点击 **连接设备**，填写 2.4 GHz SSID 和密码。
+4. 等待设备返回 IP 地址。
+
+烧录页会写入 bootloader、分区表和应用程序；不会擦除 NVS，所以 Wi-Fi 设置可以保留。ESP Web Tools 已经内置在 `setup/flasher/esp-web-tools/`，页面不依赖 CDN。Wi-Fi 密码只在浏览器和设备 USB 串口之间传递，不经过任何 Agent 或模型。
+
+### 3. 安装任意 Agent 适配器
+
+安装你实际使用的宿主插件。OpenClaw 会自动发现设备并创建配置；其他适配器目前仍通过自己的设置页保存设备地址。不需要硬件配对页面。
 
 <details>
 <summary>或者从源码编译固件</summary>
@@ -155,7 +179,7 @@ esptool.py --chip esp32c3 -p COM3 -b 460800 \
 
 </details>
 
-### 2. 安装宿主插件
+### 4. 安装宿主插件
 
 #### DeepSeek Harness
 
@@ -233,15 +257,18 @@ Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，状态与设备配置保�
 
 #### OpenClaw（实验性）
 
-把 [`openclaw-plugin/`](openclaw-plugin) 作为本地插件安装并启用，然后配置：
+把 [`openclaw-plugin/`](openclaw-plugin) 作为本地插件安装：
 
-```text
-~/.openclaw/agent-notice.json
+```bash
+openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --accept-capabilities
+openclaw plugins enable agent-notice
+openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
+openclaw plugins reload agent-notice
 ```
 
-```json
-{ "deviceUrl": "http://<device-ip>:8080", "token": "" }
-```
+首次运行时如果 `~/.openclaw/agent-notice.json` 不存在，插件会扫描本机所在
+`/24` 网段的 `GET /api/v1/health`，找到 AI Passport 后自动创建配置。
+token 留空；设备设置了 token 时需要手动补。
 
 插件使用 `definePluginEntry` 和 `api.on` 的
 `session_start` / `before_agent_run` / `agent_end` / `session_end`。
@@ -278,7 +305,8 @@ claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验
 openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置（实验性）
 hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
 firmware/            固件补丁与构建说明
-flasher/             本地浏览器烧录页，路径 /passport/flasher/
+setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
+setup/flasher/       浏览器烧录页与固件产物
 docs/AGENT-GUIDE.md  面向 AI Agent 的使用、API、验证与排障
 assets/device.jpg    上方使用的设备照片
 LICENSE              MIT

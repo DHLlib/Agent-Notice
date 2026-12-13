@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>AI Passport · 设备设置</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="mark" aria-hidden="true">
+        <svg width="44" height="44" viewBox="0 0 36 36" fill="none">
+          <rect x="7.5" y="3.5" width="21" height="29" rx="5" fill="#102b3a" stroke="#2f6f6a" stroke-width="1.5"/>
+          <rect x="11.5" y="8" width="13" height="8.5" rx="1.8" fill="#c9f3ed"/>
+          <path d="M18 24.2a4.7 4.7 0 0 1 4.7 4.7" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 20.8a8.1 8.1 0 0 1 8.1 8.1" stroke="#5eead4" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+          <circle cx="18" cy="28.9" r="1.6" fill="#5eead4"/>
+        </svg>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">AI PASSPORT / DEVICE SETUP</p>
+        <h1>设置你的通行证</h1>
+        <p class="lede">刷固件、连接 Wi‑Fi 都在这里完成，不需要先安装任何 Agent。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
+      </div>
+      <span id="device-state" class="pill" data-state="pending">未连接</span>
+    </header>
+
+    <section class="card" aria-labelledby="flash-title">
+      <div class="card-head">
+        <h2 id="flash-title"><span class="step">01</span>刷入固件</h2>
+        <span class="state">仅首次或升级时需要</span>
+      </div>
+      <p class="muted">设备插上 USB-C 数据线即可刷机，不需要按键组合。刷机使用 Chrome 或 Edge 的 Web Serial，不需要安装 ESP-IDF。</p>
+      <div class="row">
+        <a class="button primary" href="flasher/">打开刷机页</a>
+        <button id="connect" class="primary" type="button">连接设备</button>
+        <button id="disconnect" type="button" disabled>断开</button>
+      </div>
+      <p class="hint">刷机完成后回到本页，继续配网。刷机保留 NVS，已有的 Wi‑Fi 设置不会被清除。</p>
+    </section>
+
+    <section class="card" aria-labelledby="wifi-title">
+      <div class="card-head">
+        <h2 id="wifi-title"><span class="step">02</span>连接 Wi‑Fi</h2>
+        <span id="serial-state" class="state">未连接</span>
+      </div>
+      <p class="muted">用 USB-C 数据线连接设备。需要 Chrome 或 Edge；Web Serial 需要安全上下文，请从 <code>http://127.0.0.1</code> 或 HTTPS 打开本页。</p>
+      <p id="browser-hint" class="hint hint-warn" hidden></p>
+      <form id="wifi-form" novalidate>
+        <label class="field">
+          <span>SSID</span>
+          <input id="ssid" name="ssid" type="text" autocomplete="off" spellcheck="false" placeholder="家里的 2.4 GHz Wi‑Fi" required>
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <span class="secret">
+            <input id="password" name="password" type="password" autocomplete="new-password" spellcheck="false" placeholder="Wi‑Fi 密码" required>
+            <button id="toggle-password" class="ghost small" type="button" aria-label="显示密码">显示</button>
+          </span>
+        </label>
+        <p class="hint">ESP32-C3 只支持 2.4 GHz。中文 SSID 最多 32 字节（约 10 个字）。密码只通过 USB 发给设备，不会发送给 Agent 或模型。</p>
+        <button id="wifi-submit" class="primary" type="submit" disabled>保存并连接</button>
+      </form>
+      <p id="wifi-result" class="result" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="done-title">
+      <div class="card-head">
+        <h2 id="done-title"><span class="step">03</span>让 Agent 接上设备</h2>
+      </div>
+      <p class="muted">配网成功后，设备已经在局域网里。安装任意 Agent 插件即可。已支持自动发现的适配器会直接找到设备；其他适配器可以在自己的设置页填写上面返回的 IP。</p>
+      <ul class="plain-list">
+        <li>DSH、Kimi Code、Claude Code、OpenClaw、Hermes 都可以接。</li>
+        <li>OpenClaw 会自动发现设备并创建配置。</li>
+        <li>如果设备设置了 token，需要在 Agent 插件里补上。</li>
+      </ul>
+    </section>
+
+    <section class="card log-card" aria-labelledby="log-title">
+      <div class="card-head">
+        <h2 id="log-title">串口日志</h2>
+        <button id="clear-log" class="ghost small" type="button">清空</button>
+      </div>
+      <pre id="log" class="log" aria-live="polite"></pre>
+    </section>
+
+    <footer class="foot">
+      <span>AI Passport · independent device setup</span>
+      <span><a href="https://github.com/DHLlib/Agent-Notice">GitHub</a> · <a href="flasher/">Firmware</a></span>
+    </footer>
+  </main>
+</body>
+</html>
