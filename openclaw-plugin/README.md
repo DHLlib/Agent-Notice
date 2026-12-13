@@ -75,17 +75,27 @@ session_end        → 移除
 事件身份取 `ctx.sessionKey`，项目取 `ctx.workspaceDir`，标签优先
 `event.session_title`，没有则第一条 `event.prompt`，最多 11 字符。
 
+## 配置页
+
+插件在 Gateway 上注册了 `/passport` 路由，用插件级鉴权并提供本机回环校验，因此不需要 Gateway token：
+
+```
+http://127.0.0.1:18789/passport
+```
+
+页面复用 `packages/shared/src/web`（与 DSH / Kimi / Claude 同一份），可以完成：串口取设备地址、查看设备是否在线与固件版本、手动填写或清除设备地址。所有写操作都落在 `~/.openclaw/agent-notice.json`。
+
 ## 心跳
 
 - 看板内容变化时推送完整快照。
 - 内容没变时只发送 `{ "presence": true }`，设备只刷新 `last_seen`，不重建看板、不触发音效。
+- 每 60 秒强制重发一次完整看板：设备可能重启过，只发 presence 会让屏幕一直空着。
 - `done` / `error` 会话保留 15 分钟；`running` 超过 2 小时无事件清理。
 - 插件 reload 时清理旧 timer。
 
 ## 限制
 
 - 自动发现只扫描本机接口所在的 `/24` 网段。
-- 没有 setup 页面；token 需要手动配置。
 - 子 Agent / 后台 trigger 目前按普通会话处理。
 
 ## 测试

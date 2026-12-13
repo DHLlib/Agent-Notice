@@ -50,6 +50,19 @@ const HOSTS = [
       deviceStatus: false,
     },
   },
+  {
+    // OpenClaw 通过 Gateway 路由提供页面，同样需要一份随包分发的静态资源。
+    dir: 'openclaw-plugin/web',
+    host: {
+      label: 'OpenClaw',
+      title: 'AI Passport · OpenClaw 配网',
+      eyebrow: 'AI PASSPORT / OPENCLAW',
+      lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 OpenClaw 或模型。',
+      notifyTitle: '来自 OpenClaw 的测试',
+      flasher: false,
+      deviceStatus: true,
+    },
+  },
 ]
 
 const ASSETS = ['index.html', 'app.js', 'style.css']

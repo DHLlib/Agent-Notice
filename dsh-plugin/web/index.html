@@ -7,8 +7,9 @@
   <title>AI Passport · 配网</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/passport/style.css">
-  <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力 -->
-  <script>window.__PASSPORT_HOST__ = {"label":"DSH","title":"AI Passport · 配网","eyebrow":"AI PASSPORT / SETUP","notifyTitle":"来自 DSH 的测试","flasher":true,"deviceStatus":false};</script>
+  <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力。
+       用 meta 而不是内联 script：页面的 CSP 是 script-src 'self'，内联脚本会被拦掉。 -->
+  <meta name="passport-host" content='{"label":"DSH","title":"AI Passport · 配网","eyebrow":"AI PASSPORT / SETUP","notifyTitle":"来自 DSH 的测试","flasher":true,"deviceStatus":false}'>
   <script type="module" src="/passport/app.js"></script>
 </head>
 <body>
@@ -62,7 +63,7 @@
             <button id="toggle-password" class="ghost small" type="button" aria-label="显示密码">显示</button>
           </span>
         </label>
-        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 DSH 或模型。</p>
+        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 <span class="host-label">Agent</span> 或模型。</p>
         <button id="wifi-submit" class="primary" type="submit" disabled>保存并连接</button>
       </form>
       <p id="wifi-result" class="result" role="status"></p>
@@ -116,7 +117,7 @@
 
     <footer class="foot">
       <span>AI Passport · Web Serial setup</span>
-      <span><a id="back-to-dsh" href="#">← 返回 DSH</a> · 设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
+      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a> · 设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
     </footer>
   </main>
 </body>

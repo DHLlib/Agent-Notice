@@ -2,6 +2,7 @@ const PREFIX = '@PASSPORT '
 const BAUD_RATE = 115200
 
 // 每个宿主由 packages/shared/build.mjs 注入这一份配置；缺省值让页面单独打开也能用。
+// 用 meta 读取而不是内联脚本：CSP 是 script-src 'self'，内联脚本不会执行。
 const HOST = {
   label: 'AI Passport',
   title: 'AI Passport · 配网',
@@ -10,7 +11,16 @@ const HOST = {
   notifyTitle: '来自 Agent 的测试',
   flasher: false,
   deviceStatus: false,
-  ...(window.__PASSPORT_HOST__ ?? {}),
+  ...(readHostConfig()),
+}
+
+function readHostConfig() {
+  try {
+    const raw = document.querySelector('meta[name="passport-host"]')?.getAttribute('content')
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
 }
 
 const state = {
@@ -598,6 +608,8 @@ function applyHostConfig() {
   if (notify && HOST.notifyTitle) notify.value = HOST.notifyTitle
   const flasher = $('flasher-hint')
   if (flasher) flasher.hidden = !HOST.flasher
+  // 页面里还有几处文案带宿主名，统一在这里替换，避免又多一份手写副本。
+  for (const node of document.querySelectorAll('.host-label')) node.textContent = HOST.label
 }
 
 function init() {

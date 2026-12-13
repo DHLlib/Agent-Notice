@@ -1,11 +1,22 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
 import { applyEvent, buildSnapshot, createBoard, pruneBoard } from './lib/board.mjs'
 import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
+import { createSetupRoute } from './lib/setup-route.mjs'
 import { createFileConfigStore } from './shared/config.mjs'
 import { createBoardPusher } from './shared/protocol.mjs'
+
+const pluginDir = path.dirname(fileURLToPath(import.meta.url))
+const packageVersion = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(pluginDir, 'package.json'), 'utf8')).version ?? ''
+  } catch {
+    return ''
+  }
+})()
 
 const HEARTBEAT_MS = 5000
 const DISCOVERY_RETRY_MS = 30000
@@ -74,5 +85,18 @@ export default definePluginEntry({
     api.on('before_agent_run', (event, ctx) => applyEvent(board, 'Running', event, ctx))
     api.on('agent_end', (event, ctx) => applyEvent(board, event?.success === false ? 'Error' : 'Done', event, ctx))
     api.on('session_end', (event, ctx) => applyEvent(board, 'End', event, ctx))
+
+    // 配置页挂在 Gateway 自己的 HTTP 服务上，用 plugin 级鉴权 + 回环校验。
+    const handleSetupRoute = createSetupRoute({
+      pageRoot: path.join(pluginDir, 'web'),
+      version: packageVersion,
+      store: configStore,
+    })
+    api.registerHttpRoute?.({
+      path: '/passport',
+      auth: 'plugin',
+      match: 'prefix',
+      handler: handleSetupRoute,
+    })
   },
 })
