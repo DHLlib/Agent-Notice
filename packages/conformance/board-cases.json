@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "note": "宿主无关的看板用例。步类型：start / run / done / error / idle / end；at 是相对基准时间的毫秒偏移；snapshotAt 是取快照前把时钟推进到的偏移。固件的 tests/test_agent_board.c 与本文件保持同一套语义。",
+  "baseTimeMs": 1700000000000,
+  "cases": [
+    {
+      "name": "single-lifecycle",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s1", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "s1", "cwd": "D:\\Project\\Demo\\app", "prompt": "实现登录页" },
+        { "at": 2000, "type": "done", "id": "s1", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 3000, "type": "end", "id": "s1", "cwd": "D:\\Project\\Demo\\app" }
+      ],
+      "snapshotAt": 4000
+    },
+    {
+      "name": "title-wins-over-prompt",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s2", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "s2", "cwd": "D:\\Project\\Demo\\app", "prompt": "实现登录页" },
+        { "at": 2000, "type": "run", "id": "s2", "cwd": "D:\\Project\\Demo\\app", "title": "登录页布局" }
+      ],
+      "snapshotAt": 3000
+    },
+    {
+      "name": "error-state",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s3", "cwd": "D:\\Project\\Demo\\api" },
+        { "at": 1000, "type": "run", "id": "s3", "cwd": "D:\\Project\\Demo\\api", "prompt": "跑测试" },
+        { "at": 2000, "type": "error", "id": "s3", "cwd": "D:\\Project\\Demo\\api" }
+      ],
+      "snapshotAt": 3000
+    },
+    {
+      "name": "idle-session-not-shown",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s4", "cwd": "D:\\Project\\Demo\\app" }
+      ],
+      "snapshotAt": 1000
+    },
+    {
+      "name": "interrupt-returns-to-idle",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s5", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "s5", "cwd": "D:\\Project\\Demo\\app", "prompt": "实现登录页" },
+        { "at": 2000, "type": "idle", "id": "s5", "cwd": "D:\\Project\\Demo\\app" }
+      ],
+      "snapshotAt": 3000
+    },
+    {
+      "name": "long-prompt-truncated",
+      "steps": [
+        { "at": 0, "type": "start", "id": "s6", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "s6", "cwd": "D:\\Project\\Demo\\app", "prompt": "这是第一段真正的用户输入应该被截断" }
+      ],
+      "snapshotAt": 2000
+    },
+    {
+      "name": "multi-project-ordering",
+      "steps": [
+        { "at": 0, "type": "start", "id": "a1", "cwd": "D:\\Project\\Demo\\alpha" },
+        { "at": 1000, "type": "run", "id": "a1", "cwd": "D:\\Project\\Demo\\alpha", "prompt": "改接口" },
+        { "at": 1500, "type": "start", "id": "b1", "cwd": "D:\\Project\\Demo\\beta" },
+        { "at": 2000, "type": "run", "id": "b1", "cwd": "D:\\Project\\Demo\\beta", "prompt": "写文档" },
+        { "at": 2500, "type": "done", "id": "a1", "cwd": "D:\\Project\\Demo\\alpha" }
+      ],
+      "snapshotAt": 3000
+    },
+    {
+      "name": "finished-kept-then-expired",
+      "steps": [
+        { "at": 0, "type": "start", "id": "c1", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "c1", "cwd": "D:\\Project\\Demo\\app", "prompt": "跑一次" },
+        { "at": 2000, "type": "done", "id": "c1", "cwd": "D:\\Project\\Demo\\app" }
+      ],
+      "snapshotAt": 1000000
+    }
+  ]
+}

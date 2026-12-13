@@ -1,0 +1,11 @@
+{
+  "name": "@agent-notice/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Host-agnostic board, device protocol, config and setup page shared by every Agent Notice adapter.",
+  "scripts": {
+    "test": "node --test test/",
+    "record-golden": "node test/record-golden.mjs"
+  }
+}

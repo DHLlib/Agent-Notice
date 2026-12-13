@@ -1,0 +1,68 @@
+{
+  "single-lifecycle": {
+    "supported": true,
+    "sessions": []
+  },
+  "title-wins-over-prompt": {
+    "supported": true,
+    "sessions": [
+      {
+        "id": "s2",
+        "project": "app",
+        "session": "登录页布局",
+        "state": "running"
+      }
+    ]
+  },
+  "error-state": {
+    "supported": true,
+    "sessions": [
+      {
+        "id": "s3",
+        "project": "api",
+        "session": "跑测试",
+        "state": "error"
+      }
+    ]
+  },
+  "idle-session-not-shown": {
+    "supported": true,
+    "sessions": []
+  },
+  "interrupt-returns-to-idle": {
+    "supported": true,
+    "sessions": []
+  },
+  "long-prompt-truncated": {
+    "supported": true,
+    "sessions": [
+      {
+        "id": "s6",
+        "project": "app",
+        "session": "这是第一段真正的用户输",
+        "state": "running"
+      }
+    ]
+  },
+  "multi-project-ordering": {
+    "supported": true,
+    "sessions": [
+      {
+        "id": "b1",
+        "project": "beta",
+        "session": "写文档",
+        "state": "running"
+      },
+      {
+        "id": "a1",
+        "project": "alpha",
+        "session": "改接口",
+        "state": "done"
+      }
+    ]
+  },
+  "finished-kept-then-expired": {
+    "supported": true,
+    "sessions": []
+  }
+}

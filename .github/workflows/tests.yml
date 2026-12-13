@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  node:
+    name: Node tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      # 各宿主的纯函数测试
+      - name: Host adapter tests
+        run: |
+          node --test \
+            openclaw-plugin/test/board.test.mjs \
+            openclaw-plugin/test/discover.test.mjs \
+            kimi-code-plugin/test/core.test.mjs \
+            claude-code-plugin/test/core.test.mjs
+      # 跨宿主行为快照：重构后必须与录制的 golden 一致
+      - name: Shared conformance tests
+        run: node --test packages/shared/test/golden.test.mjs
+
+  python:
+    name: Hermes tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run hermes-plugin tests
+        working-directory: hermes-plugin
+        env:
+          PYTHONPATH: ${{ github.workspace }}/hermes-plugin
+        run: python -m unittest discover -s test -v
