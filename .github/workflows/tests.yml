@@ -42,3 +42,8 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/hermes-plugin
         run: python -m unittest discover -s test -v
+      # 同一份 conformance 用例必须在 Python 侧也通过，且与 JS 宿主看板一致
+      - name: Hermes board conformance
+        env:
+          PYTHONPATH: ${{ github.workspace }}/hermes-plugin
+        run: python packages/conformance/run_hermes.py --strict

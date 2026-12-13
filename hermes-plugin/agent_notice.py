@@ -20,9 +20,20 @@ PROJECT_LABEL_MAX = 14
 HEARTBEAT_SECONDS = 5
 SOURCE = "Hermes"
 
+# 与 shared/board.mjs、固件 agent_board 保持同一套看板规则。
+RUNNING_RETENTION_MS = 2 * 60 * 60 * 1000
+FINISHED_RETENTION_MS = 15 * 60 * 1000
+SOURCE_SESSIONS_MAX = 8
+BOARD_MAX_SESSIONS = 12
+STATE_RANK = {"running": 0, "error": 1, "done": 2, "idle": 3}
+
 DEVICE_PORT = 8080
 DEVICE_NAME = "AI Passport"
-PROBE_TIMEOUT_SECONDS = 0.4
+HEALTH_PATH = "/api/v1/health"
+# 下面两个数值与 packages/shared/src/discovery.mjs 的
+# PROBE_TIMEOUT_MS / SCAN_CONCURRENCY 一一对应：250ms 够局域网设备应答，
+# 48 并发能把 254 个地址压到 6 批，又不至于在开发机上瞬间打开上百个连接。
+PROBE_TIMEOUT_SECONDS = 0.25
 SCAN_WORKERS = 48
 DISCOVERY_RETRY_SECONDS = 30
 
@@ -93,11 +104,37 @@ def _primary_ipv4() -> str:
         sock.close()
 
 
-def local_subnets() -> list:
-    """Return the /24 prefixes of this host's usable IPv4 addresses.
+def usable_ipv4_subnet(address) -> str:
+    """把 IPv4 地址归到可扫描的 /24 前缀，不可用时返回空串。
 
-    Loopback, APIPA and unspecified networks are skipped, matching the
-    OpenClaw plugin's discovery so both adapters find the same device.
+    规则与 packages/shared/src/discovery.mjs 的 usableIpv4Subnet 一一对应：
+    只认点分十进制、跳过回环 / 未指定 / APIPA，两个宿主才不会扫到不同的网段。
+    """
+    octets = str(address or "").strip().split(".")
+    if len(octets) != 4:
+        return ""
+    values = []
+    for octet in octets:
+        # 不用 str.isdigit()：它会放过全角数字等 Unicode 字符。
+        if not octet or len(octet) > 3 or not all("0" <= char <= "9" for char in octet):
+            return ""
+        value = int(octet)
+        if value > 255:
+            return ""
+        values.append(value)
+    if values[0] in (0, 127):
+        return ""
+    if values[0] == 169 and values[1] == 254:
+        return ""
+    return ".".join(str(value) for value in values[:3])
+
+
+def local_subnets() -> list:
+    """本机可用 IPv4 地址所属的 /24 前缀（去重、排序）。
+
+    Python 标准库拿不到 os.networkInterfaces() 那样的接口列表，只能反查主机名
+    再补一个出站地址；过滤规则与 shared/discovery.mjs 保持一致，保证两个宿主
+    找到的是同一批网段。排序让多网段机器的扫描顺序固定。
     """
     candidates = set()
     try:
@@ -109,29 +146,22 @@ def local_subnets() -> list:
     if primary:
         candidates.add(primary)
 
-    subnets = set()
-    for address in candidates:
-        octets = address.split(".")
-        if len(octets) != 4:
-            continue
-        try:
-            values = [int(octet) for octet in octets]
-        except ValueError:
-            continue
-        if any(value < 0 or value > 255 for value in values):
-            continue
-        if values[0] in (0, 127):
-            continue
-        if values[0] == 169 and values[1] == 254:
-            continue
-        subnets.add(".".join(str(value) for value in values[:3]))
-    return sorted(subnets)
+    subnets = {usable_ipv4_subnet(address) for address in candidates}
+    return sorted(subnet for subnet in subnets if subnet)
+
+
+def candidate_hosts(subnets) -> list:
+    """把网段前缀展开成候选地址；只扫 1..254，不碰网络地址和广播地址。"""
+    # 用 dict 去重，和 JS 版 candidateHosts 的 Set 语义一致。
+    hosts = dict.fromkeys(f"{subnet}.{host}" for subnet in subnets for host in range(1, 255))
+    return list(hosts)
 
 
 def probe_device(ip: str, timeout: float = PROBE_TIMEOUT_SECONDS):
     """Return the device base URL when ip answers with an AI Passport health reply."""
     try:
-        with urlopen(f"http://{ip}:{DEVICE_PORT}/api/v1/health", timeout=timeout) as response:
+        with urlopen(f"http://{ip}:{DEVICE_PORT}{HEALTH_PATH}", timeout=timeout) as response:
+            # 健康响应很小，只读前 4KB，避免异常设备把请求拖住。
             payload = json.loads(response.read(4096).decode("utf-8", "replace"))
     except Exception:
         return None
@@ -141,17 +171,30 @@ def probe_device(ip: str, timeout: float = PROBE_TIMEOUT_SECONDS):
 
 
 def discover_device(timeout: float = PROBE_TIMEOUT_SECONDS, workers: int = SCAN_WORKERS):
-    hosts = [f"{subnet}.{host}" for subnet in local_subnets() for host in range(1, 255)]
+    hosts = candidate_hosts(local_subnets())
     if not hosts:
         return None
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for result in pool.map(lambda host: probe_device(host, timeout), hosts):
-            if result:
-                return result
+    # 按批探测而不是把所有地址一次性丢进线程池：每批最多 workers 个并发，
+    # 一个 /24 最多 6 批。每批必须像 JS 版 Promise.all 那样**整批跑完**再按
+    # 地址顺序取第一个命中；如果边迭代 pool.map 边 return，map 的清理逻辑会
+    # 取消还没开始的任务，命中后续批次的行为就不可预测了。
+    batch_size = max(1, int(workers))
+    with ThreadPoolExecutor(max_workers=batch_size) as pool:
+        for start in range(0, len(hosts), batch_size):
+            batch = hosts[start:start + batch_size]
+            results = list(pool.map(lambda host: probe_device(host, timeout), batch))
+            found = next((result for result in results if result), None)
+            if found:
+                return found
     return None
 
 
 def write_device_config(config_path: Path, url: str, token: str = "") -> None:
+    """原子写入设备地址。
+
+    与 JS 侧 shared/config.mjs 的 save() 保持同样的形状：先写临时文件再
+    os.replace，进程被杀时不会留下半截 JSON。发现和配置写入都不猜 token。
+    """
     config_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = config_path.with_name(f"{config_path.name}.tmp")
     temporary.write_text(
@@ -214,16 +257,44 @@ class HermesBoard:
             session["updatedAt"] = int(time.time() * 1000)
 
     def snapshot(self) -> dict:
+        """生成上屏快照。规则与固件 agent_board 及 shared/board.mjs 保持一致：
+        idle 不上屏、运行中 2 小时、完成/失败 15 分钟、每来源 8 条、整板 12 条。
+        """
+        now_ms = int(time.time() * 1000)
         with self.lock:
-            sessions = [
-                {k: v for k, v in session.items() if k != "labelSource"}
-                for session in self.sessions.values()
-                if session["state"] != "idle"
-            ]
+            for sid, session in list(self.sessions.items()):
+                state = session.get("state")
+                limit = RUNNING_RETENTION_MS if state == "running" else FINISHED_RETENTION_MS
+                age = now_ms - int(session.get("updatedAt") or 0)
+                if state == "idle" or age > limit:
+                    self.sessions.pop(sid, None)
+            live = list(self.sessions.values())
+
+        # 项目优先级取组内最高（数值最小）的状态，与固件 build_project_ranks 一致。
+        project_rank = {}
+        for session in live:
+            rank = STATE_RANK.get(session["state"], 3)
+            project = session["project"]
+            if project not in project_rank or rank < project_rank[project]:
+                project_rank[project] = rank
+
+        live.sort(key=lambda s: (
+            project_rank.get(s["project"], 3),
+            s["project"],
+            STATE_RANK.get(s["state"], 3),
+            s["session"],
+            s["id"],
+        ))
+
+        sessions = []
+        for session in live[:BOARD_MAX_SESSIONS]:
+            sessions.append({k: v for k, v in session.items() if k != "labelSource"})
+
         counts = {"running": 0, "done": 0, "error": 0, "idle": 0}
         for session in sessions:
             if session["state"] in counts:
                 counts[session["state"]] += 1
+        counts["total"] = len(sessions)
         return {"source": SOURCE, "sessions": sessions, "counts": counts}
 
 
