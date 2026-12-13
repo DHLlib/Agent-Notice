@@ -271,6 +271,16 @@ export function startSetupServer(descriptor) {
   }
   process.on('exit', cleanupDescriptor)
 
+  // 插件被卸载后这个进程还会赖着不走：端口继续占着，页面里连着的串口也不会释放，
+  // 用户换到别的宿主配置时就打不开设备了。插件目录被删掉即视为卸载，立刻退出。
+  // 判据只看页面目录是否存在——用「安装注册表」判断会误杀仓库里直接跑的开发实例。
+  setInterval(() => {
+    if (fs.existsSync(pageRoot)) return
+    console.log('Agent Notice plugin files are gone; stopping the setup page.')
+    cleanupDescriptor()
+    process.exit(0)
+  }, 5_000).unref()
+
   // 默认端口被别的插件占用时顺延，最多试 LISTEN_RETRIES 次，免得用户看到 EADDRINUSE。
   function listen(port, attemptsLeft) {
     const server = http.createServer(handleRequest)

@@ -270,6 +270,33 @@ async function connect() {
   }
 }
 
+// 配置页的后端只活到插件被卸载为止。后端一没，本页再握着串口就只是占坑：
+// 用户换到别家宿主的配置页时会打不开设备，而且页面上看不出原因。
+// 所以连续几次健康检查失败就主动断开并说明情况。
+let healthMisses = 0
+
+function startBackendWatchdog() {
+  if (!HOST.pluginHealth) return
+  setInterval(async () => {
+    try {
+      const response = await fetch('/passport/api/health', { cache: 'no-store' })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      healthMisses = 0
+    } catch {
+      healthMisses += 1
+      if (healthMisses !== 3) return
+      healthMisses = 0
+      setPill('插件已停止', 'error')
+      if (state.connected) {
+        appendLog('配置页后端已停止（插件可能已卸载），已主动断开串口，其他页面可以重新连接设备。', 'error')
+        await disconnect()
+      } else {
+        appendLog('配置页后端已停止（插件可能已卸载），可以关闭本页了。', 'error')
+      }
+    }
+  }, 5000)
+}
+
 async function disconnect() {
   const port = state.port
   state.port = null
@@ -642,6 +669,7 @@ function init() {
   applyHostConfig()
   checkBrowserSupport()
   if (HOST.pluginHealth) checkPluginHealth()
+  if (HOST.pluginHealth) startBackendWatchdog()
   if (HOST.deviceCard) loadDeviceConfig()
   if (HOST.deviceStatus) checkDeviceStatus()
 
