@@ -8,11 +8,16 @@ import {
   buildSnapshot as buildBoardSnapshot,
   pruneBoard,
 } from '../shared/board.mjs'
+import { createFileConfigStore } from '../shared/config.mjs'
+import { createBoardPusher, normalizeDeviceUrl } from '../shared/protocol.mjs'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const kimiHome = process.env.KIMI_CODE_HOME || path.join(os.homedir(), '.kimi-code')
 export const dataDir = process.env.AGENT_NOTICE_HOME || path.join(kimiHome, 'agent-notice')
 export const configPath = path.join(dataDir, 'config.json')
+
+// 配置读写统一走 shared：环境变量优先、原子写、兼容旧字段。
+const configStore = createFileConfigStore({ file: configPath })
 export const statePath = path.join(dataDir, 'state.json')
 export const lockPath = path.join(dataDir, 'state.lock')
 export const daemonLockPath = path.join(dataDir, 'daemon.lock')
@@ -142,49 +147,18 @@ function sessionId(payload) {
   return typeof payload?.session_id === 'string' ? payload.session_id : ''
 }
 
-export function normalizeDeviceUrl(value) {
-  let raw = String(value ?? '').trim()
-  if (!raw) throw new Error('device URL is required')
-  if (!/^https?:\/\//i.test(raw)) raw = `http://${raw}`
-  const url = new URL(raw)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('device URL must start with http:// or https://')
-  }
-  if (!url.port) url.port = '8080'
-  url.hash = ''
-  url.search = ''
-  url.pathname = url.pathname.replace(/\/+$/, '')
-  return url.toString().replace(/\/$/, '')
-}
+export { normalizeDeviceUrl }
 
 export function loadConfig() {
-  let stored = {}
-  try {
-    stored = JSON.parse(fs.readFileSync(configPath, 'utf8'))
-  } catch {
-    stored = {}
-  }
-  const deviceUrl = process.env.AGENT_NOTICE_DEVICE_URL || stored.deviceUrl
-  if (!deviceUrl) return null
-  try {
-    return {
-      deviceUrl: normalizeDeviceUrl(deviceUrl),
-      token: process.env.AGENT_NOTICE_TOKEN || (typeof stored.token === 'string' ? stored.token : ''),
-    }
-  } catch {
-    return null
-  }
+  return configStore.load()
 }
 
 export function saveConfig(config) {
-  ensureDataDir()
-  const temp = `${configPath}.${process.pid}.tmp`
-  fs.writeFileSync(temp, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
-  fs.renameSync(temp, configPath)
+  return configStore.save(config)
 }
 
 export function clearConfig() {
-  fs.rmSync(configPath, { force: true })
+  configStore.clear()
 }
 
 export function loadState() {
@@ -318,33 +292,11 @@ export function buildSessions(state) {
   return buildBoardSnapshot(state, {}).sessions
 }
 
+const pushBoardSnapshot = createBoardPusher({ source: 'Kimi Code' })
+
 export async function pushBoard(state, config = loadConfig()) {
   if (!config) return { skipped: true }
-  const sessions = buildSessions(state)
-  const counts = { running: 0, done: 0, error: 0, idle: 0, total: sessions.length }
-  for (const session of sessions) {
-    if (counts[session.state] !== undefined) counts[session.state] += 1
-  }
-
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), DEVICE_TIMEOUT_MS)
-  try {
-    const response = await fetch(`${config.deviceUrl}/api/v1/sessions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(config.token ? { 'X-Passport-Token': config.token } : {}),
-      },
-      body: JSON.stringify({ kind: 'session-board', source: 'Kimi Code', sessions, counts }),
-      signal: controller.signal,
-    })
-    const text = await response.text()
-    return { ok: response.ok, status: response.status, body: text }
-  } catch (error) {
-    return { ok: false, error: error?.message || String(error) }
-  } finally {
-    clearTimeout(timer)
-  }
+  return pushBoardSnapshot(config, buildSessions(state))
 }
 
 function isAlive(pid) {

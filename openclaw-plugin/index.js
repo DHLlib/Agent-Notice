@@ -4,32 +4,26 @@ import path from 'node:path'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
 import { applyEvent, buildSnapshot, createBoard, pruneBoard } from './lib/board.mjs'
 import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
+import { createFileConfigStore } from './shared/config.mjs'
+import { createBoardPusher } from './shared/protocol.mjs'
 
 const HEARTBEAT_MS = 5000
 const DISCOVERY_RETRY_MS = 30000
 const DISCOVERY_START_DELAY_MS = 2000
 const home = process.env.OPENCLAW_HOME || path.join(os.homedir(), '.openclaw')
 const configPath = path.join(home, 'agent-notice.json')
-// Explicit environment configuration wins over the file and disables discovery,
-// so a locked-down or non-discoverable network still has a way in.
-const envDeviceUrl = String(process.env.AGENT_NOTICE_DEVICE_URL || '').trim().replace(/\/+$/, '')
-const envToken = String(process.env.AGENT_NOTICE_TOKEN || '')
-let lastSnapshot = ''
+// 环境变量优先；显式配置会关闭自动发现，保证受限网络下仍能工作。
+const envConfigured = String(process.env.AGENT_NOTICE_DEVICE_URL || '').trim() !== ''
+const configStore = createFileConfigStore({ file: configPath })
+const pushSnapshotBoard = createBoardPusher({ source: 'OpenClaw' })
 let discovering = false
 
 function loadConfig() {
-  if (envDeviceUrl) return { deviceUrl: envDeviceUrl, token: envToken }
-  try {
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'))
-    if (typeof config?.deviceUrl !== 'string' || !config.deviceUrl) return null
-    return { deviceUrl: config.deviceUrl.replace(/\/+$/, ''), token: String(config.token || '') }
-  } catch {
-    return null
-  }
+  return configStore.load()
 }
 
 async function autoDiscover(board) {
-  if (envDeviceUrl || discovering || fs.existsSync(configPath)) return
+  if (envConfigured || discovering || fs.existsSync(configPath)) return
   discovering = true
   try {
     const device = await discoverDevice()
@@ -49,23 +43,10 @@ async function pushSnapshot(board) {
   if (!config) return
   pruneBoard(board)
   const snapshot = buildSnapshot(board)
-  const serialized = JSON.stringify(snapshot)
-  const unchanged = serialized === lastSnapshot
-  const body = unchanged
-    ? { kind: 'session-board', source: snapshot.source, presence: true }
-    : { kind: 'session-board', ...snapshot }
   try {
-    const response = await fetch(`${config.deviceUrl}/api/v1/sessions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(config.token ? { 'X-Passport-Token': config.token } : {}),
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(2000),
-    })
-    if (response.ok) lastSnapshot = serialized
-    else console.error(`[agent-notice] device HTTP ${response.status}`)
+    const result = await pushSnapshotBoard(config, snapshot.sessions)
+    if (!result.ok && result.status) console.error(`[agent-notice] device HTTP ${result.status}`)
+    else if (!result.ok) console.error(`[agent-notice] ${result.error}`)
   } catch (error) {
     console.error(`[agent-notice] ${error?.message || error}`)
   }

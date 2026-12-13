@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { buildSnapshot, createBoardState, pruneBoard } from './shared/board.mjs'
+import { countStates, createBoardPusher, normalizeDeviceUrl } from './shared/protocol.mjs'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
@@ -101,19 +102,6 @@ function clampText(text, maxBytes) {
     out = next
   }
   return out
-}
-
-function normalizeDeviceUrl(value) {
-  const raw = String(value ?? '').trim()
-  if (!raw) throw new Error('device URL is required')
-  const url = new URL(raw)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error('device URL must start with http:// or https://')
-  }
-  url.hash = ''
-  url.search = ''
-  url.pathname = url.pathname.replace(/\/+$/, '')
-  return url.toString().replace(/\/$/, '')
 }
 
 function deviceHeaders(device) {
@@ -286,24 +274,16 @@ function stateRank(state) {
   return 3
 }
 
+const pushBoardSnapshot = createBoardPusher({ source: 'DSH', timeoutMs: 5000 })
+
 async function pushSessionBoard(ctx, sessions) {
   const device = await loadDevice(ctx)
   if (!device) return false
-  const counts = { running: 0, done: 0, error: 0, idle: 0, total: sessions.length }
-  for (const session of sessions) {
-    if (counts[session.state] !== undefined) counts[session.state] += 1
+  lastBoard = { sessions, counts: countStates(sessions), updatedAt: new Date().toISOString() }
+  const result = await pushBoardSnapshot(device, sessions)
+  if (!result.ok) {
+    throw new Error(`device HTTP ${result.status ?? '-'}: ${result.error || result.body || 'request failed'}`)
   }
-  lastBoard = { sessions, counts, updatedAt: new Date().toISOString() }
-  await requestDevice(
-    device,
-    '/api/v1/sessions',
-    {
-      method: 'POST',
-      headers: deviceHeaders(device),
-      body: JSON.stringify({ kind: 'session-board', source: 'DSH', sessions, counts }),
-    },
-    5000,
-  )
   return true
 }
 
