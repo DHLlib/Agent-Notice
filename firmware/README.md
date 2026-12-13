@@ -18,10 +18,26 @@ git apply /path/to/Agent-Notice/firmware/agent-notice.patch
 
 The patch adds:
 
-- `main/agent_notify.c` / `.h` — Wi-Fi STA, HTTP API, USB `@PASSPORT` serial, session board.
+- `main/agent_notify.c` / `.h` — Wi-Fi STA, HTTP API, USB `@PASSPORT` serial, source registry.
+- `main/agent_board.c` / `.h` — host-agnostic board logic: state parsing, ordering, source TTL, merge. No ESP-IDF dependency, so it is testable on a workstation.
 - `main/demo_agent_notify.c` — project/session board page.
-- `assets/fonts/app_font_14_cjk.c`, `16`, `20` — Noto Sans SC GB2312 subsets.
+- `main/agent_sfx.c` / `.h` — notification sounds.
+- `tests/test_agent_board.c` — host test for the board logic, run by `tools/validate.sh --static`.
+- `tools/validate.sh` — validation entry point (`--all`, `--static`, `--firmware`).
+- `assets/fonts/app_font_14_cjk.c`, `16`, `20` — Noto Sans SC GB2312 subsets, plus `NOTICE.txt`.
 - `main/CMakeLists.txt`, `main/demo.h`, `main/main.c`, `sdkconfig.defaults`.
+- `CMakeLists.txt` — `set(PROJECT_VER "0.4.4")`, the single place the firmware version is defined; it lands in the app descriptor and is what `/api/v1/health` reports.
+
+The patch does not touch `docs/`; those files exist only in the firmware repository.
+
+## Verify
+
+```bash
+./tools/validate.sh --static     # host-side board tests, needs a C compiler
+./tools/validate.sh --firmware   # build-level checks
+```
+
+The same checks run in the firmware repository's CI.
 
 ## Build
 
@@ -68,6 +84,6 @@ POST /api/v1/sessions     # full session-board snapshot
 }
 ```
 
-`source` identifies the host (for example `DSH` or `Kimi Code`). The device keeps one snapshot per source, merges them into a stable project-ordered board, and expires a silent source after 20 seconds. Multiple agents can therefore push at the same time without overwriting each other. The merged board holds up to 12 sessions, and each group header is rendered as `source/project`.
+`source` identifies the host (for example `DSH` or `Kimi Code`). The device keeps one snapshot per source, merges them into a stable project-ordered board, and expires a silent source after 20 seconds. Multiple agents can therefore push at the same time without overwriting each other. The merged board holds up to **12 sessions**, and **8 per source**; at most 4 sources are tracked. Each group header is rendered as `source/project`.
 
 States: `running`, `done`, `error`. `idle` is accepted for compatibility but filtered out of the displayed board.

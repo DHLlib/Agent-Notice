@@ -79,7 +79,7 @@ on_session_end    → 移除
 ```
 
 标签优先 `session_title`，没有则第一条用户 prompt，最多 11 字符。
-项目名取 `cwd` / `working_directory` 的 basename。
+项目名取 `cwd` / `working_directory` 的最后一段，同时识别 `\` 与 `/`，所以 Windows 与 POSIX 路径结果一致。
 
 ## 限制
 
@@ -94,3 +94,11 @@ on_session_end    → 移除
 cd hermes-plugin
 PYTHONPATH=. python -m unittest discover -s test -v
 ```
+
+看板行为还和 JS 宿主共用同一份用例（`packages/conformance/board-cases.json`）：
+
+```bash
+python packages/conformance/run_hermes.py --strict
+```
+
+`--strict` 要求 Hermes 的输出与 JS 宿主逐字段一致；保留期、排序、容量都在这份用例里。

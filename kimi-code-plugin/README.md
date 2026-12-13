@@ -75,8 +75,9 @@ To open it again, use the plugin command:
 
 It stops any previous setup service, clears its descriptor, starts a fresh setup
 service in the background, opens the browser, and returns immediately. The
-background service stops when the page closes, or after 30 minutes without
-requests.
+background service exits when its page has been idle for 30 minutes, or within a
+few seconds after the plugin directory disappears (uninstall), so it cannot keep
+a stale port or a Web Serial connection alive after the plugin is gone.
 
 Manual fallback:
 
@@ -155,11 +156,12 @@ commands/setup.md      /agent-notice:setup launcher prompt
 hooks/agent-notice.mjs hook entry point; reads JSON from stdin
 lib/onboarding.mjs     install-time onboarding + forced reopen
 lib/core.mjs           state, labels, board snapshot, device POST
-daemon.mjs             5s snapshot pusher; --stop to stop
+daemon.mjs             thin launcher; the 5s loop lives in shared/daemon.mjs
 setup.mjs              device URL/token setup and health check
 setup-open.mjs         stable launcher for /agent-notice:setup
 setup-web.mjs          standalone /passport Web Serial setup page
-setup-page/            browser page served on 127.0.0.1
+setup-page/            browser page served on 127.0.0.1 (generated, do not edit)
+shared/                host-agnostic modules copied from packages/shared by build.mjs
 ```
 
 Runtime state:
@@ -189,7 +191,7 @@ node --test test/core.test.mjs
 ## Security
 
 - The device URL and optional token live in the local Kimi Code home, not in the repository.
-- Wi-Fi credentials are never handled by this plugin; they are configured on the device through the DSH setup page.
+- Wi-Fi credentials are typed in this plugin's own `/passport` page and travel only over the USB serial link to the device; they never reach the plugin process, Kimi Code, or the model.
 - The HTTP API is intended for a trusted LAN.
 
 ## References

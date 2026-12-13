@@ -46,9 +46,9 @@ POST /api/v1/sessions
 
 ## Board rules
 
-- Project = `session.header.cwd` basename.
+- Project = last segment of `session.header.cwd`, splitting on both `\` and `/` so Windows and POSIX paths behave the same.
 - Session label = DSH session title when available, otherwise the first real user message, truncated to 11 characters.
-- Running sessions sort first, then failed, completed; idle sessions are hidden.
+- Board ordering comes from `packages/shared/src/board.mjs`: a project's rank is its best state, so projects with running work sort first; within a project, running → error → done. Idle sessions are hidden.
 - Group headers are rendered as `DSH/<project>` and merged with other agent sources on the device.
 - Colors: orange = running, green = done, red = failed.
 - Subagent sessions are excluded.

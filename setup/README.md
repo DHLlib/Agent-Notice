@@ -38,6 +38,10 @@ setup/
   flasher/            ESP Web Install 页面
     manifest.json
     firmware/
+      agent-notice.bin
+      bootloader.bin
+      partition-table.bin
+      BUILD.txt        产物来源：固件提交 + 三个文件的 sha256
     esp-web-tools/
 ```
 
@@ -68,3 +72,5 @@ setup/
 ## 固件版本
 
 固件产物以 `flasher/manifest.json` 和 `flasher/firmware/` 为准。发布新固件时只更新这一份，其他 Agent 适配器不复制固件。
+
+`flasher/firmware/BUILD.txt` 记录这批二进制来自哪个固件提交、以及三个文件的 sha256。换固件时请一并更新它——注意镜像里内嵌了构建时间（`esp_app_desc.time`），所以哈希只能和**同一次构建**的输出比对，换个环境重新编译必然不同，`BUILD.txt` 的价值在于记住来源提交。

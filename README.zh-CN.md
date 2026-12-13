@@ -70,12 +70,12 @@
 | **DeepSeek Harness (DSH)** | ✅ 已验证 | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ 实验性 | [`claude-code-plugin/`](claude-code-plugin) |
-| **OpenClaw** | ⚠️ 实验性 | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenClaw** | ✅ 已验证 | [`openclaw-plugin/`](openclaw-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness 和 Kimi Code 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。Claude Code、OpenClaw 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
+DeepSeek Harness、Kimi Code 和 OpenClaw 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
 
-其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、**8 个会话**，五个 runtime 同时运行可能挤掉最旧的来源。
+其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此五个 runtime 同时运行可能挤掉最旧的来源。
 
 > **AI Agent：** 请从 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) 开始，里面包含安装、配网、API、验证和排障步骤。
 
@@ -120,7 +120,7 @@ DSH / Kimi Code / Claude Code / OpenClaw / Hermes 事件
 | DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error`（红色） |
 | 中止、中断或从未开始 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | 隐藏的 `idle` |
 
-项目名来自会话的 `cwd`；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
+项目名取会话 `cwd` 的最后一段路径（按 `\` 和 `/` 两种分隔符切分，Windows 与 POSIX 路径表现一致）；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
 
 ## 快速开始
 
@@ -160,7 +160,7 @@ python -m http.server 8790 --bind 127.0.0.1 --directory setup
 
 ### 3. 安装任意 Agent 适配器
 
-安装你实际使用的宿主插件。OpenClaw 会自动发现设备并创建配置；其他适配器目前仍通过自己的设置页保存设备地址。不需要硬件配对页面。
+安装你实际使用的宿主插件。OpenClaw 和 Hermes 会扫描本地 `/24` 网段自动发现设备；DSH、Kimi Code 和 Claude Code 会打开 `/passport` 配网页：接上 USB 串口后，页面通过串口协议（`wifi.status`）读取设备地址并保存，设备接在其他地方时仍可手动填写。四个提供配网页的适配器使用同一份页面源码。不需要硬件配对页面。
 
 <details>
 <summary>或者从源码编译固件</summary>
@@ -262,20 +262,19 @@ node claude-code-plugin/setup-web.mjs --open
 
 Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，状态与设备配置保存在该目录。详见 [claude-code-plugin/README.md](claude-code-plugin/README.md)。
 
-#### OpenClaw（实验性）
+#### OpenClaw
 
 把 [`openclaw-plugin/`](openclaw-plugin) 作为本地插件安装：
 
 ```bash
-openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --accept-capabilities
-openclaw plugins enable agent-notice
-openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
-openclaw plugins reload agent-notice
+openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --force --accept-capabilities
 ```
 
-首次运行时如果 `~/.openclaw/agent-notice.json` 不存在，插件会扫描本机所在
-`/24` 网段的 `GET /api/v1/health`，找到 AI Passport 后自动创建配置。
-token 留空；设备设置了 token 时需要手动补。
+`--force` 是必需的：本地路径不是 ClawHub 来源；`--accept-capabilities` 用于接受读取会话内容的权限声明。安装时会自动启用插件，不需要再单独执行 `enable`。
+
+配网页地址是 `http://127.0.0.1:<gateway-port>/passport`；用 `openclaw gateway status` 查看端口，或直接运行 `openclaw agent-notice url`。首次运行时如果没有配置，插件会扫描本地 `/24` 网段并自动写入 `~/.openclaw/agent-notice.json`；token 留空，设备设置了 token 时需要手动补。
+
+卸载后会残留一个被禁用的 `plugins.entries.agent-notice` 配置项，用 `openclaw config unset plugins.entries.agent-notice` 删除。即使没有安装插件，`/passport` 也会返回 HTTP 200（Gateway 对未知路径会返回自己的 Control UI），所以要靠标题 "AI Passport · OpenClaw 配网" 或响应里的 `passport-host` 确认打开的是真正的配网页。
 
 插件使用 `definePluginEntry` 和 `api.on` 的
 `session_start` / `before_agent_run` / `agent_end` / `session_end`。
@@ -297,7 +296,7 @@ token 留空；设备设置了 token 时需要手动补。
 插件注册 `on_session_start`、`pre_llm_call`、`post_llm_call`、`on_session_end`。
 详见 [hermes-plugin/README.md](hermes-plugin/README.md)。
 
-### 3. 开机
+### 5. 开机
 
 设备会直接启动到 **Agent Link**，自动连接 Wi-Fi 并启动 HTTP 看板服务。长按 OK 返回普通菜单。
 
@@ -309,11 +308,14 @@ token 留空；设备设置了 token 时需要手动补。
 dsh-plugin/          DSH 宿主插件、配网页、工具、会话追踪
 kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
-openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置（实验性）
+openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置
 hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
 firmware/            固件补丁与构建说明
 setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
 setup/flasher/       浏览器烧录页与固件产物
+packages/shared/     看板、协议、配置、发现、设置服务器、daemon 的共享实现（生成到各插件的 shared/）
+packages/conformance/ 宿主无关的看板用例，Node 与 Python 共用
+.github/workflows/   CI：各宿主单测 + 跨宿主一致性检查
 docs/AGENT-GUIDE.md  面向 AI Agent 的使用、API、验证与排障
 assets/device.jpg    上方使用的设备照片
 assets/device-sessions.jpg   会话看板截图
@@ -321,24 +323,45 @@ assets/device-agents.jpg     Agent 统计截图
 LICENSE              MIT
 ```
 
+`setup/` 下的 `index.html`、`app.js`、`style.css` 由 `packages/shared/src/web` 生成：请修改源文件并运行 `node packages/shared/build.mjs`，不要手改生成物。`setup/flasher/firmware/BUILD.txt` 记录烧录产物对应的固件提交。
+
 ## 看板规则
 
 - **分组** — `Agent名/项目`，例如 `DSH/AI-passport` 或 `Kimi Code/login-page`
 - **会话** — 优先平台会话标题，没有标题时使用首条真实用户消息；最多 11 个字符
-- **运行中** — DSH `turn/start`，或 Kimi Code `TurnStarted`
-- **已完成** — DSH `turn/end` 且 `completed`，或 Kimi Code `Stop`
-- **失败** — DSH error/blocked/max-tokens，或 Kimi Code `StopFailure`
+- **项目** — `cwd` 的最后一段（`\` 与 `/` 都识别），最多 14 个字符
+- **运行中** — DSH `turn/start`、Kimi Code `TurnStarted`、Claude Code `UserPromptSubmit`、OpenClaw `before_agent_run`、Hermes `pre_llm_call`
+- **已完成** — DSH `turn/end` 且 `completed`、Kimi Code `Stop`、Claude Code `Stop`、OpenClaw `agent_end` 成功、Hermes `post_llm_call`
+- **失败** — DSH error/blocked/max-tokens、Kimi Code `StopFailure`、Claude Code `StopFailure`、OpenClaw `agent_end` 失败、Hermes 失败
 - **空闲（隐藏）** — 会话存在但没有活跃 turn：首条 prompt 之前、Kimi Code `Interrupt` 之后，或 DSH turn 被中止/中断之后。不会发送到看板。
-- **排序** — 运行中优先，然后失败、完成；隐藏的空闲会话不参与
-- **保留** — 完成/空闲条目 15 分钟后过期；运行中的条目 10 分钟没有心跳后过期
+- **排序** — 先按项目分组（项目优先级取组内最好的状态）→ 来源 → 项目 → 状态 → 会话标签 → id，因此有运行中任务的项目排在最前；隐藏的空闲会话不参与
+- **保留** — 空闲会话永不上屏；运行中的条目保留 2 小时，完成/失败条目保留 15 分钟
 - **推送模式** — 状态变化时推送完整快照，外加 5 秒心跳；不传输 Assistant 回复正文
 - **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code、Claude Code、OpenClaw 和 Hermes 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
 - **声音提示** — ready、running、done、error 和手动通知有短提示音；心跳保持安静
 - **启动行为** — 设备直接进入 Agent Link，自动启动 Wi-Fi/HTTP；长按 OK 打开菜单
 
+## 测试
+
+在仓库根目录运行：
+
+```bash
+node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.test.mjs
+node --test openclaw-plugin/test/*.test.mjs
+node --test kimi-code-plugin/test/core.test.mjs
+node --test claude-code-plugin/test/core.test.mjs
+PYTHONPATH=hermes-plugin python -m unittest discover -s hermes-plugin/test
+# PowerShell：$env:PYTHONPATH='hermes-plugin'; python -m unittest discover -s hermes-plugin/test
+python packages/conformance/run_hermes.py --strict
+node packages/shared/build.mjs --check
+```
+
+CI（[`.github/workflows/tests.yml`](.github/workflows/tests.yml)）在每次 push 时运行这些测试；`build.mjs --check` 会在生成的页面或共享副本过期时失败。
+
 ## 安全
 
 - DSH `/passport` 页面由 DSH 的 loopback origin 提供；Kimi Code 和 Claude Code 插件各自提供自己的 loopback `/passport` 页面。三者都不会监听局域网。
+- OpenClaw 在 Gateway 上以插件级路由（不使用 Gateway token）提供配网页，并拒绝所有非回环请求（403）。独立的 `setup/` 页面是只绑定 `127.0.0.1` 的本地静态服务器。
 - Wi-Fi 凭据只从页面通过 USB 串口写入设备。
 - 设备 URL 和可选 token 保存在 DSH credentials、Kimi Code home、Claude Code 的 `CLAUDE_PLUGIN_DATA`、`~/.openclaw/agent-notice.json` 或 `~/.hermes/agent-notice.json` 中，不进入本仓库。
 - 设备 HTTP API 面向可信局域网。如果要暴露到局域网之外，请先设置 token。

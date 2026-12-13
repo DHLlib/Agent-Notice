@@ -57,7 +57,7 @@
   <img src="assets/device-agents.jpg" width="300" alt="Per-agent summary screen on the device">
 </p>
 
-Two screens share the same 240×320 display. On the left, the **session board** lists each source as `Agent/Project` and shows the session title, state and a 11-character label — DSH, Kimi Code and OpenClaw in the same view. On the right, the **agent summary** counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance.
+Two screens share the same 240×320 display. On the left, the **session board** lists each source as `Agent/Project` and shows the session title, state and an 11-character label — DSH, Kimi Code and OpenClaw in the same view. On the right, the **agent summary** counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance.
 
 It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness, Kimi Code, Claude Code, OpenClaw, and Hermes, plus a firmware patch.
 
@@ -70,19 +70,24 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **DeepSeek Harness (DSH)** | ✅ Verified | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ Experimental | [`claude-code-plugin/`](claude-code-plugin) |
-| **OpenClaw** | ⚠️ Experimental | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenClaw** | ✅ Verified | [`openclaw-plugin/`](openclaw-plugin) |
 | **Hermes** | ⚠️ Experimental | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness and Kimi Code are verified end-to-end with firmware **0.4.4**: session tracking,
-`Agent/Project` grouping, running/done/error colors, the `/passport` setup page,
-and multi-agent board merging. Claude Code, OpenClaw, and Hermes are experimental:
-their state machines and hook adapters are tested, but the plugins have not yet been
-loaded in the real host applications.
+DeepSeek Harness, Kimi Code, and OpenClaw are verified end-to-end with firmware **0.4.4**:
+session tracking, `Agent/Project` grouping, running/done/error colors, the `/passport`
+setup page, and multi-agent board merging. OpenClaw has now been installed in a real
+OpenClaw and verified end-to-end: plugin install, LAN auto-discovery, board pushes, and
+`/passport` served by the Gateway. Claude Code and Hermes are experimental: their state
+machines and hook adapters are tested, but the plugins have not yet been loaded in their
+real hosts.
 
 More agent runtimes can be supported by adding another host plugin and sending
 the same snapshot to the device HTTP API; they are not marked verified until
-tested on hardware. The firmware keeps at most **4 sources** and **8 sessions**
-on screen, so running all five runtimes at once can evict the oldest source.
+tested on hardware. The firmware keeps at most **4 sources**, **12 sessions** in
+total and **8 sessions per source** on screen (`AGENT_NOTIFY_SOURCE_MAX 4`,
+`AGENT_NOTIFY_SESSION_MAX 12`, `AGENT_NOTIFY_SOURCE_SESSIONS 8`), and drops a
+silent source after 20 seconds, so running all five runtimes at once can evict
+the oldest source.
 
 > **AI agents:** start with [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the
 > install, setup, API, verification, and troubleshooting sequence.
@@ -128,7 +133,7 @@ The host plugins watch session lifecycle events:
 | DSH error/blocked / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` with failure / Hermes failure | `error` (red) |
 | aborted, interrupted, or never started / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | hidden `idle` |
 
-Project identity comes from the session's `cwd`; the session label is the platform's session title when available, otherwise the first real user message, truncated to 11 characters. Claude Code uses `session_title` when the `SessionStart` payload provides it. OpenClaw and Hermes prefer their hook `session_title` and otherwise fall back to the first prompt. Subagent sessions are excluded where the host exposes an agent marker. Each group is rendered as `Agent/Project`.
+Project identity is the last path segment of the session's `cwd`, splitting on both `\` and `/`, so Windows and POSIX paths behave the same; the session label is the platform's session title when available, otherwise the first real user message, truncated to 11 characters. Claude Code uses `session_title` when the `SessionStart` payload provides it. OpenClaw and Hermes prefer their hook `session_title` and otherwise fall back to the first prompt. Subagent sessions are excluded where the host exposes an agent marker. Each group is rendered as `Agent/Project`.
 
 ## Quick start
 
@@ -168,7 +173,7 @@ The flasher writes the bootloader, partition table, and application; it does not
 
 ### 3. Install any Agent adapter
 
-Install the adapter for the host you actually use. OpenClaw discovers the device on the LAN and creates its own config; the other adapters currently use their own setup page to save the device URL. No hardware pairing page is required.
+Install the adapter for the host you actually use. OpenClaw and Hermes auto-discover the device by scanning the local `/24` subnet. DSH, Kimi Code, and Claude Code open a `/passport` page; once the USB port is connected, the page reads the device address over the serial protocol (`wifi.status`) and saves it, and a manual field remains for a device that is attached elsewhere. All four page-hosting adapters serve the same page source. No hardware pairing page is required.
 
 <details>
 <summary>Build the firmware from source instead</summary>
@@ -273,20 +278,29 @@ node claude-code-plugin/setup-web.mjs --open
 Claude Code passes `CLAUDE_PLUGIN_DATA` to hooks; state and device config live there.
 See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
-#### OpenClaw (experimental)
+#### OpenClaw
 
 Install [`openclaw-plugin/`](openclaw-plugin) as a local OpenClaw plugin:
 
 ```bash
-openclaw plugins install "<Agent-Notice path>/openclaw-plugin" --accept-capabilities
-openclaw plugins enable agent-notice
-openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
-openclaw plugins reload agent-notice
+openclaw plugins install "<Agent-Notice path>/openclaw-plugin" --force --accept-capabilities
 ```
 
-On first run, if `~/.openclaw/agent-notice.json` is missing, the plugin scans the
-local `/24` subnet for `GET /api/v1/health` and writes the config automatically.
-The token is left empty; add it manually if the device requires one.
+`--force` is required because a local path is not a ClawHub source, and
+`--accept-capabilities` approves the conversation-read contract. Installing enables
+the plugin, so no separate `enable` step is needed.
+
+The setup page is `http://127.0.0.1:<gateway-port>/passport`; find the port with
+`openclaw gateway status`, or just run `openclaw agent-notice url`. On first run with
+no config, the plugin scans the local `/24` subnet for `GET /api/v1/health` and writes
+`~/.openclaw/agent-notice.json` automatically. The token is left empty; add it manually
+if the device requires one.
+
+Uninstalling leaves a disabled `plugins.entries.agent-notice` entry behind; remove it
+with `openclaw config unset plugins.entries.agent-notice`. `/passport` returns HTTP 200
+even when the plugin is not installed (the Gateway serves its Control UI for unknown
+paths), so confirm you have the real page by the title "AI Passport · OpenClaw 配网"
+or the presence of `passport-host` in the HTML.
 
 The plugin uses `definePluginEntry` and typed `api.on` hooks for
 `session_start` / `before_agent_run` / `agent_end` / `session_end`.
@@ -308,7 +322,7 @@ Copy [`hermes-plugin/`](hermes-plugin) to `~/.hermes/plugins/agent-notice/`, add
 The plugin registers `on_session_start`, `pre_llm_call`, `post_llm_call`, and
 `on_session_end` hooks. See [hermes-plugin/README.md](hermes-plugin/README.md).
 
-### 3. Power on
+### 5. Power on
 
 The device boots directly into **Agent Link** and starts Wi-Fi and the HTTP board service. Long-press OK returns to the normal menu.
 
@@ -320,11 +334,14 @@ Start a DSH, Kimi Code, Claude Code, OpenClaw, or Hermes session and the board u
 dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
 kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experimental)
-openclaw-plugin/     OpenClaw plugin, typed hooks, device config (experimental)
+openclaw-plugin/     OpenClaw plugin, typed hooks, device config
 hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
 firmware/            Firmware patch and apply/build instructions
 setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/
+packages/shared/     Shared board, protocol, config, discovery, setup server, daemon (generated into each plugin's shared/)
+packages/conformance/ Host-agnostic board cases, shared by Node and Python
+.github/workflows/   CI: per-host unit tests + cross-host consistency checks
 docs/AGENT-GUIDE.md  AI-agent usage, API, verification, troubleshooting
 assets/device.jpg    Device photo used above
 assets/device-sessions.jpg   Session board screenshot
@@ -332,24 +349,50 @@ assets/device-agents.jpg     Per-agent summary screenshot
 LICENSE              MIT
 ```
 
+The `setup/` page files (`index.html`, `app.js`, `style.css`) are generated from
+`packages/shared/src/web`; change the source there and run
+`node packages/shared/build.mjs` instead of editing the copies by hand.
+`setup/flasher/firmware/BUILD.txt` records which firmware commit the flasher
+binaries were built from.
+
 ## Board rules
 
 - **Group** — `AgentName/Project`, e.g. `DSH/AI-passport` or `Kimi Code/login-page`
 - **Session** — platform session title when available, otherwise the first real user message; max 11 characters
-- **Running** — DSH `turn/start`, or Kimi Code `TurnStarted`
-- **Done** — DSH `turn/end` with `completed`, or Kimi Code `Stop`
-- **Error** — DSH error/blocked/max-tokens, or Kimi Code `StopFailure`
+- **Project** — last segment of `cwd` (both `\` and `/`), max 14 characters
+- **Running** — DSH `turn/start`, Kimi Code `TurnStarted`, Claude Code `UserPromptSubmit`, OpenClaw `before_agent_run`, Hermes `pre_llm_call`
+- **Done** — DSH `turn/end` with `completed`, Kimi Code `Stop`, Claude Code `Stop`, OpenClaw `agent_end` on success, Hermes `post_llm_call`
+- **Error** — DSH error/blocked/max-tokens, Kimi Code `StopFailure`, Claude Code `StopFailure`, OpenClaw `agent_end` on failure, Hermes failure
 - **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, or after a DSH aborted/interrupted turn. It is not sent to the board.
-- **Sorting** — running first, then error, done; hidden idle sessions do not participate.
-- **Retention** — completed/idle entries expire after 15 minutes; running entries go stale after 10 minutes without a heartbeat
+- **Sorting** — group by project (a project's rank is its best state) → source → project → state → session label → id, so projects with running work come first; hidden idle sessions do not participate.
+- **Retention** — idle is never sent; running entries are kept for 2 hours, and done/error entries for 15 minutes
 - **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
 - **Multi-agent** — each host sends a `source`; the device merges DSH, Kimi Code, Claude Code, OpenClaw, and Hermes snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent
 - **Boot behavior** — the device boots directly into Agent Link and starts Wi-Fi/HTTP automatically; long-press OK opens the menu
 
+## Testing
+
+Run the suites locally from the repository root:
+
+```bash
+node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.test.mjs
+node --test openclaw-plugin/test/*.test.mjs
+node --test kimi-code-plugin/test/core.test.mjs
+node --test claude-code-plugin/test/core.test.mjs
+PYTHONPATH=hermes-plugin python -m unittest discover -s hermes-plugin/test
+# PowerShell: $env:PYTHONPATH='hermes-plugin'; python -m unittest discover -s hermes-plugin/test
+python packages/conformance/run_hermes.py --strict
+node packages/shared/build.mjs --check
+```
+
+CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs these on every push, and
+`build.mjs --check` fails when a generated page or shared copy is stale.
+
 ## Security
 
 - The DSH `/passport` page is served from the DSH loopback origin; the Kimi Code and Claude Code plugins each serve their own loopback `/passport` page. None of these pages exposes a LAN listener.
+- OpenClaw serves the page on its Gateway with a plugin-level route (not the Gateway token) and rejects every non-loopback request with 403. The standalone `setup/` page is a local static server that also binds `127.0.0.1`.
 - Wi-Fi credentials move only from the page to the device over USB serial.
 - The device URL and optional token are stored in DSH credentials, the Kimi Code home, Claude Code's `CLAUDE_PLUGIN_DATA`, `~/.openclaw/agent-notice.json`, or `~/.hermes/agent-notice.json`, not in this repository.
 - The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.

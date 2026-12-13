@@ -25,14 +25,14 @@ Claude Code hooks
 在仓库根目录注册本地 marketplace：
 
 ```bash
-claude plugin marketplace add D:\Project\AI-passport\Agent-Notice
+claude plugin marketplace add <Agent-Notice 绝对路径>
 claude plugin install agent-notice@agent-notice
 ```
 
 或在 Claude Code 会话里：
 
 ```text
-/plugin marketplace add D:\Project\AI-passport\Agent-Notice
+/plugin marketplace add <Agent-Notice 绝对路径>
 /plugin install agent-notice@agent-notice
 ```
 
@@ -60,7 +60,7 @@ claude plugin install agent-notice@agent-notice
 | `SessionEnd` | 移除 |
 
 会话标签优先用 `session_title`，没有时用第一条用户 prompt，最多 11 个字符。
-项目名取 `cwd` 的 basename。
+项目名取 `cwd` 的最后一段，同时识别 `\` 与 `/`，所以 Windows 与 POSIX 路径结果一致。
 
 ## 数据位置
 

@@ -27,7 +27,11 @@
 3. **不要自己猜 DSH / setup 服务端口。**
    - DSH：用 `passport_setup` 工具，或设置页的打开按钮。
    - Kimi：用 `/agent-notice:setup`，它会复用或替换 setup 服务。
+   - OpenClaw：用 `openclaw agent-notice url`，端口跟随 Gateway。
    - 需要调试时读描述文件，不要硬编码 `8787`。
+
+   四家的配网页路径都是 `/passport`：DSH / Kimi / Claude 由各自的插件进程起本地服务，
+   OpenClaw 挂在 Gateway 的路由上，端口随 Gateway 变化。
 
 4. **不要把凭据写进仓库。**
    设备 URL、token、Wi-Fi 密码都属于用户本地数据。
@@ -47,8 +51,8 @@
 | 使用 DeepSeek Harness | 安装 `dsh-plugin/`，使用 DSH 工具或设置页 |
 | 使用 Kimi Code | 安装 `kimi-code-plugin/`，使用 `/agent-notice:setup` |
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
-| 使用 OpenClaw | 安装 `openclaw-plugin/`（实验性），配置 `~/.openclaw/agent-notice.json` |
-| 使用 Hermes | 安装 `hermes-plugin/`（实验性），配置 `~/.hermes/agent-notice.json` |
+| 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
+| 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -255,7 +259,120 @@ SessionEnd        → 移除
 
 ---
 
-## 5. 设备 HTTP API
+## 5. OpenClaw
+
+### 5.1 安装
+
+```bash
+openclaw plugins install <Agent-Notice 的绝对路径>/openclaw-plugin --force --accept-capabilities
+```
+
+- `--force`：本地路径不算 ClawHub 源，不加会被拒。
+- `--accept-capabilities`：批准插件读取会话的契约（`allowConversationAccess`）。
+- 安装即启用，不需要再执行 `plugins enable`。
+
+### 5.2 配置页
+
+地址是：
+
+```text
+http://127.0.0.1:<gateway 端口>/passport
+```
+
+端口跟随 Gateway，不是插件固定的。用下面任一方式取准确地址：
+
+```bash
+openclaw gateway status     # 查 Gateway 端口
+openclaw agent-notice url   # 直接打印配网页地址
+```
+
+`/passport` 在插件未安装时**也会返回 200**：Gateway 对未知路径有 SPA 兜底，此时返回的是
+Control UI 骨架页而不是 404。判断是不是本插件的页面，看标题是否为
+「AI Passport · OpenClaw 配网」，或检查响应里有没有 `passport-host`。
+
+### 5.3 配置与自动发现
+
+首次运行时会自动扫描本机 `/24` 网段，找到设备后写入：
+
+```text
+~/.openclaw/agent-notice.json
+```
+
+没找到就每 30 秒重试一次。也可以手动写该文件，或用环境变量覆盖（优先级最高）：
+
+```text
+AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
+AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
+```
+
+设置了 `AGENT_NOTICE_DEVICE_URL` 后，插件不再读配置文件，也不再自动发现。
+
+### 5.4 卸载残留
+
+```bash
+openclaw plugins uninstall agent-notice --force
+```
+
+卸载后配置里可能还残留 `plugins.entries.agent-notice`，导致重装或 reload 报配置问题。清掉：
+
+```bash
+openclaw config unset plugins.entries.agent-notice
+```
+
+---
+
+## 6. Hermes（实验性）
+
+### 6.1 安装
+
+把 `hermes-plugin/` 复制到 Hermes 的插件目录，目录名必须是 `agent-notice`：
+
+```text
+~/.hermes/plugins/agent-notice/
+```
+
+然后在 `~/.hermes/config.yaml` 的 `plugins.enabled` 里启用：
+
+```yaml
+plugins:
+  enabled:
+    - agent-notice
+```
+
+启动 Hermes 后自动加载。
+
+### 6.2 配置优先级
+
+从高到低：
+
+```text
+1. AGENT_NOTICE_DEVICE_URL 环境变量
+2. 自动发现（首次启动扫 /24，找不到每 30 秒重试）
+3. ~/.hermes/agent-notice.json
+```
+
+自动发现只负责 IP，不猜 token；设备设了 token 时需手动补上。
+设置环境变量后不再读配置文件，也不再自动发现。
+
+### 6.3 事件映射
+
+```text
+on_session_start  → idle（不上屏）
+pre_llm_call      → running
+post_llm_call     → done / error
+on_session_end    → 移除
+```
+
+Hermes 没有独立的“turn end”hook，这里用 `post_llm_call` 表示完成，工具循环中可能提前变绿。
+
+### 6.4 没有配网页
+
+Hermes 接入**没有配网页**：设备地址只能走环境变量、自动发现或 `~/.hermes/agent-notice.json`。
+不要告诉 Hermes 用户去打开 `/passport`。
+
+---
+
+## 7. 设备 HTTP API
 
 所有请求默认发往：
 
@@ -265,7 +382,7 @@ http://<device-ip>:8080
 
 设备在局域网内，不需要云端。
 
-### 4.1 健康与状态
+### 7.1 健康与状态
 
 ```bash
 curl http://<device-ip>:8080/api/v1/health
@@ -275,7 +392,7 @@ curl http://<device-ip>:8080/api/v1/status
 `/health` 返回固件版本、Wi-Fi 状态和 IP。
 `/status` 返回电量、电压和串口状态。
 
-### 4.2 发送通知
+### 7.2 发送通知
 
 ```bash
 curl -X POST http://<device-ip>:8080/api/v1/notify \
@@ -292,7 +409,7 @@ curl -X POST http://<device-ip>:8080/api/v1/notify \
 | `summary` | 否 | 内容，最多 300 字节 |
 | `status` | 否 | `success` / `error` / `info` |
 
-### 4.3 推送会话看板
+### 7.3 推送会话看板
 
 ```bash
 curl -X POST http://<device-ip>:8080/api/v1/sessions \
@@ -316,7 +433,7 @@ curl -X POST http://<device-ip>:8080/api/v1/sessions \
 | 字段 | 说明 |
 | --- | --- |
 | `source` | 宿主名，例如 `DSH`、`Kimi Code`；默认 `Agent` |
-| `project` | 项目名，来自工作目录 basename |
+| `project` | 项目名取 `cwd` 的最后一段，同时识别 `\` 与 `/`，所以 Windows 与 POSIX 路径行为一致 |
 | `session` | 会话标签；平台标题优先，其次首条用户 prompt，建议不超过 11 个字符 |
 | `state` | `running` / `done` / `error`；`idle` 会被隐藏 |
 | `id` | 可选，用于去重 |
@@ -332,7 +449,7 @@ curl -X POST http://<device-ip>:8080/api/v1/sessions \
 
 `source` 相同的快照会覆盖该 source 的上一份；不同 source 会合并，不会互相覆盖。
 
-### 4.4 Token
+### 7.4 Token
 
 如果设备设置了 token，`/api/v1/notify` 和 `/api/v1/sessions` 必须带：
 
@@ -344,58 +461,81 @@ X-Passport-Token: <token>
 
 ---
 
-## 6. 状态映射
+## 8. 状态映射
 
 | 事件 | 看板状态 |
 | --- | --- |
-| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` | `running` |
-| DSH turn completed / Kimi `Stop` / Claude `Stop` | `done` |
-| DSH error / Kimi `StopFailure` / Claude `StopFailure` | `error` |
-| 未开始、中止、中断、空闲 / Claude `SessionStart` | `idle`，不上屏 |
+| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` | `running` |
+| DSH turn completed / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` 成功 / Hermes `post_llm_call` | `done` |
+| DSH error / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error` |
+| 未开始、中止、中断、空闲 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | `idle`，不上屏 |
 
 `done` 不会自动变成 `idle`。插件会保留它，直到：
 
-- 15 分钟保留期到期；
-- Kimi `SessionEnd` / Claude `SessionEnd`；
+- 保留期到期：`done` / `error` 保留 15 分钟，`running` 保留 2 小时（宿主侧统一，
+  见 `packages/shared/src/board.mjs`）；
+- Kimi `SessionEnd` / Claude `SessionEnd` / Hermes `on_session_end`；
 - 新的快照替换它。
+
+`idle` 永不上屏：既不进入快照，也不参与保留。
 
 ---
 
-## 7. 验证清单
+## 9. 验证清单
 
 全部通过才算完成：
 
-- [ ] DSH / Kimi / Claude Code 插件已安装并启用
-- [ ] 配网页已在系统浏览器打开过
+- [ ] DSH / Kimi / Claude Code / OpenClaw / Hermes 插件已安装并启用
+- [ ] 配网页已在系统浏览器打开过（Hermes 没有配网页，跳过）
 - [ ] 设备已连接 2.4 GHz Wi-Fi
 - [ ] `GET /api/v1/health` 返回 `ok: true`
-- [ ] DSH health 返回 `configured: true`，或 Kimi/Claude `config.json` 已写入
+- [ ] DSH health 返回 `configured: true`，或对应宿主的配置文件已写入
+      （DSH 凭证 / `~/.kimi-code/agent-notice/config.json` / `CLAUDE_PLUGIN_DATA` /
+      `~/.openclaw/agent-notice.json` / `~/.hermes/agent-notice.json` 之一）
+- [ ] `/passport` 页面能打开，且（OpenClaw）显示的是本插件页面而不是 Control UI
 - [ ] 发起一个真实会话，看板出现 `Agent/Project`
 - [ ] 会话结束后状态变为 `done`，颜色为绿色
 - [ ] 多 Agent 同时运行时看板不闪烁
 - [ ] Claude Code：`CLAUDE_PLUGIN_DATA` 下生成了 `state.json`（实验性）
+- [ ] OpenClaw：`openclaw agent-notice url` 能打印地址，Gateway 日志没有插件加载报错
+- [ ] Hermes：`~/.hermes/config.yaml` 的 `plugins.enabled` 含 `agent-notice`，hook 无异常
+
+### 9.1 自测命令
+
+改动共享实现或插件后，在仓库根目录跑：
+
+```bash
+node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.test.mjs
+python packages/conformance/run_hermes.py --strict
+node packages/shared/build.mjs --check
+```
+
+`--check` 只校验不写文件：插件里的 `shared/` 或生成页面与 `packages/shared/` 不一致时退出码为 1，
+此时用 `node packages/shared/build.mjs` 重新生成。
 
 ---
 
-## 8. 排障
+## 10. 排障
 
 | 现象 | 检查 | 处理 |
 | --- | --- | --- |
 | 配网页显示 “Web Serial 需要在本机地址打开” | 是否在 DSH 内置浏览器 | 改用系统 Chrome/Edge |
 | `/passport` 打不开 | DSH 插件是否加载 | 重载 `@local/passport-dsh` |
+| `/passport` 打开却是 OpenClaw 的 Control UI | 插件根本没装：Gateway 对未知路径有 SPA 兜底，装没装都回 200 | 看标题是否为「AI Passport · OpenClaw 配网」，或响应里有没有 `passport-host`；没有就重新安装插件 |
 | 看板没有内容 | 是否只推了 `idle` | 推 `running` / `done` / `error` |
 | 看板 20 秒后消失 | source 是否停止推送 | 保持 5 秒心跳 |
 | 401 invalid token | 请求是否带 `X-Passport-Token` | 加 header 或清空设备 token |
 | 413 body too large | 请求体是否超过 2048 字节 | 减少 session 数量或缩短标签 |
 | Kimi 重装报 `EBUSY` | daemon 是否占用插件目录 | 先 `daemon.mjs --stop` 再重装 |
 | Kimi hook 5 秒超时 | 插件版本是否过旧 | 更新插件；推送由 daemon 负责 |
-| Kimi setup 服务一直不退出 | 是否是旧版本进程 | 新版会在页面关闭/30 分钟空闲后退出 |
+| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | 退出条件只有三个：页面关闭后 30 分钟无请求、插件文件被删除后 ≤5 秒、进程被显式结束；都不是就先怀疑旧版本 |
+| 配网页关掉后串口仍被占用 | 配置页是否还开着、后端是否已经停了 | 配置页在连续 3 次健康检查失败后会主动断开串口；否则先关页面或结束 setup 进程，再重连 |
 | `/agent-notice:setup` 很慢 | Kimi 模型首 token 延迟 | 看 Kimi 日志；插件脚本只占约 1 秒 |
 | 设备离线 | `health` 是否可达 | 检查 Wi-Fi、IP、防火墙 |
 
 ---
 
-## 9. 给用户的回复模板
+## 11. 给用户的回复模板
 
 ### 安装完成后
 
@@ -408,7 +548,9 @@ Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 
 ```text
 插件正常，但设备还没有保存地址。请打开 DSH 设置 → AI Passport，
-或在 Kimi Code 中执行 /agent-notice:setup。
+在 Kimi Code / Claude Code 中执行 /agent-notice:setup，
+或在 OpenClaw 中运行 openclaw agent-notice url 后打开那个地址。
+Hermes 没有配网页：设置 AGENT_NOTICE_DEVICE_URL，或让它自动发现。
 ```
 
 ### 验证完成
@@ -420,16 +562,28 @@ Wi-Fi 密码没有进入对话或日志。
 
 ---
 
-## 10. 仓库地图
+## 12. 仓库地图
 
 ```text
-dsh-plugin/          DSH Host 插件、配网页、工具
-kimi-code-plugin/    Kimi Code 插件、hooks、setup 服务、daemon
-claude-code-plugin/  Claude Code 插件、hooks、setup 服务、daemon（实验性）
-firmware/            固件补丁与构建说明
-setup/               独立设备设置：刷机、Wi-Fi、固件产物
-assets/              设备照片
+dsh-plugin/           DSH Host 插件、配网页、工具
+kimi-code-plugin/     Kimi Code 插件、hooks、setup 服务、daemon
+claude-code-plugin/   Claude Code 插件、hooks、setup 服务、daemon（实验性）
+openclaw-plugin/      OpenClaw 插件、Gateway 上的 /passport 路由（实验性）
+hermes-plugin/        Hermes 插件、hooks（实验性，无配网页）
+packages/shared/      看板、协议、配置、发现、设置服务器、daemon 的共享实现
+packages/conformance/ 宿主无关的看板用例（Hermes 一侧由 Python runner 复跑）
+.github/workflows/    CI
+firmware/             固件补丁与构建说明
+setup/                独立设备设置：刷机、Wi-Fi、固件产物
+assets/               设备照片
 ```
+
+各插件里的 `shared/` 是 `packages/shared/src/` 的副本，由
+`node packages/shared/build.mjs` 复制过去，不要直接改副本。
+
+`setup/` 下的 `index.html`、`app.js`、`style.css` 是生成产物，源在
+`packages/shared/src/web/`；刷机页的固件产物来源提交记录在
+`setup/flasher/firmware/BUILD.txt`。
 
 固件源码与完整历史在：
 
