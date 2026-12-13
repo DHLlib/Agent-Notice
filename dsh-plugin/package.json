@@ -17,7 +17,8 @@
     "web",
     "locale/*.json",
     "README.md",
-    "icon.svg"
+    "icon.svg",
+    "flasher"
   ],
   "dsh": {
     "bundle": {
@@ -26,8 +27,9 @@
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }
-

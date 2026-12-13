@@ -47,6 +47,8 @@ setup/
 
 `index.html` / `app.js` / `style.css` 由 `node packages/shared/build.mjs` 从
 `packages/shared/src/web` 生成，与 DSH / Kimi / Claude / OpenClaw 的设置页同一份源码。
+
+整个 `flasher/` 目录还会被同一个脚本镜像到 `dsh-plugin/flasher/`：DSH 插件要能读到自己包内的刷机页，否则插件被复制安装到 profile 的 `node_modules` 后就找不到仓库根目录的这张页面了。改刷机页请改 `setup/flasher/`，然后重新生成。
 改这里不会被保留，请改共享源后重新生成；CI 会校验产物是否最新。
 
 必须保持 `flasher/` 与 `index.html` 的相对路径不变（页面用相对路径引用 `app.js`、`style.css`，

@@ -138,6 +138,51 @@ for (const sharedDir of SHARED_TARGETS) {
   }
 }
 
+// 刷机页必须随 DSH 插件一起分发：插件被复制安装到 profile 的 node_modules 后，
+// 就读不到仓库根目录的 setup/flasher 了。这里把整个目录原样镜像过去。
+const FLASHER_SOURCE = path.join(repoRoot, 'setup', 'flasher')
+const FLASHER_TARGET = path.join(repoRoot, 'dsh-plugin', 'flasher')
+
+function listFiles(dir, prefix = '') {
+  const entries = fs.readdirSync(dir, { withFileTypes: true })
+  const files = []
+  for (const entry of entries) {
+    const relative = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory()) files.push(...listFiles(path.join(dir, entry.name), relative))
+    else files.push(relative)
+  }
+  return files.sort()
+}
+
+function syncFlasher() {
+  const source = listFiles(FLASHER_SOURCE)
+  const target = fs.existsSync(FLASHER_TARGET) ? listFiles(FLASHER_TARGET) : []
+  const sameSet = source.length === target.length && source.every((name, index) => name === target[index])
+  const upToDate =
+    sameSet &&
+    source.every((name) =>
+      fs.readFileSync(path.join(FLASHER_SOURCE, name)).equals(fs.readFileSync(path.join(FLASHER_TARGET, name))),
+    )
+  if (upToDate) return
+
+  if (checkOnly) {
+    console.error(`stale: ${path.relative(repoRoot, FLASHER_TARGET)} (${source.length} files)`)
+    stale += 1
+    return
+  }
+
+  // 先清空再复制：源目录里删掉的文件不能在产物里留下来。
+  fs.rmSync(FLASHER_TARGET, { recursive: true, force: true })
+  for (const name of source) {
+    const destination = path.join(FLASHER_TARGET, name)
+    fs.mkdirSync(path.dirname(destination), { recursive: true })
+    fs.copyFileSync(path.join(FLASHER_SOURCE, name), destination)
+  }
+  console.log(`mirrored setup/flasher -> dsh-plugin/flasher (${source.length} files)`)
+}
+
+syncFlasher()
+
 if (checkOnly) {
   if (stale) {
     console.error(`\n${stale} generated file(s) are out of date. Run: node packages/shared/build.mjs`)

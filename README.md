@@ -337,6 +337,7 @@ hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
 firmware/            Firmware patch and apply/build instructions
 setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/
+dsh-plugin/flasher/  Byte-identical mirror of setup/flasher, so the DSH plugin works when it is copy-installed
 packages/shared/     Shared board, protocol, config, discovery, setup server, daemon (generated into each plugin's shared/)
 packages/conformance/ Host-agnostic board cases, shared by Node and Python
 .github/workflows/   CI: per-host unit tests + cross-host consistency checks

@@ -311,6 +311,7 @@ hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
 firmware/            固件补丁与构建说明
 setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
 setup/flasher/       浏览器烧录页与固件产物
+dsh-plugin/flasher/  setup/flasher 的逐字节镜像，保证 DSH 插件被复制安装时也能提供刷机页
 packages/shared/     看板、协议、配置、发现、设置服务器、daemon 的共享实现（生成到各插件的 shared/）
 packages/conformance/ 宿主无关的看板用例，Node 与 Python 共用
 .github/workflows/   CI：各宿主单测 + 跨宿主一致性检查

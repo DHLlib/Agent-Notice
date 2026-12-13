@@ -9,7 +9,7 @@ import { readPluginVersion } from './shared/version.mjs'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
-const flasherDir = join(packageDir, '..', 'setup', 'flasher')
+const flasherDir = join(packageDir, 'flasher')
 // 版本号只从 package.json 读，别在代码里再抄一份——抄了就会和清单对不上。
 const VERSION = readPluginVersion(packageDir, ['package.json'])
 const DEVICE_KEY = 'passport-dsh/device'

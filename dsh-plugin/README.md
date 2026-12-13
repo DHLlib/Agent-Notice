@@ -69,7 +69,9 @@ If the device does not have Agent Notice firmware yet, open the local flasher wh
 http://127.0.0.1:<DSH-port>/passport/flasher/
 ```
 
-It writes the bootloader, partition table, and application over Web Serial and preserves NVS. A standalone GitHub Pages mirror may also be available at `https://dhlib.github.io/Agent-Notice/` after Pages is enabled.
+It writes the bootloader, partition table, and application over Web Serial and preserves NVS.
+
+The flasher assets ship **inside this package** (`dsh-plugin/flasher/`, a byte-identical mirror of `setup/flasher/` produced by `node packages/shared/build.mjs`), so the route keeps working when DSH installs the plugin into a profile `node_modules` directory instead of linking the checkout. Do not edit `dsh-plugin/flasher/` by hand; change `setup/flasher/` and rebuild.
 
 ## Security notes
 
