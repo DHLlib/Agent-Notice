@@ -52,6 +52,13 @@
 - mark running sessions orange, completed green, and failed red; idle sessions stay off the board;
 - push state changes over the local network — never the assistant's full reply.
 
+<p align="center">
+  <img src="assets/device-sessions.jpg" width="300" alt="Session board on the device, grouped by agent and project">
+  <img src="assets/device-agents.jpg" width="300" alt="Per-agent summary screen on the device">
+</p>
+
+Two screens share the same 240×320 display. On the left, the **session board** lists each source as `Agent/Project` and shows the session title, state and a 11-character label — DSH, Kimi Code and OpenClaw in the same view. On the right, the **agent summary** counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance.
+
 It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness, Kimi Code, Claude Code, OpenClaw, and Hermes, plus a firmware patch.
 
 > This is an independent community project. FoloToy AI Passport is a separate open-source project; this repository is not affiliated with FoloToy.
@@ -320,6 +327,8 @@ setup/               Independent device setup: flasher + Wi-Fi (no Agent require
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/
 docs/AGENT-GUIDE.md  AI-agent usage, API, verification, troubleshooting
 assets/device.jpg    Device photo used above
+assets/device-sessions.jpg   Session board screenshot
+assets/device-agents.jpg     Per-agent summary screenshot
 LICENSE              MIT
 ```
 
