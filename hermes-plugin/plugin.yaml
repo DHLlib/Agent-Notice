@@ -1,5 +1,5 @@
 name: agent-notice
-version: "0.1.0"
+version: "0.1.1"
 description: Push Hermes session state to a FoloToy AI Passport board.
 provides_hooks:
   - on_session_start

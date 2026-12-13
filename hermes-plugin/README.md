@@ -31,13 +31,34 @@ plugins:
 
 ## 配置
 
-创建：
+三种方式，优先级从高到低：
+
+**1. 环境变量（最高）**
+
+```bash
+AGENT_NOTICE_DEVICE_URL=http://192.168.3.78:8080
+AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
+```
+
+设置后不再读配置文件，也不再自动发现。
+
+**2. 自动发现**
+
+首次启动时如果没有配置文件，插件会在心跳线程里扫描本机 `/24` 网段：
+
+```text
+GET http://<ip>:8080/api/v1/health
+找到 device = "AI Passport"
+→ 自动创建 ~/.hermes/agent-notice.json
+```
+
+没找到就每 30 秒重试一次。扫描只在心跳线程里跑，不会阻塞任何 hook。
+
+**3. 手动创建**
 
 ```text
 ~/.hermes/agent-notice.json
 ```
-
-内容：
 
 ```json
 {
@@ -64,7 +85,7 @@ on_session_end    → 移除
 
 - Hermes 没有独立的“turn end”hook，这里用 `post_llm_call` 表示完成；
   工具循环中可能提前变绿。实验性阶段先接受这个近似。
-- 没有配网页；设备地址通过 JSON 配置。
+- 没有配网页；设备地址走环境变量、自动发现或 JSON 配置。
 - 子 Agent 的 hook 可能共享 session；未做专门的子 Agent 过滤。
 
 ## 测试
