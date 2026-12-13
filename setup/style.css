@@ -146,35 +146,7 @@ code {
   font-size: 0.92em;
 }
 
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-.button {
-  display: inline-block;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 9px 14px;
-  color: var(--text);
-  text-decoration: none;
-  font-size: 13px;
-  line-height: 1.25;
-}
-
-.button.primary {
-  border-color: rgba(94, 234, 212, 0.5);
-  background: linear-gradient(180deg, #2dd4bf, #14b8a6);
-  color: #042f2e;
-  font-weight: 700;
-}
-
-.button:hover { border-color: rgba(94, 234, 212, 0.45); }
-
-.plain-list {
-  margin: 0;
-  padding-left: 18px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.8;
-}
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
 
 button {
   appearance: none;
@@ -232,6 +204,8 @@ textarea { resize: vertical; min-height: 58px; }
 .hint { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .hint a { color: var(--teal); }
 .hint-warn { color: var(--amber); }
+/* Kimi Code / Claude Code 的「设备已在线」提示需要绿色态 */
+.hint-ok { color: var(--green); }
 .hint[hidden] { display: none; }
 
 .result {

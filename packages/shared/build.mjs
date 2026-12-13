@@ -63,6 +63,23 @@ const HOSTS = [
       deviceStatus: true,
     },
   },
+  {
+    // 独立刷机页：没有插件后端，所以不显示设备地址卡片与插件状态，只留刷机入口。
+    dir: 'setup',
+    host: {
+      label: 'AI Passport',
+      title: 'AI Passport · 配网',
+      eyebrow: 'AI PASSPORT / SETUP',
+      notifyTitle: '来自 AI Passport 的测试',
+      flasher: true,
+      flasherUrl: 'flasher/',
+      assetBase: '',
+      deviceStatus: false,
+      deviceCard: false,
+      pluginHealth: false,
+      backLink: false,
+    },
+  },
 ]
 
 const ASSETS = ['index.html', 'app.js', 'style.css']
@@ -76,7 +93,12 @@ const SHARED_SOURCES = fs.readdirSync(path.join(here, 'src')).filter((name) => n
 function render(asset, host) {
   const raw = fs.readFileSync(path.join(sourceDir, asset), 'utf8')
   if (asset !== 'index.html') return raw
-  return raw.replace('__HOST_CONFIG__', JSON.stringify(host))
+  let out = raw.replace('__HOST_CONFIG__', JSON.stringify(host))
+  // 插件后端都挂在 /passport 下；独立刷机页要能放在任意静态路径（GitHub Pages、
+  // 对象存储的子目录），所以给它相对路径。
+  const base = host.assetBase ?? '/passport/'
+  out = out.replaceAll('/passport/app.js', `${base}app.js`).replaceAll('/passport/style.css', `${base}style.css`)
+  return out
 }
 
 let stale = 0

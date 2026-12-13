@@ -1,6 +1,33 @@
 const PREFIX = '@PASSPORT '
 const BAUD_RATE = 115200
 
+// 每个宿主由 packages/shared/build.mjs 注入这一份配置；缺省值让页面单独打开也能用。
+// 用 meta 读取而不是内联脚本：CSP 是 script-src 'self'，内联脚本不会执行。
+const HOST = {
+  label: 'AI Passport',
+  title: 'AI Passport · 配网',
+  eyebrow: 'AI PASSPORT / SETUP',
+  lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。',
+  notifyTitle: '来自 Agent 的测试',
+  flasher: false,
+  deviceStatus: false,
+  // 独立刷机页没有插件后端，也就没有 /passport/api/* 可用。
+  deviceCard: true,
+  pluginHealth: true,
+  backLink: true,
+  flasherUrl: '/passport/flasher/',
+  ...(readHostConfig()),
+}
+
+function readHostConfig() {
+  try {
+    const raw = document.querySelector('meta[name="passport-host"]')?.getAttribute('content')
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
 const state = {
   port: null,
   reader: null,
@@ -13,11 +40,10 @@ const state = {
 
 const $ = (id) => document.getElementById(id)
 
-function setDeviceState(text, kind) {
-  const el = $('device-state')
+function setPill(text, kind) {
+  const el = $('plugin-state')
   el.textContent = text
-  if (kind) el.dataset.state = kind
-  else delete el.dataset.state
+  el.dataset.state = kind
 }
 
 function setSerialState(text, kind = '') {
@@ -27,8 +53,8 @@ function setSerialState(text, kind = '') {
   else delete el.dataset.state
 }
 
-function setResult(text, kind = '') {
-  const el = $('wifi-result')
+function setResult(id, text, kind = '') {
+  const el = $(id)
   el.textContent = text
   if (kind) el.dataset.kind = kind
   else delete el.dataset.kind
@@ -36,7 +62,7 @@ function setResult(text, kind = '') {
 
 function appendLog(text, kind = '') {
   const el = $('log')
-  const marker = kind === 'out' ? '> ' : kind === 'in' ? '< ' : kind === 'error' ? '! ' : kind === 'warn' ? '! ' : '- '
+  const marker = kind === 'out' ? '→ ' : kind === 'in' ? '← ' : kind === 'error' ? '! ' : kind === 'warn' ? '! ' : '· '
   el.textContent += `${marker}${text}\n`
   if (el.textContent.length > 18000) el.textContent = el.textContent.slice(-12000)
   el.scrollTop = el.scrollHeight
@@ -70,8 +96,8 @@ function setConnectedUi(connected) {
   $('connect').disabled = connected
   $('disconnect').disabled = !connected
   $('wifi-submit').disabled = !connected
+  $('notify-submit').disabled = !connected
   setSerialState(connected ? '已连接' : '未连接', connected ? 'ok' : '')
-  setDeviceState(connected ? 'USB 已连接' : '未连接', connected ? 'ok' : 'pending')
 }
 
 function clearPending(reason) {
@@ -203,7 +229,8 @@ async function connect() {
   button.disabled = true
   button.textContent = '连接中…'
   setSerialState('请求串口…')
-  setResult('')
+  setResult('wifi-result', '')
+  setResult('notify-result', '')
 
   try {
     const port = await navigator.serial.requestPort()
@@ -228,15 +255,14 @@ async function connect() {
       const version = info.firmware || info.version
       appendLog(`${name}${version ? ` · ${version}` : ''} 已响应`, 'in')
       setSerialState(`已连接 · ${name}`, 'ok')
-      setDeviceState('设备已识别', 'ok')
+      await syncDeviceAddress()
     } catch {
-      appendLog('串口已打开，但没有收到 @PASSPORT 握手响应。请确认：1) 已刷入 Agent Notice 固件；2) 没有其他程序占用串口；3) 设备已上电。', 'warn')
+      appendLog('串口已打开，但没有收到 @PASSPORT 握手响应。请确认：1) 已刷入本分支固件；2) 设备停留在 Agent Link 页面；3) 没有其他程序占用串口。', 'warn')
       setSerialState('已连接 · 未识别固件', 'error')
-      setDeviceState('未识别固件', 'error')
     }
   } catch (error) {
     appendLog(`连接串口失败：${error.message}`, 'error')
-    setSerialState('未连接')
+    setSerialState('未连接', '')
     setConnectedUi(false)
   } finally {
     button.textContent = '连接设备'
@@ -272,6 +298,178 @@ async function disconnect() {
   appendLog('已断开串口', 'warn')
 }
 
+async function saveDeviceConfig(ip) {
+  if (!ip) return ''
+  const deviceUrl = `http://${ip}:8080`
+  try {
+    const response = await fetch('/passport/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceUrl, token: '' }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    appendLog(`设备地址已保存到插件：${deviceUrl}`, 'in')
+    applyDeviceState(true, deviceUrl)
+    return deviceUrl
+  } catch (error) {
+    appendLog(`保存设备地址失败：${error.message}`, 'warn')
+    return ''
+  }
+}
+
+function normalizeDeviceInput(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) throw new Error('请先填写设备地址，例如 http://192.168.3.78:8080')
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw)
+  if (hasScheme && !/^https?:\/\//i.test(raw)) {
+    throw new Error('设备地址只支持 http:// 或 https://')
+  }
+  let url
+  try {
+    url = new URL(hasScheme ? raw : `http://${raw}`)
+  } catch {
+    throw new Error('设备地址格式不对，例如 http://192.168.3.78:8080')
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('设备地址只支持 http:// 或 https://')
+  }
+  if (!url.hostname) throw new Error('设备地址缺少主机名，例如 http://192.168.3.78:8080')
+  if (!url.port && url.protocol === 'http:') url.port = '8080'
+  url.hash = ''
+  url.search = ''
+  url.pathname = url.pathname.replace(/\/+$/, '')
+  return url.toString().replace(/\/$/, '')
+}
+
+function applyDeviceState(configured, deviceUrl) {
+  const mark = $('device-state')
+  mark.textContent = configured ? '已保存' : '未保存'
+  if (configured) mark.dataset.state = 'ok'
+  else delete mark.dataset.state
+  $('device-url').value = configured ? deviceUrl || '' : ''
+}
+
+async function loadDeviceConfig() {
+  try {
+    const response = await fetch('/passport/api/config', { cache: 'no-store' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    applyDeviceState(Boolean(data.configured), data.deviceUrl || '')
+  } catch (error) {
+    const mark = $('device-state')
+    mark.textContent = '读取失败'
+    mark.dataset.state = 'error'
+    setResult('device-result', `读取设备地址失败：${error.message}`, 'error')
+  }
+}
+
+async function handleDeviceSubmit(event) {
+  event.preventDefault()
+  let deviceUrl
+  try {
+    deviceUrl = normalizeDeviceInput($('device-url').value)
+  } catch (error) {
+    setResult('device-result', error.message, 'error')
+    return
+  }
+
+  const button = $('device-submit')
+  button.disabled = true
+  setResult('device-result', '正在保存…', 'busy')
+  try {
+    const response = await fetch('/passport/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceUrl, token: '' }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    const saved = data.deviceUrl || deviceUrl
+    applyDeviceState(true, saved)
+    setResult('device-result', `已保存 ${saved}。会话状态会在 5 秒内推到设备；仍不上屏时检查 IP 与 Wi‑Fi 是否同一网段。`, 'ok')
+    appendLog(`设备地址已保存：${saved}`, 'in')
+  } catch (error) {
+    setResult('device-result', `保存失败：${error.message}`, 'error')
+    appendLog(`保存设备地址失败：${error.message}`, 'warn')
+  } finally {
+    button.disabled = false
+  }
+}
+
+async function handleDeviceClear() {
+  const button = $('device-clear')
+  button.disabled = true
+  setResult('device-result', '正在清除…', 'busy')
+  try {
+    const response = await fetch('/passport/api/clear', { method: 'POST' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+    applyDeviceState(false, '')
+    setResult('device-result', '设备地址已清除，插件已停止推送。', 'ok')
+    appendLog('设备地址已清除', 'warn')
+  } catch (error) {
+    setResult('device-result', `清除失败：${error.message}`, 'error')
+    appendLog(`清除设备地址失败：${error.message}`, 'warn')
+  } finally {
+    button.disabled = false
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Opening the USB CDC port resets the chip, so Wi-Fi is still associating for
+// the first ten-odd seconds. Keep polling instead of reading once.
+const DEVICE_ADDRESS_TIMEOUT_MS = 30000
+
+async function syncDeviceAddress() {
+  if (!state.connected) return
+  const deadline = Date.now() + DEVICE_ADDRESS_TIMEOUT_MS
+  let lastError = ''
+  let attempt = 0
+
+  setResult('device-result', '正在通过串口读取设备地址…', 'busy')
+  while (state.connected && Date.now() < deadline) {
+    attempt += 1
+    try {
+      await send({ cmd: 'wifi.status' })
+      const reply = await waitFor(
+        (message) => message && message.ok !== undefined && message.ip !== undefined,
+        4000,
+        '读取设备地址',
+      )
+      if (reply.connected && reply.ip) {
+        const deviceUrl = `http://${reply.ip}:8080`
+        const response = await fetch('/passport/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceUrl, token: '' }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
+        const saved = data.deviceUrl || deviceUrl
+        applyDeviceState(true, saved)
+        setResult('device-result', `已从设备读取并保存 ${saved}，不需要手填。`, 'ok')
+        appendLog(`设备地址已从串口读取：${saved}`, 'in')
+        return
+      }
+      lastError = '设备还没连上 Wi‑Fi'
+      setResult('device-result', '设备刚上电，正在等它连上 Wi‑Fi…（最长 30 秒）', 'busy')
+    } catch (error) {
+      lastError = error.message
+    }
+    await sleep(attempt === 1 ? 800 : 1500)
+  }
+
+  if (!state.connected) return
+  setResult(
+    'device-result',
+    `没能自动读取地址（${lastError || '超时'}）。可以完成上面的 Wi‑Fi 配网，或手动填写。`,
+    'error',
+  )
+  appendLog(`自动读取设备地址失败：${lastError || '超时'}`, 'warn')
+}
+
 async function handleWifiSubmit(event) {
   event.preventDefault()
   if (!state.connected) return
@@ -279,23 +477,22 @@ async function handleWifiSubmit(event) {
   const ssid = $('ssid').value.trim()
   const password = $('password').value
   if (!ssid || !password) {
-    setResult('请填写 SSID 和密码。', 'error')
+    setResult('wifi-result', '请填写 SSID 和密码。', 'error')
     return
   }
 
   if (new TextEncoder().encode(ssid).length > 32) {
-    setResult('SSID 超过 32 字节；中文 SSID 请控制在约 10 个字以内。', 'error')
+    setResult('wifi-result', 'SSID 超过 32 字节；中文 SSID 请控制在约 10 个字以内。', 'error')
     return
   }
   if (new TextEncoder().encode(password).length > 64) {
-    setResult('Wi‑Fi 密码超过 64 字节。', 'error')
+    setResult('wifi-result', 'Wi‑Fi 密码超过 64 字节。', 'error')
     return
   }
 
   const button = $('wifi-submit')
   button.disabled = true
-  setResult('正在通过 USB 发送 Wi‑Fi 凭据…', 'busy')
-  setDeviceState('正在连接 Wi‑Fi', 'pending')
+  setResult('wifi-result', '正在通过 USB 发送 Wi‑Fi 凭据…', 'busy')
 
   try {
     await send({ cmd: 'wifi.set', ssid, password })
@@ -305,18 +502,38 @@ async function handleWifiSubmit(event) {
       'Wi‑Fi 连接',
     )
     if (reply.ok === true) {
-      const ip = reply.ip ? ` · ${reply.ip}` : ''
-      setResult(`设备已连接 Wi‑Fi${ip}。现在可以安装任意 Agent 插件。`, 'ok')
+      const ip = reply.ip ? `：${reply.ip}` : ''
+      const saved = await saveDeviceConfig(reply.ip)
+      setResult('wifi-result', `设备已连接 Wi‑Fi${ip}${saved ? '；已保存到插件' : ''}`, saved ? 'ok' : 'busy')
       $('password').value = ''
-      setDeviceState('已完成配网', 'ok')
       appendLog(`Wi‑Fi 连接成功${ip}`, 'in')
     } else {
-      setResult(`配网失败：${reply.error || reply.reason || '设备未返回原因'}`, 'error')
-      setDeviceState('配网失败', 'error')
+      setResult('wifi-result', `配网失败：${reply.error || reply.reason || '设备未返回原因'}`, 'error')
     }
   } catch (error) {
-    setResult(`${error.message}。确认固件已实现 wifi.set 命令。`, 'error')
-    setDeviceState('配网失败', 'error')
+    setResult('wifi-result', `${error.message}。确认固件已实现 wifi.set 命令。`, 'error')
+  } finally {
+    if (state.connected) button.disabled = false
+  }
+}
+
+async function handleNotifySubmit(event) {
+  event.preventDefault()
+  if (!state.connected) return
+
+  const title = $('notify-title').value.trim() || 'AI Passport'
+  const summary = $('notify-summary').value.trim()
+  const button = $('notify-submit')
+  button.disabled = true
+  setResult('notify-result', '正在发送…', 'busy')
+
+  try {
+    await send({ cmd: 'notify', title, summary, status: 'success' })
+    const reply = await waitFor((message) => message && message.ok !== undefined, 5000, '通知发送')
+    if (reply.ok === true) setResult('notify-result', '设备已接收测试通知。', 'ok')
+    else setResult('notify-result', `设备拒绝：${reply.error || '未知原因'}`, 'error')
+  } catch (error) {
+    setResult('notify-result', `${error.message}。确认固件已实现 notify 命令。`, 'error')
   } finally {
     if (state.connected) button.disabled = false
   }
@@ -325,11 +542,11 @@ async function handleWifiSubmit(event) {
 function checkBrowserSupport() {
   const hint = $('browser-hint')
   const messages = []
-  if (!('serial' in navigator)) {
-    messages.push('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。')
-  }
-  if (!window.isSecureContext) {
-    messages.push('Web Serial 需要安全上下文，请从 http://127.0.0.1 或 HTTPS 打开本页。')
+  if (!('serial' in navigator)) messages.push('当前浏览器不支持 Web Serial，请使用桌面 Chrome 或 Edge。')
+  if (!window.isSecureContext) messages.push('当前页面不是安全上下文，请通过 http://127.0.0.1 打开。')
+  const host = location.hostname.replace(/^\[|\]$/g, '')
+  if (host !== '127.0.0.1' && host !== 'localhost' && host !== '::1') {
+    messages.push(`Web Serial 需要在本机地址打开；当前是 ${location.hostname}。`)
   }
   if (!messages.length) return
   hint.hidden = false
@@ -337,12 +554,103 @@ function checkBrowserSupport() {
   $('connect').disabled = true
 }
 
+async function checkPluginHealth() {
+  try {
+    const response = await fetch('/passport/api/health', { cache: 'no-store' })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data = await response.json()
+    setPill('插件已加载', 'ok')
+    appendLog(`插件路由正常 · v${data.version || '?'}`, 'in')
+    if (data.configured) {
+      appendLog(`已保存设备：${data.deviceUrl}`, 'in')
+    } else {
+      appendLog('尚未保存设备地址；在「设备地址」里填写后才会推送会话状态。', 'in')
+    }
+  } catch (error) {
+    setPill('插件路由不可用', 'error')
+    appendLog(`插件健康检查失败：${error.message}`, 'error')
+  }
+}
+
+// Kimi Code / Claude Code 的设置服务器提供 /passport/api/device，
+// 可以在页面上直接显示「设备是否已联网」。DSH 没有该端点，因此由配置关闭。
+async function checkDeviceStatus() {
+  const el = $('device-status')
+  if (!el) return
+  el.hidden = false
+  try {
+    const response = await fetch('/passport/api/device', { cache: 'no-store' })
+    const data = await response.json()
+    if (!response.ok || !data.ok) throw new Error(`HTTP ${response.status}`)
+    if (!data.configured) {
+      el.className = 'hint hint-warn'
+      el.textContent = '设备尚未配置。请先用 USB 完成刷机和 Wi‑Fi 配网。'
+      return
+    }
+    if (data.online) {
+      el.className = 'hint hint-ok'
+      el.textContent = `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`
+      appendLog(`设备在线：${data.deviceUrl}`, 'in')
+    } else {
+      el.className = 'hint hint-warn'
+      el.textContent = `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi‑Fi 或设备电源。`
+      appendLog(`设备离线：${data.deviceUrl}`, 'warn')
+    }
+  } catch (error) {
+    el.className = 'hint hint-warn'
+    el.textContent = `设备状态检测失败：${error.message}`
+  }
+}
+
+// 把宿主差异收敛到这里：标题、眉标、说明、测试通知默认值、可选卡片。
+function applyHostConfig() {
+  document.title = HOST.title
+  const eyebrow = $('eyebrow')
+  if (eyebrow) eyebrow.textContent = HOST.eyebrow
+  const lede = $('lede')
+  if (lede && HOST.lede) lede.textContent = HOST.lede
+  const notify = $('notify-title')
+  if (notify && HOST.notifyTitle) notify.value = HOST.notifyTitle
+  const flasher = $('flasher-hint')
+  if (flasher) flasher.hidden = !HOST.flasher
+  const flasherLink = $('flasher-link')
+  if (flasherLink && HOST.flasherUrl) flasherLink.href = HOST.flasherUrl
+  // 没有插件后端的页面（独立刷机页）不显示设备地址卡片，也不显示插件状态药丸。
+  const deviceCard = $('device-card')
+  if (deviceCard) deviceCard.hidden = !HOST.deviceCard
+  const pill = $('plugin-state')
+  if (pill) pill.hidden = !HOST.pluginHealth
+  // 独立页没有「返回宿主」的概念，整条链接连同分隔符一起藏掉。
+  if (!HOST.backLink) {
+    for (const id of ['back-to-dsh', 'back-sep']) {
+      const node = $(id)
+      if (node) node.hidden = true
+    }
+  }
+  // 卡片被隐藏后步骤序号会跳号（02 → 04），按可见卡片重新编号。
+  let step = 0
+  for (const node of document.querySelectorAll('.card .step')) {
+    if (node.closest('.card')?.hidden) continue
+    step += 1
+    node.textContent = String(step).padStart(2, '0')
+  }
+  // 页面里还有几处文案带宿主名，统一在这里替换，避免又多一份手写副本。
+  for (const node of document.querySelectorAll('.host-label')) node.textContent = HOST.label
+}
+
 function init() {
+  applyHostConfig()
   checkBrowserSupport()
+  if (HOST.pluginHealth) checkPluginHealth()
+  if (HOST.deviceCard) loadDeviceConfig()
+  if (HOST.deviceStatus) checkDeviceStatus()
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)
   $('wifi-form').addEventListener('submit', handleWifiSubmit)
+  $('device-form').addEventListener('submit', handleDeviceSubmit)
+  $('device-clear').addEventListener('click', handleDeviceClear)
+  $('notify-form').addEventListener('submit', handleNotifySubmit)
   $('toggle-password').addEventListener('click', () => {
     const input = $('password')
     const show = input.type === 'password'
@@ -352,6 +660,10 @@ function init() {
   })
   $('clear-log').addEventListener('click', () => {
     $('log').textContent = ''
+  })
+  $('back-to-dsh')?.addEventListener('click', (event) => {
+    event.preventDefault()
+    if (history.length > 1) history.back()
   })
 
   navigator.serial?.addEventListener('disconnect', (event) => {

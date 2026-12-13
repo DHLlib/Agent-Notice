@@ -50,6 +50,16 @@ const server = http.createServer((req, res) => {
     return
   }
 
+  // 页面与四个插件共用同一份静态资源，脚本里写的是 /passport/xxx；
+  // 独立刷机页挂在根路径，所以这里做一层别名，避免再复制一份 app.js。
+  const PAGE_ALIASES = {
+    '/passport': '/index.html',
+    '/passport/': '/index.html',
+    '/passport/app.js': '/app.js',
+    '/passport/style.css': '/style.css',
+  }
+  if (PAGE_ALIASES[pathname]) pathname = PAGE_ALIASES[pathname]
+
   if (pathname.endsWith('/')) pathname += 'index.html'
   const candidate = path.resolve(root, `.${pathname}`)
   if (candidate !== root && !candidate.startsWith(`${root}${path.sep}`)) {

@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>AI Passport · 设备设置</title>
+  <title>AI Passport · 配网</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力。
+       用 meta 而不是内联 script：页面的 CSP 是 script-src 'self'，内联脚本会被拦掉。 -->
+  <meta name="passport-host" content='{"label":"AI Passport","title":"AI Passport · 配网","eyebrow":"AI PASSPORT / SETUP","notifyTitle":"来自 AI Passport 的测试","flasher":true,"flasherUrl":"flasher/","assetBase":"","deviceStatus":false,"deviceCard":false,"pluginHealth":false,"backLink":false}'>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -22,34 +25,32 @@
         </svg>
       </div>
       <div class="hero-copy">
-        <p class="eyebrow">AI PASSPORT / DEVICE SETUP</p>
-        <h1>设置你的通行证</h1>
-        <p class="lede">刷固件、连接 Wi‑Fi 都在这里完成，不需要先安装任何 Agent。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
+        <p class="eyebrow" id="eyebrow">AI PASSPORT / SETUP</p>
+        <h1>连接你的通行证</h1>
+        <p class="lede" id="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
       </div>
-      <span id="device-state" class="pill" data-state="pending">未连接</span>
+      <span id="plugin-state" class="pill" data-state="pending">检查插件…</span>
     </header>
 
-    <section class="card" aria-labelledby="flash-title">
+    <section class="card" aria-labelledby="connect-title">
       <div class="card-head">
-        <h2 id="flash-title"><span class="step">01</span>刷入固件</h2>
-        <span class="state">仅首次或升级时需要</span>
+        <h2 id="connect-title"><span class="step">01</span>连接设备</h2>
+        <span id="serial-state" class="state">未连接</span>
       </div>
-      <p class="muted">设备插上 USB-C 数据线即可刷机，不需要按键组合。刷机使用 Chrome 或 Edge 的 Web Serial，不需要安装 ESP-IDF。</p>
+      <p id="device-status" class="hint" hidden></p>
+      <p class="muted">需要 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页。先在设备上进入 <strong>Agent Link</strong> 页面，再连接；请先关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
       <div class="row">
-        <a class="button primary" href="flasher/">打开刷机页</a>
         <button id="connect" class="primary" type="button">连接设备</button>
         <button id="disconnect" type="button" disabled>断开</button>
       </div>
-      <p class="hint">刷机完成后回到本页，继续配网。刷机保留 NVS，已有的 Wi‑Fi 设置不会被清除。</p>
+      <p id="browser-hint" class="hint hint-warn" hidden></p>
+      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a id="flasher-link" href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
     </section>
 
     <section class="card" aria-labelledby="wifi-title">
       <div class="card-head">
         <h2 id="wifi-title"><span class="step">02</span>连接 Wi‑Fi</h2>
-        <span id="serial-state" class="state">未连接</span>
       </div>
-      <p class="muted">用 USB-C 数据线连接设备。需要 Chrome 或 Edge；Web Serial 需要安全上下文，请从 <code>http://127.0.0.1</code> 或 HTTPS 打开本页。</p>
-      <p id="browser-hint" class="hint hint-warn" hidden></p>
       <form id="wifi-form" novalidate>
         <label class="field">
           <span>SSID</span>
@@ -62,22 +63,48 @@
             <button id="toggle-password" class="ghost small" type="button" aria-label="显示密码">显示</button>
           </span>
         </label>
-        <p class="hint">ESP32-C3 只支持 2.4 GHz。中文 SSID 最多 32 字节（约 10 个字）。密码只通过 USB 发给设备，不会发送给 Agent 或模型。</p>
+        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 <span class="host-label">Agent</span> 或模型。</p>
         <button id="wifi-submit" class="primary" type="submit" disabled>保存并连接</button>
       </form>
       <p id="wifi-result" class="result" role="status"></p>
     </section>
 
-    <section class="card" aria-labelledby="done-title">
+    <section class="card" id="device-card" aria-labelledby="device-title">
       <div class="card-head">
-        <h2 id="done-title"><span class="step">03</span>让 Agent 接上设备</h2>
+        <h2 id="device-title"><span class="step">03</span>设备地址</h2>
+        <span id="device-state" class="state">未保存</span>
       </div>
-      <p class="muted">配网成功后，设备已经在局域网里。安装任意 Agent 插件即可。已支持自动发现的适配器会直接找到设备；其他适配器可以在自己的设置页填写上面返回的 IP。</p>
-      <ul class="plain-list">
-        <li>DSH、Kimi Code、Claude Code、OpenClaw、Hermes 都可以接。</li>
-        <li>OpenClaw 会自动发现设备并创建配置。</li>
-        <li>如果设备设置了 token，需要在 Agent 插件里补上。</li>
-      </ul>
+      <p class="muted">连上 USB 后插件会自动从设备读取地址，一般不用手填。只有设备没插在本机、或要改指到另一台设备时才需要手动填写。</p>
+      <form id="device-form" novalidate>
+        <label class="field">
+          <span>设备地址</span>
+          <input id="device-url" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.3.78:8080">
+        </label>
+        <p class="hint">手填时只写 IP 也可以，端口默认 8080。没有保存地址时插件不会推送会话状态，测试通知也不可用。</p>
+        <div class="row">
+          <button id="device-submit" class="primary" type="submit">保存地址</button>
+          <button id="device-clear" class="ghost" type="button">清除地址</button>
+        </div>
+      </form>
+      <p id="device-result" class="result" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="notify-heading">
+      <div class="card-head">
+        <h2 id="notify-heading"><span class="step">04</span>测试通知</h2>
+      </div>
+      <form id="notify-form" novalidate>
+        <label class="field">
+          <span>标题</span>
+          <input id="notify-title" type="text" maxlength="64" value="来自 Agent 的测试">
+        </label>
+        <label class="field">
+          <span>内容</span>
+          <textarea id="notify-summary" rows="2" maxlength="512">配网页面已就绪。</textarea>
+        </label>
+        <button id="notify-submit" class="primary" type="submit" disabled>发送测试通知</button>
+      </form>
+      <p id="notify-result" class="result" role="status"></p>
     </section>
 
     <section class="card log-card" aria-labelledby="log-title">
@@ -89,8 +116,8 @@
     </section>
 
     <footer class="foot">
-      <span>AI Passport · independent device setup</span>
-      <span><a href="https://github.com/DHLlib/Agent-Notice">GitHub</a> · <a href="flasher/">Firmware</a></span>
+      <span>AI Passport · Web Serial setup</span>
+      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a><span id="back-sep"> · </span>设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
     </footer>
   </main>
 </body>

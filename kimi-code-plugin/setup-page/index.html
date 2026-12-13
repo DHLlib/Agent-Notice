@@ -44,7 +44,7 @@
         <button id="disconnect" type="button" disabled>断开</button>
       </div>
       <p id="browser-hint" class="hint hint-warn" hidden></p>
-      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
+      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a id="flasher-link" href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
     </section>
 
     <section class="card" aria-labelledby="wifi-title">
@@ -69,7 +69,7 @@
       <p id="wifi-result" class="result" role="status"></p>
     </section>
 
-    <section class="card" aria-labelledby="device-title">
+    <section class="card" id="device-card" aria-labelledby="device-title">
       <div class="card-head">
         <h2 id="device-title"><span class="step">03</span>设备地址</h2>
         <span id="device-state" class="state">未保存</span>
@@ -117,7 +117,7 @@
 
     <footer class="foot">
       <span>AI Passport · Web Serial setup</span>
-      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a> · 设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
+      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a><span id="back-sep"> · </span>设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
     </footer>
   </main>
 </body>

@@ -31,16 +31,22 @@ python -m http.server 8790 --bind 127.0.0.1 --directory setup
 
 ```text
 setup/
-  index.html          设置页
-  app.js              USB / @PASSPORT / wifi.set
-  style.css
+  index.html          设置页（由 packages/shared/src/web 生成，勿手改）
+  app.js              同上：USB / @PASSPORT / wifi.set 逻辑
+  style.css           同上
+  serve.mjs           本地静态服务器
   flasher/            ESP Web Install 页面
     manifest.json
     firmware/
     esp-web-tools/
 ```
 
-必须保持 `flasher/` 与 `index.html` 的相对路径不变。
+`index.html` / `app.js` / `style.css` 由 `node packages/shared/build.mjs` 从
+`packages/shared/src/web` 生成，与 DSH / Kimi / Claude / OpenClaw 的设置页同一份源码。
+改这里不会被保留，请改共享源后重新生成；CI 会校验产物是否最新。
+
+必须保持 `flasher/` 与 `index.html` 的相对路径不变（页面用相对路径引用 `app.js`、`style.css`，
+所以放在任意子目录的静态主机上都能用）。
 
 ## 流程
 

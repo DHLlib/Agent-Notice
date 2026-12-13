@@ -11,6 +11,11 @@ const HOST = {
   notifyTitle: '来自 Agent 的测试',
   flasher: false,
   deviceStatus: false,
+  // 独立刷机页没有插件后端，也就没有 /passport/api/* 可用。
+  deviceCard: true,
+  pluginHealth: true,
+  backLink: true,
+  flasherUrl: '/passport/flasher/',
   ...(readHostConfig()),
 }
 
@@ -608,6 +613,27 @@ function applyHostConfig() {
   if (notify && HOST.notifyTitle) notify.value = HOST.notifyTitle
   const flasher = $('flasher-hint')
   if (flasher) flasher.hidden = !HOST.flasher
+  const flasherLink = $('flasher-link')
+  if (flasherLink && HOST.flasherUrl) flasherLink.href = HOST.flasherUrl
+  // 没有插件后端的页面（独立刷机页）不显示设备地址卡片，也不显示插件状态药丸。
+  const deviceCard = $('device-card')
+  if (deviceCard) deviceCard.hidden = !HOST.deviceCard
+  const pill = $('plugin-state')
+  if (pill) pill.hidden = !HOST.pluginHealth
+  // 独立页没有「返回宿主」的概念，整条链接连同分隔符一起藏掉。
+  if (!HOST.backLink) {
+    for (const id of ['back-to-dsh', 'back-sep']) {
+      const node = $(id)
+      if (node) node.hidden = true
+    }
+  }
+  // 卡片被隐藏后步骤序号会跳号（02 → 04），按可见卡片重新编号。
+  let step = 0
+  for (const node of document.querySelectorAll('.card .step')) {
+    if (node.closest('.card')?.hidden) continue
+    step += 1
+    node.textContent = String(step).padStart(2, '0')
+  }
   // 页面里还有几处文案带宿主名，统一在这里替换，避免又多一份手写副本。
   for (const node of document.querySelectorAll('.host-label')) node.textContent = HOST.label
 }
@@ -615,8 +641,8 @@ function applyHostConfig() {
 function init() {
   applyHostConfig()
   checkBrowserSupport()
-  checkPluginHealth()
-  loadDeviceConfig()
+  if (HOST.pluginHealth) checkPluginHealth()
+  if (HOST.deviceCard) loadDeviceConfig()
   if (HOST.deviceStatus) checkDeviceStatus()
 
   $('connect').addEventListener('click', connect)
