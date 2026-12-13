@@ -15,6 +15,7 @@ import {
   saveConfig,
 } from './lib/core.mjs'
 import { startSetupServer } from './shared/setup-server.mjs'
+import { readPluginVersion } from './shared/version.mjs'
 
 // 页面上的「设备是否已联网」只有本宿主提供，所以探活留在宿主侧。
 async function probeDevice(config) {
@@ -39,8 +40,8 @@ async function probeDevice(config) {
 }
 
 startSetupServer({
-  // health 接口的 version 字段沿用插件既有值，页面日志会原样展示。
-  version: '0.1.18',
+  // 版本号只从插件清单读，避免 health 与宿主看到的安装版本对不上。
+  version: readPluginVersion(pluginRoot, ['kimi.plugin.json', 'package.json']),
   pageRoot: path.join(pluginRoot, 'setup-page'),
   dataDir,
   configPath,

@@ -15,10 +15,11 @@ import {
   saveConfig,
 } from './lib/core.mjs'
 import { startSetupServer } from './shared/setup-server.mjs'
+import { readPluginVersion } from './shared/version.mjs'
 
 startSetupServer({
-  // health 接口的 version 字段沿用插件既有值，页面日志会原样展示。
-  version: '0.1.1',
+  // 版本号只从插件清单读，避免 health 与宿主看到的安装版本对不上。
+  version: readPluginVersion(pluginRoot, ['.claude-plugin/plugin.json', 'package.json']),
   pageRoot: path.join(pluginRoot, 'setup-page'),
   dataDir,
   configPath,

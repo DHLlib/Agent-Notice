@@ -8,15 +8,10 @@ import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
 import { createSetupRoute } from './lib/setup-route.mjs'
 import { createFileConfigStore } from './shared/config.mjs'
 import { createBoardPusher } from './shared/protocol.mjs'
+import { readPluginVersion } from './shared/version.mjs'
 
 const pluginDir = path.dirname(fileURLToPath(import.meta.url))
-const packageVersion = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(pluginDir, 'package.json'), 'utf8')).version ?? ''
-  } catch {
-    return ''
-  }
-})()
+const packageVersion = readPluginVersion(pluginDir, ['package.json'])
 
 const HEARTBEAT_MS = 5000
 const DISCOVERY_RETRY_MS = 30000

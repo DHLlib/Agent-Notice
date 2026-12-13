@@ -5,11 +5,13 @@ import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { buildSnapshot, createBoardState, pruneBoard } from './shared/board.mjs'
 import { countStates, createBoardPusher, normalizeDeviceUrl } from './shared/protocol.mjs'
+import { readPluginVersion } from './shared/version.mjs'
 
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'setup', 'flasher')
-const VERSION = '0.4.1'
+// 版本号只从 package.json 读，别在代码里再抄一份——抄了就会和清单对不上。
+const VERSION = readPluginVersion(packageDir, ['package.json'])
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
