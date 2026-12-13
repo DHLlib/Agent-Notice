@@ -66,7 +66,7 @@
 | **OpenClaw** | ⚠️ 实验性 | [`openclaw-plugin/`](openclaw-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness 和 Kimi Code 均已在固件 **0.4.3** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。Claude Code、OpenClaw 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
+DeepSeek Harness 和 Kimi Code 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。Claude Code、OpenClaw 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
 
 其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、**8 个会话**，五个 runtime 同时运行可能挤掉最旧的来源。
 

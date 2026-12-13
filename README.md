@@ -66,7 +66,7 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **OpenClaw** | ⚠️ Experimental | [`openclaw-plugin/`](openclaw-plugin) |
 | **Hermes** | ⚠️ Experimental | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness and Kimi Code are verified end-to-end with firmware **0.4.3**: session tracking,
+DeepSeek Harness and Kimi Code are verified end-to-end with firmware **0.4.4**: session tracking,
 `Agent/Project` grouping, running/done/error colors, the `/passport` setup page,
 and multi-agent board merging. Claude Code, OpenClaw, and Hermes are experimental:
 their state machines and hook adapters are tested, but the plugins have not yet been
