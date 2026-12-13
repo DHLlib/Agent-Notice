@@ -2,11 +2,16 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
-import { applyEvent, buildSnapshot, createBoard } from './lib/board.mjs'
+import { applyEvent, buildSnapshot, createBoard, pruneBoard } from './lib/board.mjs'
+import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
 
 const HEARTBEAT_MS = 5000
+const DISCOVERY_RETRY_MS = 30000
+const DISCOVERY_START_DELAY_MS = 2000
 const home = process.env.OPENCLAW_HOME || path.join(os.homedir(), '.openclaw')
 const configPath = path.join(home, 'agent-notice.json')
+let lastSnapshot = ''
+let discovering = false
 
 function loadConfig() {
   try {
@@ -18,10 +23,32 @@ function loadConfig() {
   }
 }
 
+async function autoDiscover(board) {
+  if (discovering || fs.existsSync(configPath)) return
+  discovering = true
+  try {
+    const device = await discoverDevice()
+    if (!device) return
+    writeDeviceConfig(configPath, device.url)
+    console.log(`[agent-notice] discovered ${device.url}`)
+    await pushSnapshot(board)
+  } catch (error) {
+    console.error(`[agent-notice] discovery failed: ${error?.message || error}`)
+  } finally {
+    discovering = false
+  }
+}
+
 async function pushSnapshot(board) {
   const config = loadConfig()
   if (!config) return
+  pruneBoard(board)
   const snapshot = buildSnapshot(board)
+  const serialized = JSON.stringify(snapshot)
+  const unchanged = serialized === lastSnapshot
+  const body = unchanged
+    ? { kind: 'session-board', source: snapshot.source, presence: true }
+    : { kind: 'session-board', ...snapshot }
   try {
     const response = await fetch(`${config.deviceUrl}/api/v1/sessions`, {
       method: 'POST',
@@ -29,10 +56,11 @@ async function pushSnapshot(board) {
         'Content-Type': 'application/json',
         ...(config.token ? { 'X-Passport-Token': config.token } : {}),
       },
-      body: JSON.stringify({ kind: 'session-board', ...snapshot }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(2000),
     })
-    if (!response.ok) console.error(`[agent-notice] device HTTP ${response.status}`)
+    if (response.ok) lastSnapshot = serialized
+    else console.error(`[agent-notice] device HTTP ${response.status}`)
   } catch (error) {
     console.error(`[agent-notice] ${error?.message || error}`)
   }
@@ -46,10 +74,19 @@ export default definePluginEntry({
     const board = createBoard()
     const timer = setInterval(() => { void pushSnapshot(board) }, HEARTBEAT_MS)
     timer.unref?.()
+    const discoveryTimer = setInterval(() => { void autoDiscover(board) }, DISCOVERY_RETRY_MS)
+    discoveryTimer.unref?.()
+    const discoveryStart = setTimeout(() => { void autoDiscover(board) }, DISCOVERY_START_DELAY_MS)
+    discoveryStart.unref?.()
+    api.lifecycle?.onDispose?.(() => {
+      clearInterval(timer)
+      clearInterval(discoveryTimer)
+      clearTimeout(discoveryStart)
+    })
 
-    api.on('session_start', (event) => applyEvent(board, 'SessionStart', event))
-    api.on('before_agent_run', (event) => applyEvent(board, 'Running', event))
-    api.on('agent_end', (event) => applyEvent(board, event?.success === false ? 'Error' : 'Done', event))
-    api.on('session_end', (event) => applyEvent(board, 'End', event))
+    api.on('session_start', (event, ctx) => applyEvent(board, 'SessionStart', event, ctx))
+    api.on('before_agent_run', (event, ctx) => applyEvent(board, 'Running', event, ctx))
+    api.on('agent_end', (event, ctx) => applyEvent(board, event?.success === false ? 'Error' : 'Done', event, ctx))
+    api.on('session_end', (event, ctx) => applyEvent(board, 'End', event, ctx))
   },
 })

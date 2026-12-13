@@ -1,5 +1,20 @@
 {
   "id": "agent-notice",
   "name": "Agent Notice",
-  "description": "Push OpenClaw session state to a FoloToy AI Passport board."
+  "description": "Push OpenClaw session state to a FoloToy AI Passport board.",
+  "activation": {
+    "onCapabilities": [
+      "hook"
+    ]
+  },
+  "contracts": {
+    "conversationAccess": [
+      "read"
+    ]
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  }
 }

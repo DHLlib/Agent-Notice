@@ -1,5 +1,8 @@
 const SESSION_LABEL_MAX = 11
 const PROJECT_LABEL_MAX = 14
+const RUNNING_STALE_MS = 2 * 60 * 60 * 1000
+const FINISHED_RETENTION_MS = 15 * 60 * 1000
+const IDLE_RETENTION_MS = 60 * 60 * 1000
 
 function cleanText(value) {
   if (Array.isArray(value)) {
@@ -15,41 +18,42 @@ function clampChars(value, max) {
   return Array.from(cleanText(value)).slice(0, max).join('')
 }
 
-function unwrap(event) {
-  return event?.context && typeof event.context === 'object' ? event.context : (event ?? {})
+function unwrap(event, ctx) {
+  const context = event?.context && typeof event.context === 'object' ? event.context : {}
+  return { ...context, ...(ctx && typeof ctx === 'object' ? ctx : {}), ...(event ?? {}) }
 }
 
-function sessionId(event) {
-  const ctx = unwrap(event)
+function sessionId(event, ctx) {
+  const merged = unwrap(event, ctx)
   return String(
-    ctx.sessionId ?? ctx.session_id ?? ctx.session?.id ?? ctx.session_key ??
-    ctx.sessionKey ?? ctx.threadId ?? ctx.thread_id ?? '',
+    merged.sessionId ?? merged.session_id ?? merged.session?.id ?? merged.session_key ??
+    merged.sessionKey ?? merged.threadId ?? merged.thread_id ?? '',
   )
 }
 
-function projectName(event) {
-  const ctx = unwrap(event)
-  const cwd = String(ctx.cwd ?? ctx.workingDirectory ?? ctx.workspaceDir ??
-    ctx.session?.cwd ?? ctx.session?.workspaceDir ?? '')
+function projectName(event, ctx) {
+  const merged = unwrap(event, ctx)
+  const cwd = String(merged.cwd ?? merged.workingDirectory ?? merged.workspaceDir ??
+    merged.session?.cwd ?? merged.session?.workspaceDir ?? '')
   if (!cwd) return ''
   const parts = cwd.replace(/[\\/]+$/, '').split(/[\\/]+/)
   return clampChars(parts[parts.length - 1] || '', PROJECT_LABEL_MAX)
 }
 
-function titleOf(event) {
-  const ctx = unwrap(event)
-  return cleanText(ctx.session_title ?? ctx.sessionTitle ?? ctx.title)
+function titleOf(event, ctx) {
+  const merged = unwrap(event, ctx)
+  return cleanText(merged.session_title ?? merged.sessionTitle ?? merged.title)
 }
 
-function promptOf(event) {
-  const ctx = unwrap(event)
-  return cleanText(ctx.prompt ?? ctx.userPrompt ?? ctx.user_prompt ?? ctx.message)
+function promptOf(event, ctx) {
+  const merged = unwrap(event, ctx)
+  return cleanText(merged.prompt ?? merged.userPrompt ?? merged.user_prompt ?? merged.message)
 }
 
-function labelOf(event, current) {
-  const title = titleOf(event)
+function labelOf(event, ctx, current) {
+  const title = titleOf(event, ctx)
   if (title) return { label: clampChars(title, SESSION_LABEL_MAX), source: 'title' }
-  const prompt = promptOf(event)
+  const prompt = promptOf(event, ctx)
   if (prompt && (!current?.labelSource || current.labelSource === 'id')) {
     return { label: clampChars(prompt, SESSION_LABEL_MAX), source: 'prompt' }
   }
@@ -60,8 +64,23 @@ export function createBoard() {
   return { sessions: new Map() }
 }
 
-export function applyEvent(board, eventName, event) {
-  const id = sessionId(event)
+export function pruneBoard(board, now = Date.now()) {
+  let changed = false
+  for (const [id, session] of board.sessions) {
+    const age = now - (Number(session.updatedAt) || 0)
+    const expired = (session.state === 'running' && age > RUNNING_STALE_MS) ||
+      ((session.state === 'done' || session.state === 'error') && age > FINISHED_RETENTION_MS) ||
+      (session.state === 'idle' && age > IDLE_RETENTION_MS)
+    if (expired) {
+      board.sessions.delete(id)
+      changed = true
+    }
+  }
+  return changed
+}
+
+export function applyEvent(board, eventName, event, ctx) {
+  const id = sessionId(event, ctx)
   if (!id) return
   const now = Date.now()
 
@@ -76,10 +95,10 @@ export function applyEvent(board, eventName, event) {
     board.sessions.set(id, session)
   }
 
-  const project = projectName(event)
+  const project = projectName(event, ctx)
   if (project) session.project = project
 
-  const label = labelOf(event, session)
+  const label = labelOf(event, ctx, session)
   if (label) {
     session.session = label.label
     session.labelSource = label.source

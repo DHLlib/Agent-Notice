@@ -3,20 +3,17 @@
 把 OpenClaw 会话状态推送到 FoloToy AI Passport 看板。
 
 > 实验性：基于 OpenClaw 插件 SDK 的 `definePluginEntry` / `api.on` 接口实现。
-> 尚未在真实 OpenClaw 安装中加载验证；board 状态机与单测已通过。
+> 已在 OpenClaw 2026.12.10 中实际加载，4 个 typed hook 均注册成功。
 
 ## 安装
 
-把 `openclaw-plugin/` 作为本地插件包安装，或在 OpenClaw 插件目录中引用：
+把 `openclaw-plugin/` 作为本地插件包安装：
 
 ```bash
-openclaw plugins install <Agent-Notice 绝对路径>/openclaw-plugin
-```
-
-也可以复制到：
-
-```text
-~/.openclaw/plugins/agent-notice/
+openclaw plugins install "<Agent-Notice 绝对路径>/openclaw-plugin" --accept-capabilities
+openclaw plugins enable agent-notice
+openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
+openclaw plugins reload agent-notice
 ```
 
 插件清单：
@@ -26,19 +23,24 @@ openclaw.plugin.json
 package.json        openclaw.extensions → ./index.js
 index.js            definePluginEntry + api.on
 lib/board.mjs       会话状态与快照
+lib/discover.mjs    局域网设备发现
 ```
-
-启用插件后启动 Gateway。
 
 ## 配置
 
-创建：
+首次启动时如果没有配置文件，插件会自动扫描本机 `/24` 网段：
+
+```text
+GET http://<ip>:8080/api/v1/health
+找到 device = "AI Passport"
+→ 自动创建 ~/.openclaw/agent-notice.json
+```
+
+如果第一次没找到，插件会每 30 秒重试。也可以手动创建：
 
 ```text
 ~/.openclaw/agent-notice.json
 ```
-
-内容：
 
 ```json
 {
@@ -47,8 +49,8 @@ lib/board.mjs       会话状态与快照
 }
 ```
 
-`deviceUrl` 必须可被 OpenClaw Gateway 访问；`token` 可留空。
-没有配置文件时插件不发请求，也不会阻塞 OpenClaw。
+自动发现只负责 IP，不会猜 token。设备设置了 token 时，需要手动补上。
+`deviceUrl` 必须可被 OpenClaw Gateway 访问。
 
 ## 事件映射
 
@@ -59,18 +61,24 @@ agent_end          → done / error
 session_end        → 移除
 ```
 
-标签优先 `session_title`，没有则第一条 prompt，最多 11 字符。
-项目名取 `cwd` 的 basename。
+事件身份取 `ctx.sessionKey`，项目取 `ctx.workspaceDir`，标签优先
+`event.session_title`，没有则第一条 `event.prompt`，最多 11 字符。
+
+## 心跳
+
+- 看板内容变化时推送完整快照。
+- 内容没变时只发送 `{ "presence": true }`，设备只刷新 `last_seen`，不重建看板、不触发音效。
+- `done` / `error` 会话保留 15 分钟；`running` 超过 2 小时无事件清理。
+- 插件 reload 时清理旧 timer。
 
 ## 限制
 
-- 每 5 秒推送一次完整快照；没有事件时依靠这个心跳维持看板。
-- 事件字段做了兼容性提取（`sessionId` / `session_id`、`cwd` / `workingDirectory`），
-  但 OpenClaw 版本变化可能改变 payload。
-- 没有配网页；设备地址通过 JSON 配置。
+- 自动发现只扫描本机接口所在的 `/24` 网段。
+- 没有 setup 页面；token 需要手动配置。
+- 子 Agent / 后台 trigger 目前按普通会话处理。
 
 ## 测试
 
 ```bash
-node --test openclaw-plugin/test/board.test.mjs
+node --test openclaw-plugin/test/board.test.mjs openclaw-plugin/test/discover.test.mjs
 ```
