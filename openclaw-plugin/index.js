@@ -97,5 +97,20 @@ export default definePluginEntry({
     // Gateway 对未知路径有 SPA 兜底，装没装都返回 200，用户看不出入口在哪；
     // 启动时把地址打出来，至少能在日志里找到。
     console.log(`[agent-notice] setup page: ${gatewayUrl}`)
+
+    // Gateway 常常是后台服务，日志不一定会被用户看到；给它一个能主动问的命令。
+    // 命令必须在清单的 cliCommands 里声明，否则 root CLI 在加载插件前就拒绝这个名字。
+    api.registerCli?.(({ program, config }) => {
+      program
+        .command('agent-notice')
+        .description('AI Passport 配置页地址')
+        .command('url')
+        .description('打印本机配置页地址')
+        .action(() => {
+          console.log(resolveSetupUrl({ config }))
+        })
+    }, {
+      descriptors: [{ name: 'agent-notice', description: 'AI Passport 配置页地址', hasSubcommands: true }],
+    })
   },
 })

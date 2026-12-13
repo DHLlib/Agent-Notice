@@ -24,15 +24,15 @@ function isLoopback(request) {
 
 /**
  * 找到配置页所在的可访问地址。
- * Gateway 的端口不是我们定的：优先读 Gateway 自己注入的环境变量，
- * 其次读 ~/.openclaw/openclaw.json 的 gateway.port，最后回落到默认值。
+ * Gateway 的端口不是我们定的：优先用宿主直接给我们的配置对象，
+ * 其次读 Gateway 自己注入的环境变量，再读 openclaw.json，最后回落到默认值。
  */
-export function resolveSetupUrl({ env = process.env, configFile } = {}) {
-  let port = Number(env.OPENCLAW_GATEWAY_PORT || 0)
+export function resolveSetupUrl({ config, env = process.env, configFile } = {}) {
+  let port = Number(config?.gateway?.port) || Number(env.OPENCLAW_GATEWAY_PORT) || 0
   if (!port && configFile) {
     try {
-      const config = JSON.parse(fs.readFileSync(configFile, 'utf8'))
-      port = Number(config?.gateway?.port) || 0
+      const parsed = JSON.parse(fs.readFileSync(configFile, 'utf8'))
+      port = Number(parsed?.gateway?.port) || 0
     } catch {
       // 配置文件缺失或损坏时用默认端口。
     }

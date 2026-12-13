@@ -83,13 +83,16 @@ session_end        → 移除
 http://127.0.0.1:18789/passport
 ```
 
-端口跟随 Gateway，不是插件固定的。插件启动时会把实际地址打到 Gateway 日志：
+端口跟随 Gateway，不是插件固定的。想知道地址，直接问插件：
 
-```
-[agent-notice] setup page: http://127.0.0.1:18789/passport
+```bash
+openclaw agent-notice url
+# http://127.0.0.1:18789/passport
 ```
 
-端口来源依次是 `OPENCLAW_GATEWAY_PORT` 环境变量、`~/.openclaw/openclaw.json` 的 `gateway.port`、默认 `18789`。
+命令会出现在 `openclaw --help` 里（`agent-notice *  AI Passport 配置页地址`）。插件启动时也会把地址打到 Gateway 日志，但 Gateway 通常以后台服务运行，日志要自己去翻，所以优先用上面的命令。
+
+端口来源依次是宿主传入的 `gateway.port`、`OPENCLAW_GATEWAY_PORT` 环境变量、`~/.openclaw/openclaw.json` 的 `gateway.port`、默认 `18789`。
 
 ⚠️ **装了没装都返回 200**：Gateway 对未知路径有 SPA 兜底，未安装时访问 `/passport` 会得到 OpenClaw Control UI 的骨架页而不是 404。判断是不是本插件的页面，看标题是否是「AI Passport · OpenClaw 配网」，或检查响应里有没有 `passport-host`。
 

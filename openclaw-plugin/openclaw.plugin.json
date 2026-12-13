@@ -12,6 +12,13 @@
       "read"
     ]
   },
+  "cliCommands": [
+    {
+      "name": "agent-notice",
+      "description": "AI Passport 配置页地址",
+      "hasSubcommands": true
+    }
+  ],
   "configSchema": {
     "type": "object",
     "properties": {},
