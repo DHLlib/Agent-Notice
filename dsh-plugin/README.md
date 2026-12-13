@@ -15,7 +15,7 @@ The page uses the browser's Web Serial API to talk to an AI Passport over USB. W
 - Web Serial setup: `ping`, `wifi.set`, serial notification toast.
 - Adds an **AI Passport** section in DSH Settings with device status and an “open setup page in system browser” action.
 - `passport_setup` opens the same page in the default browser, so the port never has to be remembered.
-- Saves `{ deviceUrl, token }` in a DSH credential record after a successful Wi-Fi configuration.
+- Reads the device address over USB serial (`wifi.status`) as soon as the port connects, then saves `{ deviceUrl, token }` in a DSH credential record. The board is pushed without typing an address; a manual field remains for a device that is not attached to this machine.
 - Tracks live DSH sessions by project and pushes a **full session board snapshot** on `turn/start`, `turn/end`, agent status changes, and first-user-label changes.
 - Pushes the same full snapshot every 5 seconds, so a rebooted device or newly opened Agent Link page converges without waiting for the next task.
 - Sends only project, session label, and state (`running`, `done`, `error`); idle sessions are omitted, and assistant response text is not sent to the device.
@@ -30,6 +30,7 @@ The page writes `@PASSPORT` JSON lines over USB:
 
 ```text
 @PASSPORT {"cmd":"ping"}
+@PASSPORT {"cmd":"wifi.status"}
 @PASSPORT {"cmd":"wifi.set","ssid":"MyWiFi","password":"..."}
 @PASSPORT {"cmd":"notify","title":"Done","summary":"...","status":"success"}
 ```
