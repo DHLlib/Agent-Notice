@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import {
   applyEvent as applyBoardEvent,
   buildSnapshot as buildBoardSnapshot,
+  projectLabel,
   pruneBoard,
 } from '../shared/board.mjs'
 import { createFileConfigStore } from '../shared/config.mjs'
@@ -123,7 +124,8 @@ function cleanLabel(value) {
 
 function projectName(payload) {
   const cwd = typeof payload?.cwd === 'string' ? payload.cwd : ''
-  const name = cwd ? path.basename(cwd) : ''
+  // 按两种分隔符切分：Windows 路径在 Linux 上也能取到同一段末节。
+  const name = cwd ? projectLabel(cwd) : ''
   return clampChars(name || '未命名', PROJECT_LABEL_MAX)
 }
 

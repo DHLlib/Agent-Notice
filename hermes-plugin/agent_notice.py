@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import threading
 import time
@@ -89,7 +90,10 @@ def _project(payload: dict) -> str:
         cwd = _first(session, "cwd", "working_directory", "workspace_dir")
     if not cwd:
         return ""
-    return _clamp(Path(str(cwd)).name, PROJECT_LABEL_MAX)
+    # 不能直接用 Path(...).name：Windows 路径在 Linux 上不会按反斜杠切分，
+    # 结果会把整条路径当成项目名。按两种分隔符切分，和 shared/board.mjs 保持一致。
+    parts = [part for part in re.split(r"[\\/]+", str(cwd)) if part]
+    return _clamp(parts[-1] if parts else "", PROJECT_LABEL_MAX)
 
 
 def _primary_ipv4() -> str:
