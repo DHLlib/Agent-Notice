@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 const packageDir = dirname(fileURLToPath(import.meta.url))
 const assetDir = join(packageDir, 'web')
 const flasherDir = join(packageDir, '..', 'setup', 'flasher')
-const VERSION = '0.4.0'
+const VERSION = '0.4.1'
 const DEVICE_KEY = 'passport-dsh/device'
 const DEVICE_TIMEOUT_MS = 3500
 const TITLE_MAX_BYTES = 64
