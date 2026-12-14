@@ -338,6 +338,7 @@ async function saveDeviceConfig(ip) {
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
     appendLog(`设备地址已保存到插件：${deviceUrl}`, 'in')
     applyDeviceState(true, deviceUrl)
+    if (HOST.deviceStatus) checkDeviceStatus()
     return deviceUrl
   } catch (error) {
     appendLog(`保存设备地址失败：${error.message}`, 'warn')
@@ -416,6 +417,7 @@ async function handleDeviceSubmit(event) {
     applyDeviceState(true, saved)
     setResult('device-result', `已保存 ${saved}。会话状态会在 5 秒内推到设备；仍不上屏时检查 IP 与 Wi‑Fi 是否同一网段。`, 'ok')
     appendLog(`设备地址已保存：${saved}`, 'in')
+    if (HOST.deviceStatus) checkDeviceStatus()
   } catch (error) {
     setResult('device-result', `保存失败：${error.message}`, 'error')
     appendLog(`保存设备地址失败：${error.message}`, 'warn')
@@ -435,6 +437,7 @@ async function handleDeviceClear() {
     applyDeviceState(false, '')
     setResult('device-result', '设备地址已清除，插件已停止推送。', 'ok')
     appendLog('设备地址已清除', 'warn')
+    if (HOST.deviceStatus) checkDeviceStatus()
   } catch (error) {
     setResult('device-result', `清除失败：${error.message}`, 'error')
     appendLog(`清除设备地址失败：${error.message}`, 'warn')
@@ -599,6 +602,16 @@ async function checkPluginHealth() {
   }
 }
 
+let lastDeviceStatusKey = ''
+
+function setDeviceStatus(el, key, className, text, logLine, logKind) {
+  if (lastDeviceStatusKey === key) return
+  lastDeviceStatusKey = key
+  el.className = className
+  el.textContent = text
+  if (logLine) appendLog(logLine, logKind)
+}
+
 // Kimi Code / Claude Code 的设置服务器提供 /passport/api/device，
 // 可以在页面上直接显示「设备是否已联网」。DSH 没有该端点，因此由配置关闭。
 async function checkDeviceStatus() {
@@ -610,22 +623,36 @@ async function checkDeviceStatus() {
     const data = await response.json()
     if (!response.ok || !data.ok) throw new Error(`HTTP ${response.status}`)
     if (!data.configured) {
-      el.className = 'hint hint-warn'
-      el.textContent = '设备尚未配置。请先用 USB 完成刷机和 Wi‑Fi 配网。'
+      // 首次打开时 config.json 可能还没由后台发现写入；页面稍后会重查。
+      setDeviceStatus(
+        el,
+        'not-configured',
+        'hint hint-warn',
+        '设备还没有保存地址。请用 USB 连接设备完成配网，或在下方填写设备地址。',
+      )
       return
     }
     if (data.online) {
-      el.className = 'hint hint-ok'
-      el.textContent = `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`
-      appendLog(`设备在线：${data.deviceUrl}`, 'in')
+      setDeviceStatus(
+        el,
+        `online:${data.deviceUrl}:${data.firmware || ''}`,
+        'hint hint-ok',
+        `设备已在局域网在线${data.firmware ? ` · 固件 ${data.firmware}` : ''}。不需要 USB 配网。`,
+        `设备在线：${data.deviceUrl}`,
+        'in',
+      )
     } else {
-      el.className = 'hint hint-warn'
-      el.textContent = `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi‑Fi 或设备电源。`
-      appendLog(`设备离线：${data.deviceUrl}`, 'warn')
+      setDeviceStatus(
+        el,
+        `offline:${data.deviceUrl}`,
+        'hint hint-warn',
+        `设备已配置，但当前无法访问 ${data.deviceUrl}。请检查 Wi‑Fi 或设备电源。`,
+        `设备离线：${data.deviceUrl}`,
+        'warn',
+      )
     }
   } catch (error) {
-    el.className = 'hint hint-warn'
-    el.textContent = `设备状态检测失败：${error.message}`
+    setDeviceStatus(el, `error:${error.message}`, 'hint hint-warn', `设备状态检测失败：${error.message}`)
   }
 }
 
@@ -671,7 +698,11 @@ function init() {
   if (HOST.pluginHealth) checkPluginHealth()
   if (HOST.pluginHealth) startBackendWatchdog()
   if (HOST.deviceCard) loadDeviceConfig()
-  if (HOST.deviceStatus) checkDeviceStatus()
+  if (HOST.deviceStatus) {
+    checkDeviceStatus()
+    // 后台发现或串口保存可能晚于页面首次加载，定期重查让提示自动更新。
+    window.setInterval(checkDeviceStatus, 5000)
+  }
 
   $('connect').addEventListener('click', connect)
   $('disconnect').addEventListener('click', disconnect)

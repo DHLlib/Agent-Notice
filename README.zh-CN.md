@@ -22,7 +22,7 @@
   <a href="claude-code-plugin/README.md"><img alt="Claude Code 插件" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
   <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
   <a href="hermes-plugin/README.md"><img alt="Hermes 插件" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
-  <a href="codex-plugin/README.md"><img alt="Codex 插件" src="https://img.shields.io/badge/Codex%20plugin-0.1.0-94a3b8?style=flat-square"></a>
+  <a href="codex-plugin/README.md"><img alt="Codex 插件" src="https://img.shields.io/badge/Codex%20plugin-0.1.1-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -316,7 +316,8 @@ marketplace。安装脚本依次注册该 marketplace、安装 `agent-notice@age
 Codex 自己的 app-server RPC（`hooks/list` → `config/batchWrite`）授予插件 hook 信任
 （插件 hook 默认 untrusted，Codex 会静默丢弃它们，ChatGPT 桌面版没有审查界面），并删掉
 旧版写入 `~/.codex/hooks.json` 的 handler。安装后插件会出现在 ChatGPT 的插件页；没看到
-就重启应用。
+就重启应用。彻底卸载请运行 `node codex-plugin/uninstall.mjs`——应用自带的卸载会留下
+marketplace 注册、hook 信任记录和 `~/.codex/agent-notice/`。
 
 安装后的第一次 Codex 会话（以及插件更新后的第一次）会自动在系统浏览器打开随包的
 `/passport` 配置页，用 USB-C 数据线连接设备即可配网或保存地址。之后可以用

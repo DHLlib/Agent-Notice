@@ -7,10 +7,10 @@
 //    （插件 hook 默认 untrusted，未信任的 hook 会被静默丢弃；ChatGPT 桌面版没有审查界面）
 // 4. 迁移：删除旧版写到 ~/.codex/hooks.json 的 user 级 handler，避免同一事件触发两次
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
-import { spawn, spawnSync } from 'node:child_process'
-import { codexHome, pluginRoot } from './lib/core.mjs'
+import { spawn } from 'node:child_process'
+import { codexHome, daemonIdentity, pluginRoot } from './lib/core.mjs'
+import { findCodexBinary, runCodex } from './lib/codex-cli.mjs'
 
 const repoRoot = path.resolve(pluginRoot, '..')
 const marketplaceFile = path.join(repoRoot, '.agents', 'plugins', 'marketplace.json')
@@ -21,43 +21,6 @@ const legacyHooksFile = path.join(codexHome, 'hooks.json')
 
 function isOurHookCommand(command) {
   return typeof command === 'string' && command.replace(/\\/g, '/').includes('hooks/agent-notice.mjs')
-}
-
-function findCodexBinary() {
-  const candidates = []
-  if (process.env.CODEX_BIN) candidates.push(process.env.CODEX_BIN)
-  if (process.platform === 'win32') {
-    const base = path.join(os.homedir(), 'AppData', 'Local', 'OpenAI', 'Codex', 'bin')
-    if (fs.existsSync(base)) {
-      for (const dir of fs.readdirSync(base)) candidates.push(path.join(base, dir, 'codex.exe'))
-    }
-    const where = spawnSync('where', ['codex'], { encoding: 'utf8', windowsHide: true })
-    for (const line of (where.stdout || '').split(/\r?\n/)) {
-      if (line.trim()) candidates.push(line.trim())
-    }
-  } else {
-    const which = spawnSync('which', ['codex'], { encoding: 'utf8' })
-    for (const line of (which.stdout || '').split(/\r?\n/)) {
-      if (line.trim()) candidates.push(line.trim())
-    }
-  }
-  return candidates.find((candidate) => {
-    try {
-      return fs.statSync(candidate).isFile()
-    } catch {
-      return false
-    }
-  })
-}
-
-function runCodex(binary, args, { allowFail = false } = {}) {
-  const result = spawnSync(binary, args, { encoding: 'utf8', windowsHide: true, timeout: 120000 })
-  if (result.error) throw result.error
-  if (result.status !== 0 && !allowFail) {
-    const detail = `${result.stderr || ''}${result.stdout || ''}`.trim()
-    throw new Error(`codex ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`)
-  }
-  return result
 }
 
 function configHas(text, pattern) {
@@ -158,7 +121,7 @@ async function listAndTrustPluginHooks(binary) {
   const client = startAppServer(binary)
   try {
     await client.request('initialize', {
-      clientInfo: { name: 'agent-notice-install', title: 'Agent Notice', version: '0.1.0' },
+      clientInfo: { name: 'agent-notice-install', title: 'Agent Notice', version: daemonIdentity() },
       capabilities: { experimentalApi: true },
     })
     client.notify('initialized', {})

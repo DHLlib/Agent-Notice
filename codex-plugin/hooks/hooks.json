@@ -39,7 +39,7 @@
           {
             "type": "command",
             "command": "node ${PLUGIN_ROOT}/hooks/agent-notice.mjs",
-            "timeout": 15
+            "timeout": 3
           }
         ]
       }

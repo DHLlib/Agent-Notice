@@ -40,6 +40,22 @@ node codex-plugin/install.mjs
 
 脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
 
+## 卸载
+
+ChatGPT 插件页或 `codex plugin remove` 的卸载只会移除 `[plugins."agent-notice@agent-notice"]` 和插件缓存，下面这些会留在本机：
+
+- `[marketplaces.agent-notice]` 注册（marketplace 可以承载多个插件，Codex 不会判断能否一并删除）
+- `[hooks.state."agent-notice@agent-notice:…"]` 信任记录
+- `~/.codex/agent-notice/` 插件数据（设备地址、状态、daemon 文件）
+
+用仓库里的卸载脚本一次清掉：
+
+```bash
+node codex-plugin/uninstall.mjs
+```
+
+它会停掉后台 daemon / 配置页服务、卸载插件、移除 marketplace、删掉信任记录、删掉插件缓存和 `~/.codex/agent-notice/`（连同设备地址配置）。只想保留设备地址时加 `--keep-data`。
+
 ## 配置设备
 
 插件自带 `/passport` 配置页（`setup-web.mjs` + 生成到 `setup-page/` 的静态页面，页面与其它宿主的设置页同一份源）。
@@ -122,6 +138,7 @@ setup-web.mjs               /passport 配置页服务（shared/setup-server）
 setup-page/                 配置页生成产物（build.mjs，勿手改）
 setup.mjs                   设备地址/token 配置（--url / --token / --clear，或自动发现）
 install.mjs                 marketplace 注册 + 插件安装 + hook 信任 + 旧版用户级 hooks 迁移
+uninstall.mjs               卸载插件，并清理 marketplace、信任记录、缓存与插件数据
 daemon.mjs                  thin launcher；5 秒循环在 shared/daemon.mjs
 discover.mjs                后台 /24 发现，找到就写 config.json
 shared/                     由 build.mjs 从 packages/shared 复制（勿手改）

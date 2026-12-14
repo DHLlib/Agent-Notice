@@ -416,6 +416,8 @@ node codex-plugin/install.mjs
 
 信任结果保存在 `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]`。脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
 
+卸载用 `node codex-plugin/uninstall.mjs`：它还会清掉 marketplace 注册、`[hooks.state]` 信任记录、插件缓存和 `~/.codex/agent-notice/`（加 `--keep-data` 保留设备地址）。ChatGPT 插件页的卸载只会删掉插件条目和缓存，上述残留不会自动清。
+
 ### 7.2 配置设备
 
 插件自带 `/passport` 配置页：`setup-web.mjs` 使用 shared 的 setup-server，页面是生成到 `codex-plugin/setup-page/` 的静态文件，随插件包分发。

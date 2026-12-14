@@ -22,7 +22,7 @@
 <a href="claude-code-plugin/README.md"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
 <a href="openclaw-plugin/README.md"><img alt="OpenClaw plugin" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
 <a href="hermes-plugin/README.md"><img alt="Hermes plugin" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
-<a href="codex-plugin/README.md"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex%20plugin-0.1.0-94a3b8?style=flat-square"></a>
+<a href="codex-plugin/README.md"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex%20plugin-0.1.1-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -349,7 +349,9 @@ node codex-plugin/install.mjs
 (`hooks/list` → `config/batchWrite`; plugin hooks are untrusted by default and Codex drops
 them silently, with no review UI in the ChatGPT app), and removes handlers an older version
 wrote to `~/.codex/hooks.json`. The plugin then appears on the ChatGPT Plugins page; restart
-the app if it does not.
+the app if it does not. To remove everything, run `node codex-plugin/uninstall.mjs` — the
+app's own uninstall leaves the marketplace registration, hook trust records and
+`~/.codex/agent-notice/` behind.
 
 The first Codex session after install (and after a plugin update) opens the bundled
 `/passport` setup page in the system browser, where you connect the device over USB-C and

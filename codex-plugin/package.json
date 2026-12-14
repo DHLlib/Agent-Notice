@@ -1,6 +1,6 @@
 {
   "name": "agent-notice-codex",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Agent Notice adapter for OpenAI Codex: pushes Codex session state to a FoloToy AI Passport board.",
@@ -15,6 +15,7 @@
     "setup.mjs",
     "setup-web.mjs",
     "install.mjs",
+    "uninstall.mjs",
     "README.md"
   ],
   "scripts": {

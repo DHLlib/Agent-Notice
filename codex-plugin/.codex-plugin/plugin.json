@@ -1,6 +1,6 @@
 {
   "name": "agent-notice",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Push Codex session state to a FoloToy AI Passport board.",
   "author": {
     "name": "DHLlib"

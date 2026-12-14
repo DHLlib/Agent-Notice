@@ -7,6 +7,7 @@ import path from 'node:path'
 process.env.AGENT_NOTICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-codex-data-'))
 process.env.CODEX_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-codex-home-'))
 const { applyHook, buildSessions, daemonIdentity, normalizeDeviceUrl, pluginStillInstalled } = await import('../lib/core.mjs')
+const { stripAgentNoticeSections, removeLegacyAgentNoticeHandlers } = await import('../lib/cleanup.mjs')
 
 function blank() {
   return { version: 1, updatedAt: 0, sessions: {} }
@@ -93,4 +94,51 @@ test('the Codex plugin manifest and bundled hooks stay in sync', () => {
     assert.equal(handler?.type, 'command')
     assert.match(handler.command, /^\S+ \$\{PLUGIN_ROOT\}\/hooks\/agent-notice\.mjs$/)
   }
+  // Codex 把 Interrupt hook 的 timeout 上限钉在 3 秒；配置更大值会触发加载告警。
+  assert.equal(hooks.Interrupt[0].hooks[0].timeout, 3)
+})
+
+test('uninstall strips only agent-notice sections from config.toml', () => {
+  const sample = [
+    'model = "gpt"',
+    '',
+    '[marketplaces.agent-notice]',
+    'source_type = "local"',
+    "source = 'D:\\\\repo'",
+    '',
+    '[plugins."agent-notice@agent-notice"]',
+    'enabled = true',
+    '',
+    '[hooks.state]',
+    '',
+    '[hooks.state."agent-notice@agent-notice:hooks/hooks.json:stop:0:0"]',
+    'trusted_hash = "sha256:abc"',
+    '',
+    "[projects.'d:\\\\demo']",
+    'trust_level = "trusted"',
+    '',
+  ].join('\n')
+  const { text, removed } = stripAgentNoticeSections(sample)
+  assert.equal(removed, 4)
+  assert.equal(text.includes('agent-notice'), false)
+  assert.ok(text.includes('model = "gpt"'))
+  assert.ok(text.includes("[projects.'d:\\\\demo']"))
+  // 空的 [hooks.state] 父表也被移除了
+  assert.equal(text.includes('[hooks.state]'), false)
+})
+
+test('uninstall removes only agent-notice handlers from legacy hooks.json', () => {
+  const content = JSON.stringify({
+    hooks: {
+      Stop: [
+        { hooks: [{ type: 'command', command: 'node C:\\repo\\codex-plugin\\hooks\\agent-notice.mjs' }] },
+        { hooks: [{ type: 'command', command: 'node C:\\other\\hook.mjs' }] },
+      ],
+    },
+  })
+  const { text, removed } = removeLegacyAgentNoticeHandlers(content)
+  assert.equal(removed, 1)
+  const parsed = JSON.parse(text)
+  assert.equal(parsed.hooks.Stop.length, 1)
+  assert.match(parsed.hooks.Stop[0].hooks[0].command, /other/)
 })
