@@ -71,18 +71,18 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ Experimental | [`claude-code-plugin/`](claude-code-plugin) |
 | **OpenClaw** | ✅ Verified | [`openclaw-plugin/`](openclaw-plugin) |
-| **OpenAI Codex** | ⚠️ Experimental | [`codex-plugin/`](codex-plugin) |
+| **OpenAI Codex** | ✅ Verified | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ Experimental | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness, Kimi Code, and OpenClaw are verified end-to-end with firmware **0.4.4**:
+DeepSeek Harness, Kimi Code, OpenClaw, and Codex are verified end-to-end with firmware **0.4.4**:
 session tracking, `Agent/Project` grouping, running/done/error colors, the `/passport`
-setup page, and multi-agent board merging. OpenClaw has now been installed in a real
-OpenClaw and verified end-to-end: plugin install, LAN auto-discovery, board pushes, and
-`/passport` served by the Gateway. Claude Code, Hermes, and Codex are experimental.
-Claude Code and Hermes have tested state machines and hook adapters but have not yet been
-loaded in their real hosts. Codex hook installation, the hook trust grant, event capture
-from real Codex CLI turns, LAN discovery, and daemon push to the device are verified on
-the Codex CLI, but the adapter has not yet been verified in the ChatGPT desktop app UI.
+setup page where the host provides one, and multi-agent board merging. OpenClaw was
+installed in a real OpenClaw and verified end-to-end: plugin install, LAN auto-discovery,
+board pushes, and `/passport` served by the Gateway. Codex was verified in the ChatGPT
+desktop app: hook installation, the hook trust grant, a real conversation whose session
+appeared on the device as running and then done, and daemon push to the device. Claude Code
+and Hermes are experimental: their state machines and hook adapters are tested, but they
+have not yet been loaded in their real hosts.
 
 More agent runtimes can be supported by adding another host plugin and sending
 the same snapshot to the device HTTP API; they are not marked verified until
@@ -334,7 +334,7 @@ Copy [`hermes-plugin/`](hermes-plugin) to `~/.hermes/plugins/agent-notice/`, add
 The plugin registers `on_session_start`, `pre_llm_call`, `post_llm_call`, and
 `on_session_end` hooks. See [hermes-plugin/README.md](hermes-plugin/README.md).
 
-#### Codex (experimental)
+#### Codex
 
 ChatGPT desktop app (which bundles Codex) or Codex CLI 0.177+, with Node.js 18+ on `PATH`. From the repository root:
 
@@ -374,7 +374,7 @@ kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experimental)
 openclaw-plugin/     OpenClaw plugin, typed hooks, device config
 hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
-codex-plugin/        Codex plugin, hooks, install/trust, device setup (experimental)
+codex-plugin/        Codex plugin, hooks, install/trust, device setup
 firmware/            Firmware patch and apply/build instructions
 setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/

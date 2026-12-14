@@ -71,10 +71,10 @@
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ 实验性 | [`claude-code-plugin/`](claude-code-plugin) |
 | **OpenClaw** | ✅ 已验证 | [`openclaw-plugin/`](openclaw-plugin) |
-| **OpenAI Codex** | ⚠️ 实验性 | [`codex-plugin/`](codex-plugin) |
+| **OpenAI Codex** | ✅ 已验证 | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness、Kimi Code 和 OpenClaw 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Claude Code、Hermes 和 Codex 为实验性支持：Claude Code 和 Hermes 的状态机与 hook 适配已测试，但尚未在真实宿主中加载验证；Codex 的 hook 安装、hook 信任授予、真实 Codex CLI 会话的事件采集、局域网发现与 daemon 推送到设备已在 Codex CLI 上验证，但尚未在 ChatGPT 桌面版界面中验证。
+DeepSeek Harness、Kimi Code、OpenClaw 和 Codex 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、宿主提供时的 `/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Codex 已在 ChatGPT 桌面版中完成验证：hook 安装、hook 信任授予、真实会话在看板上出现并由运行中变为完成、以及 daemon 推送到设备。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
 
 其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此六个 runtime 同时运行可能挤掉最旧的来源。
 
@@ -302,7 +302,7 @@ openclaw plugins enable agent-notice
 插件注册 `on_session_start`、`pre_llm_call`、`post_llm_call`、`on_session_end`。
 详见 [hermes-plugin/README.md](hermes-plugin/README.md)。
 
-#### Codex（实验性）
+#### Codex
 
 ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，`PATH` 中需有 Node.js 18+。在仓库根目录执行：
 
@@ -340,7 +340,7 @@ kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
 openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置
 hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
-codex-plugin/        Codex 插件、hooks、安装/信任、设备配置（实验性）
+codex-plugin/        Codex 插件、hooks、安装/信任、设备配置
 firmware/            固件补丁与构建说明
 setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
 setup/flasher/       浏览器烧录页与固件产物

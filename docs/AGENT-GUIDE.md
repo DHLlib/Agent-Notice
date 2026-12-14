@@ -56,7 +56,7 @@
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
 | 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（实验性），先 `node codex-plugin/install.mjs` 再 `node codex-plugin/setup.mjs` |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），先 `node codex-plugin/install.mjs` 再 `node codex-plugin/setup.mjs` |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -390,7 +390,7 @@ Hermes 接入**没有配网页**：设备地址只能走环境变量、自动发
 
 ---
 
-## 7. Codex（实验性）
+## 7. Codex
 
 ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，Node.js 18+ 在 `PATH` 中。
 
@@ -453,7 +453,6 @@ AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 - 没有错误事件，也没有 `SessionEnd`：`Stop` 无法区分成功和失败，插件无法把某次会话标成失败。
 - 标签只能取第一条 prompt；Codex hooks 不暴露会话标题。
 - 子 Agent 的事件也会经过 hooks；Codex 的 `SessionStart` 没有 Claude 那样的 `agent_id` 标记，目前无法区分，主会话与子会话会各自占一行。
-- 尚未在 ChatGPT 桌面版界面中验证；已验证的是 Codex CLI 上的 hook 安装、信任授予、真实 CLI 会话事件采集、状态文件、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
 
 ### 7.5 验证
 
@@ -471,6 +470,8 @@ node --test codex-plugin/test/core.test.mjs
 ```
 
 `state.json` 应在会话后存在并随 `UserPromptSubmit` / `Stop` 更新；设备上应出现 `Codex/项目`。如果 `hooks.json` 已写入但 `state.json` 不更新，按「排障」检查 `~/.codex/config.toml` 中的 `[hooks.state."…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），以及安装后是否重启过 ChatGPT 桌面版。
+
+已在 ChatGPT 桌面版与 Codex CLI 上验证：hook 安装、信任授予、真实会话状态 `running` → `done`、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
 
 ---
 
@@ -605,7 +606,7 @@ yield end 保持 `running`，避免长会话反复出现 done → running → do
 - [ ] Claude Code：`CLAUDE_PLUGIN_DATA` 下生成了 `state.json`（实验性）
 - [ ] OpenClaw：`openclaw agent-notice url` 能打印地址，Gateway 日志没有插件加载报错
 - [ ] Hermes：`~/.hermes/config.yaml` 的 `plugins.enabled` 含 `agent-notice`，hook 无异常
-- [ ] Codex：发起真实会话后 `~/.codex/agent-notice/state.json` 已生成并更新（实验性）
+- [ ] Codex：发起真实会话后 `~/.codex/agent-notice/state.json` 已生成并更新
 - [ ] Codex：`${CODEX_HOME}/agent-notice/config.json` 已写入，或设置了 `AGENT_NOTICE_DEVICE_URL`
 - [ ] Codex：设备显示 `Codex/项目`
 
@@ -683,7 +684,7 @@ kimi-code-plugin/     Kimi Code 插件、hooks、setup 服务、daemon
 claude-code-plugin/   Claude Code 插件、hooks、setup 服务、daemon（实验性）
 openclaw-plugin/      OpenClaw 插件、Gateway 上的 /passport 路由（实验性）
 hermes-plugin/        Hermes 插件、hooks（实验性，无配网页）
-codex-plugin/         Codex 插件、hooks、安装/信任、设备配置（实验性）
+codex-plugin/         Codex 插件、hooks、安装/信任、设备配置
 packages/shared/      看板、协议、配置、发现、设置服务器、daemon 的共享实现
 packages/conformance/ 宿主无关的看板用例（Hermes 一侧由 Python runner 复跑）
 .github/workflows/    CI
