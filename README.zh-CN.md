@@ -22,6 +22,7 @@
   <a href="claude-code-plugin/README.md"><img alt="Claude Code 插件" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
   <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
   <a href="hermes-plugin/README.md"><img alt="Hermes 插件" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
+  <a href="codex-plugin/README.md"><img alt="Codex 插件" src="https://img.shields.io/badge/Codex%20plugin-0.1.0-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -48,7 +49,7 @@
 
 <p align="center">同一块 240×320 屏幕上的两个页面：<b>会话看板</b>与 <b>Agent 统计</b>。</p>
 
-**Agent Notice** 是一个本地优先的小型伴侣，面向 [DeepSeek Harness](https://github.com/deepseek-ai)、[Kimi Code](https://github.com/MoonshotAI/kimi-code)、[Claude Code](https://code.claude.com/)、[OpenClaw](https://openclaw.ai/) 和 [Hermes](https://hermesagent.com/)。它把 Agent 的活动变成一块 240×320 的桌面看板，一眼就能看懂：
+**Agent Notice** 是一个本地优先的小型伴侣，面向 [DeepSeek Harness](https://github.com/deepseek-ai)、[Kimi Code](https://github.com/MoonshotAI/kimi-code)、[Claude Code](https://code.claude.com/)、[OpenClaw](https://openclaw.ai/)、[Hermes](https://hermesagent.com/) 和 [Codex](https://openai.com/codex/)。它把 Agent 的活动变成一块 240×320 的桌面看板，一眼就能看懂：
 
 - 按项目分组展示会话；
 - 显示会话标题的前 11 个字符；
@@ -57,7 +58,7 @@
 
 左边是**会话看板**：每个来源占一行 `Agent/Project`，下面是会话标题和状态——DSH、Kimi Code、OpenClaw 可以同时出现在一屏。右边是 **Agent 统计**：按来源统计运行 / 完成 / 失败的数量，以及最近一次上报距今多久（`刚刚` 表示正在持续上报），哪个来源掉线一眼就能看出来。
 
-它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code、Claude Code、OpenClaw 和 Hermes 的宿主插件，以及一个固件补丁组成。
+它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code、Claude Code、OpenClaw、Hermes 和 Codex 的宿主插件，以及一个固件补丁组成。
 
 > 这是一个独立的社区项目。FoloToy AI Passport 是另一个开源项目，本仓库与 FoloToy 没有隶属关系。
 
@@ -69,11 +70,12 @@
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ 实验性 | [`claude-code-plugin/`](claude-code-plugin) |
 | **OpenClaw** | ✅ 已验证 | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenAI Codex** | ⚠️ 实验性 | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness、Kimi Code 和 OpenClaw 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
+DeepSeek Harness、Kimi Code 和 OpenClaw 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、`/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Claude Code、Hermes 和 Codex 为实验性支持：Claude Code 和 Hermes 的状态机与 hook 适配已测试，但尚未在真实宿主中加载验证；Codex 的 hook 安装、hook 信任授予、真实 Codex CLI 会话的事件采集、局域网发现与 daemon 推送到设备已在 Codex CLI 上验证，但尚未在 ChatGPT 桌面版界面中验证。
 
-其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此五个 runtime 同时运行可能挤掉最旧的来源。
+其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此六个 runtime 同时运行可能挤掉最旧的来源。
 
 > **AI Agent：** 请从 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) 开始，里面包含安装、配网、API、验证和排障步骤。
 
@@ -100,7 +102,7 @@ Kimi Code/payments
 ## 工作原理
 
 ```text
-DSH / Kimi Code / Claude Code / OpenClaw / Hermes 事件
+DSH / Kimi Code / Claude Code / OpenClaw / Hermes / Codex 事件
       │
       ▼
 宿主插件 ── Agent/项目 快照 ── Wi-Fi ──► AI Passport
@@ -113,10 +115,10 @@ DSH / Kimi Code / Claude Code / OpenClaw / Hermes 事件
 
 | 事件 | 看板状态 |
 | --- | --- |
-| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` | `running`（橙色） |
-| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` | `done`（绿色） |
+| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` / Codex `UserPromptSubmit` | `running`（橙色） |
+| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` / Codex `Stop` | `done`（绿色） |
 | DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error`（红色） |
-| 中止、中断或从未开始 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | 隐藏的 `idle` |
+| 中止、中断或从未开始 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` / Codex `SessionStart` / `Interrupt` | 隐藏的 `idle` |
 
 项目名取会话 `cwd` 的最后一段路径（按 `\` 和 `/` 两种分隔符切分，Windows 与 POSIX 路径表现一致）；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
 
@@ -294,11 +296,34 @@ openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --force --accep
 插件注册 `on_session_start`、`pre_llm_call`、`post_llm_call`、`on_session_end`。
 详见 [hermes-plugin/README.md](hermes-plugin/README.md)。
 
+#### Codex（实验性）
+
+ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，`PATH` 中需有 Node.js 18+。在仓库根目录执行：
+
+```bash
+node codex-plugin/install.mjs
+node codex-plugin/setup.mjs
+```
+
+`install.mjs` 把 4 个事件处理器合并进 `~/.codex/hooks.json`（已有文件会在首次运行时备份为
+`hooks.json.bak`），然后授予 hook 信任：Codex 会静默丢弃未信任的用户 hook，而 ChatGPT
+桌面版不显示审查界面，所以安装脚本通过 Codex 自己的 app-server RPC（`hooks/list` →
+`config/batchWrite`）自行写入 `[hooks.state."…"]`。`setup.mjs` 在不给地址时扫描本地 `/24`
+网段；也可以用 `--url http://<ip>:8080`、`--token` 或 `--clear`。没有配置时，第一次触发的
+hook 也会在后台扫描 `/24` 并写入 `~/.codex/agent-notice/config.json`。
+
+事件映射：`SessionStart` → 空闲（不上屏），`UserPromptSubmit` → 运行中，`Stop` → 完成，
+`Interrupt` → 空闲。Codex 没有错误 hook，也没有 `SessionEnd`。
+
+已知限制：Windows 上 hook 命令不能带引号（Codex 按空格拆分且不剥引号），因此含空格的路径会
+转成 8.3 短路径；没有配网页；没有错误/结束事件。尚未在 ChatGPT 桌面版界面中验证。详见
+[codex-plugin/README.md](codex-plugin/README.md)。
+
 ### 5. 开机
 
 设备会直接启动到 **Agent Link**，自动连接 Wi-Fi 并启动 HTTP 看板服务。长按 OK 返回普通菜单。
 
-启动 DSH、Kimi Code、Claude Code、OpenClaw 或 Hermes 会话，看板会随 5 秒快照心跳更新。
+启动 DSH、Kimi Code、Claude Code、OpenClaw、Hermes 或 Codex 会话，看板会随 5 秒快照心跳更新。
 
 ## 仓库结构
 
@@ -308,6 +333,7 @@ kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
 openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置
 hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
+codex-plugin/        Codex 插件、hooks、安装/信任、设备配置（实验性）
 firmware/            固件补丁与构建说明
 setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
 setup/flasher/       浏览器烧录页与固件产物
@@ -328,14 +354,14 @@ LICENSE              MIT
 - **分组** — `Agent名/项目`，例如 `DSH/AI-passport` 或 `Kimi Code/login-page`
 - **会话** — 优先平台会话标题，没有标题时使用首条真实用户消息；最多 11 个字符
 - **项目** — `cwd` 的最后一段（`\` 与 `/` 都识别），最多 14 个字符
-- **运行中** — DSH `turn/start`、Kimi Code `TurnStarted`、Claude Code `UserPromptSubmit`、OpenClaw `before_agent_run`、Hermes `pre_llm_call`
-- **已完成** — DSH `turn/end` 且 `completed`、Kimi Code `Stop`、Claude Code `Stop`、OpenClaw `agent_end` 成功、Hermes `post_llm_call`
+- **运行中** — DSH `turn/start`、Kimi Code `TurnStarted`、Claude Code `UserPromptSubmit`、OpenClaw `before_agent_run`、Hermes `pre_llm_call`、Codex `UserPromptSubmit`
+- **已完成** — DSH `turn/end` 且 `completed`、Kimi Code `Stop`、Claude Code `Stop`、OpenClaw `agent_end` 成功、Hermes `post_llm_call`、Codex `Stop`
 - **失败** — DSH error/blocked/max-tokens、Kimi Code `StopFailure`、Claude Code `StopFailure`、OpenClaw `agent_end` 失败、Hermes 失败
-- **空闲（隐藏）** — 会话存在但没有活跃 turn：首条 prompt 之前、Kimi Code `Interrupt` 之后，或 DSH turn 被中止/中断之后。不会发送到看板。
+- **空闲（隐藏）** — 会话存在但没有活跃 turn：首条 prompt 之前、Kimi Code `Interrupt` 之后、DSH turn 被中止/中断之后，或 Codex `SessionStart` / `Interrupt`。不会发送到看板。
 - **排序** — 先按项目分组（项目优先级取组内最好的状态）→ 来源 → 项目 → 状态 → 会话标签 → id，因此有运行中任务的项目排在最前；隐藏的空闲会话不参与
 - **保留** — 空闲会话永不上屏；运行中的条目保留 2 小时，完成/失败条目保留 15 分钟
 - **推送模式** — 状态变化时推送完整快照，外加 5 秒心跳；不传输 Assistant 回复正文
-- **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code、Claude Code、OpenClaw 和 Hermes 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
+- **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code、Claude Code、OpenClaw、Hermes 和 Codex 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
 - **声音提示** — ready、running、done、error 和手动通知有短提示音；心跳保持安静
 - **启动行为** — 设备直接进入 Agent Link，自动启动 Wi-Fi/HTTP；长按 OK 打开菜单
 
@@ -348,6 +374,7 @@ node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.t
 node --test openclaw-plugin/test/*.test.mjs
 node --test kimi-code-plugin/test/core.test.mjs
 node --test claude-code-plugin/test/core.test.mjs
+node --test codex-plugin/test/core.test.mjs
 PYTHONPATH=hermes-plugin python -m unittest discover -s hermes-plugin/test
 # PowerShell：$env:PYTHONPATH='hermes-plugin'; python -m unittest discover -s hermes-plugin/test
 python packages/conformance/run_hermes.py --strict
@@ -361,7 +388,7 @@ CI（[`.github/workflows/tests.yml`](.github/workflows/tests.yml)）在每次 pu
 - DSH `/passport` 页面由 DSH 的 loopback origin 提供；Kimi Code 和 Claude Code 插件各自提供自己的 loopback `/passport` 页面。三者都不会监听局域网。
 - OpenClaw 在 Gateway 上以插件级路由（不使用 Gateway token）提供配网页，并拒绝所有非回环请求（403）。独立的 `setup/` 页面是只绑定 `127.0.0.1` 的本地静态服务器。
 - Wi-Fi 凭据只从页面通过 USB 串口写入设备。
-- 设备 URL 和可选 token 保存在 DSH credentials、Kimi Code home、Claude Code 的 `CLAUDE_PLUGIN_DATA`、`~/.openclaw/agent-notice.json` 或 `~/.hermes/agent-notice.json` 中，不进入本仓库。
+- 设备 URL 和可选 token 保存在 DSH credentials、Kimi Code home、Claude Code 的 `CLAUDE_PLUGIN_DATA`、`~/.openclaw/agent-notice.json`、`~/.codex/agent-notice/config.json` 或 `~/.hermes/agent-notice.json` 中，不进入本仓库。
 - 设备 HTTP API 面向可信局域网。如果要暴露到局域网之外，请先设置 token。
 
 ## 致谢
@@ -372,6 +399,7 @@ CI（[`.github/workflows/tests.yml`](.github/workflows/tests.yml)）在每次 pu
 - [Claude Code](https://code.claude.com/) — 带插件 hooks 的 Agent runtime。
 - [OpenClaw](https://openclaw.ai/) — 带 typed plugin SDK 的开源 Agent 网关。
 - [Hermes](https://hermesagent.com/) — 带 Python 插件系统的 Agent runtime。
+- [Codex](https://openai.com/codex/) — OpenAI 的编码 Agent，提供生命周期 hooks。
 - [LVGL](https://lvgl.io/) — 嵌入式 UI。
 - [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) — 中文字形，SIL Open Font License 1.1。
 

@@ -87,7 +87,7 @@ const checkOnly = process.argv.includes('--check')
 
 // 共享源码按目录原样复制到各插件。三个宿主都是「复制安装」，
 // 所以插件包内必须自带这些模块；不做打包，保持相对 import 即可。
-const SHARED_TARGETS = ['dsh-plugin/shared', 'kimi-code-plugin/shared', 'claude-code-plugin/shared', 'openclaw-plugin/shared']
+const SHARED_TARGETS = ['dsh-plugin/shared', 'kimi-code-plugin/shared', 'claude-code-plugin/shared', 'openclaw-plugin/shared', 'codex-plugin/shared']
 const SHARED_SOURCES = fs.readdirSync(path.join(here, 'src')).filter((name) => name.endsWith('.mjs'))
 
 function render(asset, host) {

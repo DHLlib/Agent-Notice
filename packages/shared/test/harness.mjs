@@ -102,6 +102,14 @@ const CLAUDE_EVENTS = {
   end: 'SessionEnd',
 }
 
+// Codex 只有这四个生命周期事件：没有单独的错误事件，也没有 SessionEnd。
+const CODEX_EVENTS = {
+  start: 'SessionStart',
+  run: 'UserPromptSubmit',
+  done: 'Stop',
+  idle: 'Interrupt',
+}
+
 async function loadKimiFamily(host) {
   const pluginDir = host === 'kimi' ? 'kimi-code-plugin' : 'claude-code-plugin'
   return import(pathToFileURL(path.join(repoRoot, pluginDir, 'lib', 'core.mjs')).href)
@@ -131,11 +139,13 @@ export async function runAll() {
   // Kimi / Claude 的模块在 import 期就会解析 home 路径，所以先隔离环境再加载。
   const kimiHome = makeTempHome('kimi')
   const claudeHome = makeTempHome('claude')
+  const codexHome = makeTempHome('codex')
   const previous = {
     KIMI_CODE_HOME: process.env.KIMI_CODE_HOME,
     AGENT_NOTICE_HOME: process.env.AGENT_NOTICE_HOME,
     CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
     CLAUDE_PLUGIN_DATA: process.env.CLAUDE_PLUGIN_DATA,
+    CODEX_HOME: process.env.CODEX_HOME,
   }
   process.env.KIMI_CODE_HOME = kimiHome
   process.env.AGENT_NOTICE_HOME = path.join(kimiHome, 'agent-notice')
@@ -145,14 +155,18 @@ export async function runAll() {
   try {
     const kimi = await loadKimiFamily('kimi')
     const claude = await loadKimiFamily('claude')
+    process.env.CODEX_HOME = codexHome
+    process.env.AGENT_NOTICE_HOME = path.join(codexHome, 'agent-notice')
+    const codex = await import(pathToFileURL(path.join(repoRoot, 'codex-plugin', 'lib', 'core.mjs')).href)
 
-    const result = { openclaw: {}, kimi: {}, claude: {} }
+    const result = { openclaw: {}, kimi: {}, claude: {}, codex: {} }
     for (const caseDef of cases) {
       result.openclaw[caseDef.name] = normalizeResult(
         runOpenclawCase(openclaw.createBoard(), openclaw.applyEvent, openclaw.buildSnapshot, caseDef, baseTimeMs, openclaw.pruneBoard),
       )
       result.kimi[caseDef.name] = normalizeResult(runKimiFamilyCase(kimi, caseDef, baseTimeMs, KIMI_EVENTS))
       result.claude[caseDef.name] = normalizeResult(runKimiFamilyCase(claude, caseDef, baseTimeMs, CLAUDE_EVENTS))
+      result.codex[caseDef.name] = normalizeResult(runKimiFamilyCase(codex, caseDef, baseTimeMs, CODEX_EVENTS))
     }
     return result
   } finally {
@@ -163,6 +177,7 @@ export async function runAll() {
     }
     fs.rmSync(kimiHome, { recursive: true, force: true })
     fs.rmSync(claudeHome, { recursive: true, force: true })
+    fs.rmSync(codexHome, { recursive: true, force: true })
   }
 }
 

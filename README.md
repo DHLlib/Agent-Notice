@@ -22,6 +22,7 @@
 <a href="claude-code-plugin/README.md"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
 <a href="openclaw-plugin/README.md"><img alt="OpenClaw plugin" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
 <a href="hermes-plugin/README.md"><img alt="Hermes plugin" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
+<a href="codex-plugin/README.md"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex%20plugin-0.1.0-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -48,7 +49,7 @@
 
 <p align="center">Two screens on the same 240×320 display: the <b>session board</b> and the <b>agent summary</b>.</p>
 
-**Agent Notice** is a small, local-first companion for [DeepSeek Harness](https://github.com/deepseek-ai), [Kimi Code](https://github.com/MoonshotAI/kimi-code), [Claude Code](https://code.claude.com/), [OpenClaw](https://openclaw.ai/), and [Hermes](https://hermesagent.com/). It turns agent activity into a glanceable board on a 240×320 screen:
+**Agent Notice** is a small, local-first companion for [DeepSeek Harness](https://github.com/deepseek-ai), [Kimi Code](https://github.com/MoonshotAI/kimi-code), [Claude Code](https://code.claude.com/), [OpenClaw](https://openclaw.ai/), [Hermes](https://hermesagent.com/), and [Codex](https://openai.com/codex/). It turns agent activity into a glanceable board on a 240×320 screen:
 
 - group sessions by project;
 - show the first 11 characters of the session title;
@@ -57,7 +58,7 @@
 
 The session board lists each source as `Agent/Project` and shows the session title and state — DSH, Kimi Code and OpenClaw in the same view. The agent summary counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance.
 
-It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness, Kimi Code, Claude Code, OpenClaw, and Hermes, plus a firmware patch.
+It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness, Kimi Code, Claude Code, OpenClaw, Hermes, and Codex, plus a firmware patch.
 
 > This is an independent community project. FoloToy AI Passport is a separate open-source project; this repository is not affiliated with FoloToy.
 
@@ -69,22 +70,25 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ Experimental | [`claude-code-plugin/`](claude-code-plugin) |
 | **OpenClaw** | ✅ Verified | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenAI Codex** | ⚠️ Experimental | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ Experimental | [`hermes-plugin/`](hermes-plugin) |
 
 DeepSeek Harness, Kimi Code, and OpenClaw are verified end-to-end with firmware **0.4.4**:
 session tracking, `Agent/Project` grouping, running/done/error colors, the `/passport`
 setup page, and multi-agent board merging. OpenClaw has now been installed in a real
 OpenClaw and verified end-to-end: plugin install, LAN auto-discovery, board pushes, and
-`/passport` served by the Gateway. Claude Code and Hermes are experimental: their state
-machines and hook adapters are tested, but the plugins have not yet been loaded in their
-real hosts.
+`/passport` served by the Gateway. Claude Code, Hermes, and Codex are experimental.
+Claude Code and Hermes have tested state machines and hook adapters but have not yet been
+loaded in their real hosts. Codex hook installation, the hook trust grant, event capture
+from real Codex CLI turns, LAN discovery, and daemon push to the device are verified on
+the Codex CLI, but the adapter has not yet been verified in the ChatGPT desktop app UI.
 
 More agent runtimes can be supported by adding another host plugin and sending
 the same snapshot to the device HTTP API; they are not marked verified until
 tested on hardware. The firmware keeps at most **4 sources**, **12 sessions** in
 total and **8 sessions per source** on screen (`AGENT_NOTIFY_SOURCE_MAX 4`,
 `AGENT_NOTIFY_SESSION_MAX 12`, `AGENT_NOTIFY_SOURCE_SESSIONS 8`), and drops a
-silent source after 20 seconds, so running all five runtimes at once can evict
+silent source after 20 seconds, so running all six runtimes at once can evict
 the oldest source.
 
 > **AI agents:** start with [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the
@@ -113,7 +117,7 @@ No "task complete" banner. No repeated platform name. No wall of text. Just `Age
 ## How it works
 
 ```text
-DSH / Kimi Code / Claude Code / OpenClaw / Hermes events
+DSH / Kimi Code / Claude Code / OpenClaw / Hermes / Codex events
       │
       ▼
 host plugin ── Agent/Project snapshot ── Wi-Fi ──► AI Passport
@@ -126,10 +130,10 @@ The host plugins watch session lifecycle events:
 
 | Event | Board state |
 | --- | --- |
-| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` | `running` (orange) |
-| DSH `turn/end` + completed / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` | `done` (green) |
+| DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` / Codex `UserPromptSubmit` | `running` (orange) |
+| DSH `turn/end` + completed / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` / Codex `Stop` | `done` (green) |
 | DSH error/blocked / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` with failure / Hermes failure | `error` (red) |
-| aborted, interrupted, or never started / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` | hidden `idle` |
+| aborted, interrupted, or never started / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` / Codex `SessionStart` / `Interrupt` | hidden `idle` |
 
 Project identity is the last path segment of the session's `cwd`, splitting on both `\` and `/`, so Windows and POSIX paths behave the same; the session label is the platform's session title when available, otherwise the first real user message, truncated to 11 characters. Claude Code uses `session_title` when the `SessionStart` payload provides it. OpenClaw and Hermes prefer their hook `session_title` and otherwise fall back to the first prompt. Subagent sessions are excluded where the host exposes an agent marker. Each group is rendered as `Agent/Project`.
 
@@ -320,11 +324,36 @@ Copy [`hermes-plugin/`](hermes-plugin) to `~/.hermes/plugins/agent-notice/`, add
 The plugin registers `on_session_start`, `pre_llm_call`, `post_llm_call`, and
 `on_session_end` hooks. See [hermes-plugin/README.md](hermes-plugin/README.md).
 
+#### Codex (experimental)
+
+ChatGPT desktop app (which bundles Codex) or Codex CLI 0.177+, with Node.js 18+ on `PATH`. From the repository root:
+
+```bash
+node codex-plugin/install.mjs
+node codex-plugin/setup.mjs
+```
+
+`install.mjs` merges four handlers into `~/.codex/hooks.json` (the first run backs up an
+existing file to `hooks.json.bak`), then grants hook trust through Codex's own app-server RPC:
+Codex silently drops untrusted user hooks and the ChatGPT app shows no review UI, so the
+installer writes `[hooks.state."…"]` itself (`hooks/list` → `config/batchWrite`). `setup.mjs`
+scans the local `/24` for a device when no URL is given; pass `--url http://<ip>:8080`,
+`--token`, or `--clear` to override. If no config exists, the first hook also starts a
+background `/24` scan and writes `~/.codex/agent-notice/config.json`.
+
+Codex events: `SessionStart` → idle (hidden), `UserPromptSubmit` → running, `Stop` → done,
+`Interrupt` → idle. Codex has no error hook and no `SessionEnd`.
+
+Known limitations: Windows hook commands must not contain quotes (Codex splits on spaces and
+does not strip quotes), so paths with spaces are converted to 8.3 short paths; there is no
+setup page; and there are no error or end events. This adapter has not yet been verified in
+the ChatGPT desktop app UI. See [codex-plugin/README.md](codex-plugin/README.md).
+
 ### 5. Power on
 
 The device boots directly into **Agent Link** and starts Wi-Fi and the HTTP board service. Long-press OK returns to the normal menu.
 
-Start a DSH, Kimi Code, Claude Code, OpenClaw, or Hermes session and the board updates from the 5-second snapshot heartbeat.
+Start a DSH, Kimi Code, Claude Code, OpenClaw, Hermes, or Codex session and the board updates from the 5-second snapshot heartbeat.
 
 ## Repository layout
 
@@ -334,6 +363,7 @@ kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experimental)
 openclaw-plugin/     OpenClaw plugin, typed hooks, device config
 hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
+codex-plugin/        Codex plugin, hooks, install/trust, device setup (experimental)
 firmware/            Firmware patch and apply/build instructions
 setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/
@@ -358,14 +388,14 @@ binaries were built from.
 - **Group** — `AgentName/Project`, e.g. `DSH/AI-passport` or `Kimi Code/login-page`
 - **Session** — platform session title when available, otherwise the first real user message; max 11 characters
 - **Project** — last segment of `cwd` (both `\` and `/`), max 14 characters
-- **Running** — DSH `turn/start`, Kimi Code `TurnStarted`, Claude Code `UserPromptSubmit`, OpenClaw `before_agent_run`, Hermes `pre_llm_call`
-- **Done** — DSH `turn/end` with `completed`, Kimi Code `Stop`, Claude Code `Stop`, OpenClaw `agent_end` on success, Hermes `post_llm_call`
+- **Running** — DSH `turn/start`, Kimi Code `TurnStarted`, Claude Code `UserPromptSubmit`, OpenClaw `before_agent_run`, Hermes `pre_llm_call`, Codex `UserPromptSubmit`
+- **Done** — DSH `turn/end` with `completed`, Kimi Code `Stop`, Claude Code `Stop`, OpenClaw `agent_end` on success, Hermes `post_llm_call`, Codex `Stop`
 - **Error** — DSH error/blocked/max-tokens, Kimi Code `StopFailure`, Claude Code `StopFailure`, OpenClaw `agent_end` on failure, Hermes failure
-- **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, or after a DSH aborted/interrupted turn. It is not sent to the board.
+- **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, after a DSH aborted/interrupted turn, or on Codex `SessionStart` / `Interrupt`. It is not sent to the board.
 - **Sorting** — group by project (a project's rank is its best state) → source → project → state → session label → id, so projects with running work come first; hidden idle sessions do not participate.
 - **Retention** — idle is never sent; running entries are kept for 2 hours, and done/error entries for 15 minutes
 - **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
-- **Multi-agent** — each host sends a `source`; the device merges DSH, Kimi Code, Claude Code, OpenClaw, and Hermes snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
+- **Multi-agent** — each host sends a `source`; the device merges DSH, Kimi Code, Claude Code, OpenClaw, Hermes, and Codex snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent
 - **Boot behavior** — the device boots directly into Agent Link and starts Wi-Fi/HTTP automatically; long-press OK opens the menu
 
@@ -378,6 +408,7 @@ node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.t
 node --test openclaw-plugin/test/*.test.mjs
 node --test kimi-code-plugin/test/core.test.mjs
 node --test claude-code-plugin/test/core.test.mjs
+node --test codex-plugin/test/core.test.mjs
 PYTHONPATH=hermes-plugin python -m unittest discover -s hermes-plugin/test
 # PowerShell: $env:PYTHONPATH='hermes-plugin'; python -m unittest discover -s hermes-plugin/test
 python packages/conformance/run_hermes.py --strict
@@ -392,7 +423,7 @@ CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs these on 
 - The DSH `/passport` page is served from the DSH loopback origin; the Kimi Code and Claude Code plugins each serve their own loopback `/passport` page. None of these pages exposes a LAN listener.
 - OpenClaw serves the page on its Gateway with a plugin-level route (not the Gateway token) and rejects every non-loopback request with 403. The standalone `setup/` page is a local static server that also binds `127.0.0.1`.
 - Wi-Fi credentials move only from the page to the device over USB serial.
-- The device URL and optional token are stored in DSH credentials, the Kimi Code home, Claude Code's `CLAUDE_PLUGIN_DATA`, `~/.openclaw/agent-notice.json`, or `~/.hermes/agent-notice.json`, not in this repository.
+- The device URL and optional token are stored in DSH credentials, the Kimi Code home, Claude Code's `CLAUDE_PLUGIN_DATA`, `~/.openclaw/agent-notice.json`, `~/.codex/agent-notice/config.json`, or `~/.hermes/agent-notice.json`, not in this repository.
 - The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.
 
 ## Acknowledgements
@@ -403,6 +434,7 @@ CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs these on 
 - [Claude Code](https://code.claude.com/) — agent runtime with plugin hooks.
 - [OpenClaw](https://openclaw.ai/) — open agent gateway with a typed plugin SDK.
 - [Hermes](https://hermesagent.com/) — agent runtime with a Python plugin system.
+- [Codex](https://openai.com/codex/) — OpenAI's coding agent with lifecycle hooks.
 - [LVGL](https://lvgl.io/) — embedded UI.
 - [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC) — CJK glyphs, SIL Open Font License 1.1.
 

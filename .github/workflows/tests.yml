@@ -22,7 +22,8 @@ jobs:
             openclaw-plugin/test/discover.test.mjs \
             openclaw-plugin/test/setup-route.test.mjs \
             kimi-code-plugin/test/core.test.mjs \
-            claude-code-plugin/test/core.test.mjs
+            claude-code-plugin/test/core.test.mjs \
+            codex-plugin/test/core.test.mjs
       # 已生成的设置页必须与 packages/shared/src/web 保持一致（产物入库策略）
       - name: Generated setup pages are up to date
         run: node packages/shared/build.mjs --check
