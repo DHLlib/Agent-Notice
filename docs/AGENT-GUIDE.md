@@ -3,6 +3,9 @@
 本文写给 **AI Agent**，不是营销页。它描述如何安装、配置、验证和排障 Agent Notice。
 人类用户也应能直接照着执行。
 
+如果只是被要求安装插件，先执行仓库根目录 [`AGENTS.md`](../AGENTS.md) 中当前宿主对应的
+安装提示词；本指南是完整的配置、验证和排障手册。
+
 使用方式：
 
 1. 先读「0. 硬性规则」和「1. 选择接入方式」。
@@ -74,13 +77,20 @@ codex / ChatGPT 桌面版   → Codex
 
 ### 2.1 安装
 
-把仓库里的 `dsh-plugin/` 作为 DSH bundle 安装到当前 profile，然后重新加载该 bundle。
+在 DSH 中，用 `plugin_manager` 工具安装本地 bundle：
+
+- `action`：`install_bundle`
+- `target`：`<Agent-Notice 绝对路径>/dsh-plugin`
+
+如果当前 Agent 没有 `plugin_manager` 工具，让用户在 **Plugins → Add plugin** 中选择该目录。
 
 安装后应存在 Host 插件：
 
 ```text
 @local/passport-dsh
 ```
+
+如果安装后新工具没有立即出现，新开一个 DSH 会话。
 
 ### 2.2 可用工具
 
@@ -91,6 +101,7 @@ codex / ChatGPT 桌面版   → Codex
 | `passport_notify` | 发送一次性通知卡片 |
 
 `passport_setup` 会直接调用系统浏览器，不需要用户知道 DSH 端口。
+工具结果里会包含配网页 URL，把它返回给用户。
 
 ### 2.3 配置设备
 
@@ -154,7 +165,7 @@ GET http://127.0.0.1:<DSH-port>/passport/api/health
 ```text
 /plugins install <Agent-Notice 仓库的绝对路径>/kimi-code-plugin
 /plugins enable agent-notice
-/plugins reload
+/reload
 ```
 
 安装后第一次 Kimi 会话会自动打开一次配网页。
@@ -173,6 +184,9 @@ GET http://127.0.0.1:<DSH-port>/passport/api/health
 5. 立即返回。
 
 它不会等待浏览器加载完成。Kimi 的模型回合本身可能还要几秒，这是 Kimi 的延迟，不是插件在等待。
+
+配网页的实际地址会在后台服务启动后写入
+`~/.kimi-code/agent-notice/setup-web.json` 的 `url` 字段；需要把地址发给用户时读取该字段。
 
 ### 3.3 手动配置设备地址
 
@@ -266,12 +280,14 @@ SessionEnd        → 移除
 ### 5.1 安装
 
 ```bash
-openclaw plugins install <Agent-Notice 的绝对路径>/openclaw-plugin --force --accept-capabilities
+openclaw plugins install "<Agent-Notice 的绝对路径>/openclaw-plugin" --force --accept-capabilities
+openclaw plugins enable agent-notice
 ```
 
 - `--force`：本地路径不算 ClawHub 源，不加会被拒。
 - `--accept-capabilities`：批准插件读取会话的契约（`allowConversationAccess`）。
-- 安装即启用，不需要再执行 `plugins enable`。
+- 如果 `plugins.entries.agent-notice.enabled` 之前是 `false`，重新安装不会把它改回启用；`plugins enable` 不能省。
+- 安装后运行 `openclaw agent-notice url` 取得配网页地址，并把地址返回给用户。
 
 ### 5.2 配置页
 
@@ -288,9 +304,9 @@ openclaw gateway status     # 查 Gateway 端口
 openclaw agent-notice url   # 直接打印配网页地址
 ```
 
-`/passport` 在插件未安装时**也会返回 200**：Gateway 对未知路径有 SPA 兜底，此时返回的是
-Control UI 骨架页而不是 404。判断是不是本插件的页面，看标题是否为
-「AI Passport · OpenClaw 配网」，或检查响应里有没有 `passport-host`。
+`/passport` 在插件未安装或被禁用时**也会返回 200**：Gateway 对未知路径有 SPA 兜底，此时返回的是
+Control UI 骨架页而不是 404。判断是不是本插件的页面，看响应里有没有 `passport-host`：
+真正的页面 `<title>` 是「AI Passport · 配网」，不是「OpenClaw Control」。
 
 ### 5.3 配置与自动发现
 
@@ -614,7 +630,7 @@ node packages/shared/build.mjs --check
 | --- | --- | --- |
 | 配网页显示 “Web Serial 需要在本机地址打开” | 是否在 DSH 内置浏览器 | 改用系统 Chrome/Edge |
 | `/passport` 打不开 | DSH 插件是否加载 | 重载 `@local/passport-dsh` |
-| `/passport` 打开却是 OpenClaw 的 Control UI | 插件根本没装：Gateway 对未知路径有 SPA 兜底，装没装都回 200 | 看标题是否为「AI Passport · OpenClaw 配网」，或响应里有没有 `passport-host`；没有就重新安装插件 |
+| `/passport` 打开却是 OpenClaw 的 Control UI | 插件没装或被禁用：Gateway 对未知路径有 SPA 兜底，装没装都回 200 | 检查 `plugins.entries.agent-notice.enabled`，运行 `openclaw plugins enable agent-notice`；响应里应有 `passport-host`，`<title>` 为「AI Passport · 配网」 |
 | 看板没有内容 | 是否只推了 `idle` | 推 `running` / `done` / `error` |
 | 看板 20 秒后消失 | source 是否停止推送 | 保持 5 秒心跳 |
 | 401 invalid token | 请求是否带 `X-Passport-Token` | 加 header 或清空设备 token |
@@ -634,7 +650,8 @@ node packages/shared/build.mjs --check
 ### 安装完成后
 
 ```text
-插件已安装。请用 USB-C 数据线连接设备，然后在系统 Chrome/Edge 中完成 Wi-Fi 配网。
+插件已安装。配网页地址：<setup-url>（如果该宿主没有配网页，删掉这一行）。
+请用 USB-C 数据线连接设备，然后在系统 Chrome/Edge 中完成 Wi-Fi 配网。
 Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 ```
 
@@ -660,6 +677,7 @@ Wi-Fi 密码没有进入对话或日志。
 ## 13. 仓库地图
 
 ```text
+AGENTS.md             各宿主 AI Agent 的安装提示词
 dsh-plugin/           DSH Host 插件、配网页、工具
 kimi-code-plugin/     Kimi Code 插件、hooks、setup 服务、daemon
 claude-code-plugin/   Claude Code 插件、hooks、setup 服务、daemon（实验性）

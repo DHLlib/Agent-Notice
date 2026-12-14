@@ -10,11 +10,13 @@
 把 `openclaw-plugin/` 作为本地插件包安装：
 
 ```bash
-openclaw plugins install "<Agent-Notice 绝对路径>/openclaw-plugin" --accept-capabilities
+openclaw plugins install "<Agent-Notice 绝对路径>/openclaw-plugin" --force --accept-capabilities
 openclaw plugins enable agent-notice
-openclaw config set plugins.entries.agent-notice.hooks.allowConversationAccess true --strict-json
-openclaw plugins reload agent-notice
 ```
+
+如果插件之前处于禁用状态，重新安装不会自动把它改回启用，`plugins enable` 这一步不能省略。
+安装后用 `openclaw agent-notice url` 取得配置页地址。`--accept-capabilities` 会接受读取会话
+内容的权限声明；如果 typed hook 没有运行，再检查 `plugins.entries.agent-notice.hooks.allowConversationAccess`。
 
 插件清单：
 
@@ -105,7 +107,7 @@ openclaw agent-notice url
 
 端口来源依次是宿主传入的 `gateway.port`、`OPENCLAW_GATEWAY_PORT` 环境变量、`~/.openclaw/openclaw.json` 的 `gateway.port`、默认 `18789`。
 
-⚠️ **装了没装都返回 200**：Gateway 对未知路径有 SPA 兜底，未安装时访问 `/passport` 会得到 OpenClaw Control UI 的骨架页而不是 404。判断是不是本插件的页面，看标题是否是「AI Passport · OpenClaw 配网」，或检查响应里有没有 `passport-host`。
+⚠️ **装了、被禁用或没装都返回 200**：Gateway 对未知路径有 SPA 兜底，访问 `/passport` 可能得到 OpenClaw Control UI 的骨架页而不是 404。判断是不是本插件的页面，看响应里有没有 `passport-host`：真正的页面 `<title>` 是「AI Passport · 配网」，不是「OpenClaw Control」。
 
 页面复用 `packages/shared/src/web`（与 DSH / Kimi / Claude 同一份），可以完成：串口取设备地址、查看设备是否在线与固件版本、手动填写或清除设备地址。所有写操作都落在 `~/.openclaw/agent-notice.json`。
 

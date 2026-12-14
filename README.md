@@ -29,6 +29,7 @@
 <p align="center">
   <a href="#quick-start"><strong>Install locally</strong></a> ·
   <a href="#supported-agents">Supported agents</a> ·
+  <a href="AGENTS.md">Agent prompts</a> ·
   <a href="docs/AGENT-GUIDE.md">Agent guide</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="firmware/README.md">Firmware</a> ·
@@ -91,8 +92,9 @@ total and **8 sessions per source** on screen (`AGENT_NOTIFY_SOURCE_MAX 4`,
 silent source after 20 seconds, so running all six runtimes at once can evict
 the oldest source.
 
-> **AI agents:** start with [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) for the
-> install, setup, API, verification, and troubleshooting sequence.
+> **AI agents:** if you are asked to install Agent Notice, read [`AGENTS.md`](AGENTS.md)
+> and follow the section for your host. For the full setup, API, verification, and
+> troubleshooting sequence, see [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md).
 
 ## Why
 
@@ -290,11 +292,13 @@ Install [`openclaw-plugin/`](openclaw-plugin) as a local OpenClaw plugin:
 
 ```bash
 openclaw plugins install "<Agent-Notice path>/openclaw-plugin" --force --accept-capabilities
+openclaw plugins enable agent-notice
 ```
 
 `--force` is required because a local path is not a ClawHub source, and
-`--accept-capabilities` approves the conversation-read contract. Installing enables
-the plugin, so no separate `enable` step is needed.
+`--accept-capabilities` approves the conversation-read contract. Reinstalling over an
+existing disabled plugin keeps it disabled, so run `openclaw plugins enable agent-notice`
+to make sure it is active.
 
 The setup page is `http://127.0.0.1:<gateway-port>/passport`; find the port with
 `openclaw gateway status`, or just run `openclaw agent-notice url`. On first run with
@@ -305,8 +309,8 @@ if the device requires one.
 Uninstalling leaves a disabled `plugins.entries.agent-notice` entry behind; remove it
 with `openclaw config unset plugins.entries.agent-notice`. `/passport` returns HTTP 200
 even when the plugin is not installed (the Gateway serves its Control UI for unknown
-paths), so confirm you have the real page by the title "AI Passport · OpenClaw 配网"
-or the presence of `passport-host` in the HTML.
+paths), so confirm you have the real page by the presence of `passport-host` in the
+HTML (its document title is "AI Passport · 配网", not "OpenClaw Control").
 
 The plugin uses `definePluginEntry` and typed `api.on` hooks for
 `session_start` / `before_agent_run` / `agent_end` / `session_end`, plus the
@@ -364,6 +368,7 @@ Start a DSH, Kimi Code, Claude Code, OpenClaw, Hermes, or Codex session and the 
 ## Repository layout
 
 ```text
+AGENTS.md            AI-agent install prompts for each supported host
 dsh-plugin/          DSH Host plugin, setup page, tools, session tracking
 kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experimental)

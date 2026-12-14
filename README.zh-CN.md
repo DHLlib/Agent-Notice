@@ -29,6 +29,7 @@
 <p align="center">
   <a href="#快速开始"><strong>本地安装</strong></a> ·
   <a href="#支持的-agent">支持的 Agent</a> ·
+  <a href="AGENTS.md">Agent 提示词</a> ·
   <a href="docs/AGENT-GUIDE.md">Agent 教程</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="firmware/README.md">固件</a> ·
@@ -77,7 +78,7 @@ DeepSeek Harness、Kimi Code 和 OpenClaw 均已在固件 **0.4.4** 上完成端
 
 其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此六个 runtime 同时运行可能挤掉最旧的来源。
 
-> **AI Agent：** 请从 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md) 开始，里面包含安装、配网、API、验证和排障步骤。
+> **AI Agent：** 如果用户要求你安装 Agent Notice，请先读 [`AGENTS.md`](AGENTS.md)，按自己所在宿主的章节执行；完整的配网、API、验证和排障见 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md)。
 
 ## 为什么做这个
 
@@ -271,13 +272,14 @@ Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，状态与设备配置保�
 
 ```bash
 openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --force --accept-capabilities
+openclaw plugins enable agent-notice
 ```
 
-`--force` 是必需的：本地路径不是 ClawHub 来源；`--accept-capabilities` 用于接受读取会话内容的权限声明。安装时会自动启用插件，不需要再单独执行 `enable`。
+`--force` 是必需的：本地路径不是 ClawHub 来源；`--accept-capabilities` 用于接受读取会话内容的权限声明。如果插件之前处于禁用状态，重新安装会保留禁用状态，需要显式执行 `openclaw plugins enable agent-notice`。
 
 配网页地址是 `http://127.0.0.1:<gateway-port>/passport`；用 `openclaw gateway status` 查看端口，或直接运行 `openclaw agent-notice url`。首次运行时如果没有配置，插件会扫描本地 `/24` 网段并自动写入 `~/.openclaw/agent-notice.json`；token 留空，设备设置了 token 时需要手动补。
 
-卸载后会残留一个被禁用的 `plugins.entries.agent-notice` 配置项，用 `openclaw config unset plugins.entries.agent-notice` 删除。即使没有安装插件，`/passport` 也会返回 HTTP 200（Gateway 对未知路径会返回自己的 Control UI），所以要靠标题 "AI Passport · OpenClaw 配网" 或响应里的 `passport-host` 确认打开的是真正的配网页。
+卸载后会残留一个被禁用的 `plugins.entries.agent-notice` 配置项，用 `openclaw config unset plugins.entries.agent-notice` 删除。即使没有安装插件，`/passport` 也会返回 HTTP 200（Gateway 对未知路径会返回自己的 Control UI），所以要靠响应里的 `passport-host` 确认打开的是真正的配网页；真正的页面 `<title>` 是 "AI Passport · 配网"，不是 "OpenClaw Control"。
 
 插件使用 `definePluginEntry` 和 `api.on` 的
 `session_start` / `before_agent_run` / `agent_end` / `session_end`，
@@ -332,6 +334,7 @@ hook 也会在后台扫描 `/24` 并写入 `~/.codex/agent-notice/config.json`�
 ## 仓库结构
 
 ```text
+AGENTS.md            各宿主 AI Agent 的安装提示词
 dsh-plugin/          DSH 宿主插件、配网页、工具、会话追踪
 kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
