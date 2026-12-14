@@ -79,3 +79,18 @@ test('daemon identity follows the package version', () => {
   assert.equal(pluginStillInstalled(), true)
   assert.equal(normalizeDeviceUrl('192.168.1.20:8080'), 'http://192.168.1.20:8080')
 })
+
+test('the Codex plugin manifest and bundled hooks stay in sync', () => {
+  const pluginManifest = JSON.parse(fs.readFileSync(new URL('../.codex-plugin/plugin.json', import.meta.url), 'utf8'))
+  const packageManifest = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(pluginManifest.name, 'agent-notice')
+  assert.equal(pluginManifest.version, packageManifest.version)
+  assert.equal(pluginManifest.hooks, './hooks/hooks.json')
+
+  const hooks = JSON.parse(fs.readFileSync(new URL('../hooks/hooks.json', import.meta.url), 'utf8')).hooks
+  for (const event of ['SessionStart', 'UserPromptSubmit', 'Stop', 'Interrupt']) {
+    const handler = hooks[event]?.[0]?.hooks?.[0]
+    assert.equal(handler?.type, 'command')
+    assert.match(handler.command, /^\S+ \$\{PLUGIN_ROOT\}\/hooks\/agent-notice\.mjs$/)
+  }
+})

@@ -340,24 +340,30 @@ ChatGPT desktop app (which bundles Codex) or Codex CLI 0.177+, with Node.js 18+ 
 
 ```bash
 node codex-plugin/install.mjs
-node codex-plugin/setup.mjs
 ```
 
-`install.mjs` merges four handlers into `~/.codex/hooks.json` (the first run backs up an
-existing file to `hooks.json.bak`), then grants hook trust through Codex's own app-server RPC:
-Codex silently drops untrusted user hooks and the ChatGPT app shows no review UI, so the
-installer writes `[hooks.state."…"]` itself (`hooks/list` → `config/batchWrite`). `setup.mjs`
-scans the local `/24` for a device when no URL is given; pass `--url http://<ip>:8080`,
-`--token`, or `--clear` to override. If no config exists, the first hook also starts a
-background `/24` scan and writes `~/.codex/agent-notice/config.json`.
+`codex-plugin/` is a Codex plugin package (`.codex-plugin/plugin.json` + bundled
+`hooks/hooks.json`); the repository root carries the local marketplace index
+(`.agents/plugins/marketplace.json`). The installer registers that marketplace, installs
+`agent-notice@agent-notice`, grants the plugin's hooks trust through Codex's app-server RPC
+(`hooks/list` → `config/batchWrite`; plugin hooks are untrusted by default and Codex drops
+them silently, with no review UI in the ChatGPT app), and removes handlers an older version
+wrote to `~/.codex/hooks.json`. The plugin then appears on the ChatGPT Plugins page; restart
+the app if it does not.
+
+The first Codex session after install (and after a plugin update) opens the bundled
+`/passport` setup page in the system browser, where you connect the device over USB-C and
+configure Wi-Fi. Reopen it later with `node codex-plugin/setup-web.mjs --open`, or configure
+without the page: `node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]`
+(`--clear` removes it). If no config exists, the first hook also starts a background `/24`
+scan and writes `~/.codex/agent-notice/config.json`.
 
 Codex events: `SessionStart` → idle (hidden), `UserPromptSubmit` → running, `Stop` → done,
 `Interrupt` → idle. Codex has no error hook and no `SessionEnd`.
 
-Known limitations: Windows hook commands must not contain quotes (Codex splits on spaces and
-does not strip quotes), so paths with spaces are converted to 8.3 short paths; there is no
-setup page; and there are no error or end events. This adapter has not yet been verified in
-the ChatGPT desktop app UI. See [codex-plugin/README.md](codex-plugin/README.md).
+Known limitations: Codex splits hook commands on spaces without stripping quotes, so a
+plugin cache path containing spaces is not supported; there are no error or end events; and
+subagent sessions are not filtered out. See [codex-plugin/README.md](codex-plugin/README.md).
 
 ### 5. Power on
 
@@ -374,7 +380,8 @@ kimi-code-plugin/    Kimi Code plugin, hooks, daemon, device setup
 claude-code-plugin/  Claude Code plugin, hooks, daemon, device setup (experimental)
 openclaw-plugin/     OpenClaw plugin, typed hooks, device config
 hermes-plugin/       Hermes Python plugin, hooks, device config (experimental)
-codex-plugin/        Codex plugin, hooks, install/trust, device setup
+codex-plugin/        Codex plugin package: hooks, install/trust, setup page, device setup
+.agents/plugins/marketplace.json Local Codex marketplace index (plugin path ./codex-plugin)
 firmware/            Firmware patch and apply/build instructions
 setup/               Independent device setup: flasher + Wi-Fi (no Agent required)
 setup/flasher/       Browser flasher and firmware artifacts, served by setup/

@@ -308,22 +308,28 @@ ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，`PATH` 中需有 Node.
 
 ```bash
 node codex-plugin/install.mjs
-node codex-plugin/setup.mjs
 ```
 
-`install.mjs` 把 4 个事件处理器合并进 `~/.codex/hooks.json`（已有文件会在首次运行时备份为
-`hooks.json.bak`），然后授予 hook 信任：Codex 会静默丢弃未信任的用户 hook，而 ChatGPT
-桌面版不显示审查界面，所以安装脚本通过 Codex 自己的 app-server RPC（`hooks/list` →
-`config/batchWrite`）自行写入 `[hooks.state."…"]`。`setup.mjs` 在不给地址时扫描本地 `/24`
-网段；也可以用 `--url http://<ip>:8080`、`--token` 或 `--clear`。没有配置时，第一次触发的
-hook 也会在后台扫描 `/24` 并写入 `~/.codex/agent-notice/config.json`。
+`codex-plugin/` 是一个 Codex 插件包（`.codex-plugin/plugin.json` + 随包的
+`hooks/hooks.json`），仓库根目录的 `.agents/plugins/marketplace.json` 把它登记成本地
+marketplace。安装脚本依次注册该 marketplace、安装 `agent-notice@agent-notice`、通过
+Codex 自己的 app-server RPC（`hooks/list` → `config/batchWrite`）授予插件 hook 信任
+（插件 hook 默认 untrusted，Codex 会静默丢弃它们，ChatGPT 桌面版没有审查界面），并删掉
+旧版写入 `~/.codex/hooks.json` 的 handler。安装后插件会出现在 ChatGPT 的插件页；没看到
+就重启应用。
+
+安装后的第一次 Codex 会话（以及插件更新后的第一次）会自动在系统浏览器打开随包的
+`/passport` 配置页，用 USB-C 数据线连接设备即可配网或保存地址。之后可以用
+`node codex-plugin/setup-web.mjs --open` 重新打开；也可以不用页面直接配置：
+`node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]`（`--clear` 清除）。
+没有配置时，第一次触发的 hook 也会在后台扫描 `/24` 并写入
+`~/.codex/agent-notice/config.json`。
 
 事件映射：`SessionStart` → 空闲（不上屏），`UserPromptSubmit` → 运行中，`Stop` → 完成，
 `Interrupt` → 空闲。Codex 没有错误 hook，也没有 `SessionEnd`。
 
-已知限制：Windows 上 hook 命令不能带引号（Codex 按空格拆分且不剥引号），因此含空格的路径会
-转成 8.3 短路径；没有配网页；没有错误/结束事件。尚未在 ChatGPT 桌面版界面中验证。详见
-[codex-plugin/README.md](codex-plugin/README.md)。
+已知限制：Codex 按空格拆命令且不剥引号，所以插件缓存路径不能含空格；没有错误/结束事件；
+子 Agent 会话不会过滤。详见 [codex-plugin/README.md](codex-plugin/README.md)。
 
 ### 5. 开机
 
@@ -340,7 +346,8 @@ kimi-code-plugin/    Kimi Code 插件、hooks、daemon、设备配置
 claude-code-plugin/  Claude Code 插件、hooks、daemon、设备配置（实验性）
 openclaw-plugin/     OpenClaw 插件、typed hooks、设备配置
 hermes-plugin/       Hermes Python 插件、hooks、设备配置（实验性）
-codex-plugin/        Codex 插件、hooks、安装/信任、设备配置
+codex-plugin/        Codex 插件包：hooks、安装/信任、配置页、设备配置
+.agents/plugins/marketplace.json 本地 Codex marketplace 索引（插件路径 ./codex-plugin）
 firmware/            固件补丁与构建说明
 setup/               独立设备设置：刷机 + Wi-Fi（不依赖 Agent）
 setup/flasher/       浏览器烧录页与固件产物

@@ -1,0 +1,20 @@
+{
+  "name": "agent-notice",
+  "interface": {
+    "displayName": "Agent Notice"
+  },
+  "plugins": [
+    {
+      "name": "agent-notice",
+      "source": {
+        "source": "local",
+        "path": "./codex-plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

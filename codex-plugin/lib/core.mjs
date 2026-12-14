@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { spawn, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import {
   applyEvent as applyBoardEvent,
   buildSnapshot as buildBoardSnapshot,
@@ -11,6 +11,7 @@ import {
 } from '../shared/board.mjs'
 import { createFileConfigStore } from '../shared/config.mjs'
 import { createBoardPusher, normalizeDeviceUrl } from '../shared/protocol.mjs'
+import { launchBackground } from './background.mjs'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
@@ -26,6 +27,7 @@ export const daemonPidPath = path.join(dataDir, 'daemon.pid')
 export const daemonVersionPath = path.join(dataDir, 'daemon.version')
 export const daemonPath = path.join(pluginRoot, 'daemon.mjs')
 export const discoverPath = path.join(pluginRoot, 'discover.mjs')
+export const onboardingMarkerPath = path.join(dataDir, 'onboarding.json')
 
 const LOCK_STALE_MS = 10 * 1000
 const LOCK_WAIT_MS = 2000
@@ -33,6 +35,16 @@ const SESSION_LABEL_MAX = 11
 const PROJECT_LABEL_MAX = 14
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+// 后台子进程需要的环境：Codex 的 WMI 启动方式不会继承 hook 的环境变量，必须显式传入。
+export function pluginEnv() {
+  const env = { CODEX_HOME: codexHome, AGENT_NOTICE_HOME: dataDir }
+  for (const [key, value] of Object.entries(process.env)) {
+    if (key.startsWith('AGENT_NOTICE_') && value !== undefined) env[key] = value
+  }
+  return env
+}
 
 function ensureDataDir() {
   fs.mkdirSync(dataDir, { recursive: true })
@@ -261,18 +273,28 @@ export function ensureDaemon() {
 
   try {
     fs.writeFileSync(daemonVersionPath, identity)
-    const child = spawn(process.execPath, [daemonPath], {
-      cwd: dataDir,
-      detached: true,
-      stdio: 'ignore',
-      env: {
-        ...process.env,
-        CODEX_HOME: codexHome,
-        AGENT_NOTICE_HOME: dataDir,
-      },
+    const launched = launchBackground({
+      name: 'daemon',
+      scriptPath: daemonPath,
+      directory: dataDir,
+      env: pluginEnv(),
     })
-    child.unref()
-    fs.writeFileSync(daemonPidPath, String(child.pid))
+    if (!launched) {
+      fs.rmSync(daemonLockPath, { force: true })
+      fs.rmSync(daemonPidPath, { force: true })
+      fs.rmSync(daemonVersionPath, { force: true })
+      return false
+    }
+    if (process.platform === 'win32') {
+      // WMI 启动的是 cmd 包装进程，真正的 node 进程会自己写 daemon.pid；
+      // 等它出现再释放锁，避免紧接着的 hook 再拉一个 daemon。
+      for (let index = 0; index < 30; index += 1) {
+        if (fs.existsSync(daemonPidPath)) break
+        sleepSync(100)
+      }
+    } else {
+      fs.writeFileSync(daemonPidPath, String(launched))
+    }
     return true
   } catch {
     fs.rmSync(daemonLockPath, { force: true })
@@ -284,23 +306,17 @@ export function ensureDaemon() {
   }
 }
 
-// Codex 没有配置页：第一次没有配置时后台扫一遍 /24，找到设备就把地址写进 config.json。
+// 第一次没有配置时后台扫一遍 /24，找到设备就把地址写进 config.json。
 export function maybeStartDiscovery() {
   if (loadConfig()) return false
   try {
     ensureDataDir()
-    const child = spawn(process.execPath, [discoverPath], {
-      cwd: dataDir,
-      detached: true,
-      stdio: 'ignore',
-      env: {
-        ...process.env,
-        CODEX_HOME: codexHome,
-        AGENT_NOTICE_HOME: dataDir,
-      },
-    })
-    child.unref()
-    return true
+    return launchBackground({
+      name: 'discover',
+      scriptPath: discoverPath,
+      directory: dataDir,
+      env: pluginEnv(),
+    }) !== 0
   } catch {
     return false
   }

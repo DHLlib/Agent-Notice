@@ -1,79 +1,26 @@
 #!/usr/bin/env node
-// 注册 Codex hooks 并授予信任。
+// 把 codex-plugin 作为 Codex 插件安装。
 //
-// Codex 0.15x 起：用户级 hooks.json 里的 hook 在 codex app-server 下默认是 untrusted，
-// 会被静默丢弃；ChatGPT 桌面版不提供审查界面。这里走 Codex 自己的 app-server RPC
-// （hooks/list → config/batchWrite，和 TUI 的「Trust all」同一套）把信任写进 config.toml。
+// 1. 注册仓库根目录的本地 marketplace（.agents/plugins/marketplace.json）
+// 2. 安装 agent-notice@agent-notice
+// 3. 通过 Codex app-server RPC 授予插件 hook 信任
+//    （插件 hook 默认 untrusted，未信任的 hook 会被静默丢弃；ChatGPT 桌面版没有审查界面）
+// 4. 迁移：删除旧版写到 ~/.codex/hooks.json 的 user 级 handler，避免同一事件触发两次
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
-import { codexHome, daemonIdentity, pluginRoot } from './lib/core.mjs'
+import { codexHome, pluginRoot } from './lib/core.mjs'
 
-const HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'Stop', 'Interrupt']
-const hookEntry = path.join(pluginRoot, 'hooks', 'agent-notice.mjs')
-const hooksFile = path.join(codexHome, 'hooks.json')
+const repoRoot = path.resolve(pluginRoot, '..')
+const marketplaceFile = path.join(repoRoot, '.agents', 'plugins', 'marketplace.json')
+const marketplaceName = 'agent-notice'
+const PLUGIN_REF = `${marketplaceName}@${marketplaceName}`
+const hooksConfigFile = path.join(codexHome, 'config.toml')
+const legacyHooksFile = path.join(codexHome, 'hooks.json')
 
-function shortPath(value) {
-  if (process.platform !== 'win32' || !/\s/.test(value)) return value
-  const result = spawnSync('cmd', ['/d', '/s', '/c', `for %I in ("${value}") do @echo %~sI`], {
-    encoding: 'utf8',
-    windowsHide: true,
-  })
-  const short = (result.stdout || '').trim().split(/\r?\n/).pop()?.trim()
-  return short || value
-}
-
-function hookCommand() {
-  const node = shortPath(process.execPath)
-  const entry = shortPath(hookEntry)
-  if (process.platform === 'win32') {
-    // Codex 在 Windows 上按空格拆命令行、不剥引号（实测带引号会 Failed），
-    // 所以路径有空格时先换成 8.3 短路径。
-    if (/\s/.test(node) || /\s/.test(entry)) {
-      throw new Error(
-        'hook 路径仍含空格，Codex 在 Windows 上无法执行带引号的命令。请把仓库或 Node.js 换到无空格路径。',
-      )
-    }
-    return `${node} ${entry}`
-  }
-  return `${JSON.stringify(node)} ${JSON.stringify(entry)}`
-}
-
-function installHooks(command) {
-  let config = {}
-  if (fs.existsSync(hooksFile)) {
-    config = JSON.parse(fs.readFileSync(hooksFile, 'utf8'))
-    if (!fs.existsSync(`${hooksFile}.bak`)) fs.copyFileSync(hooksFile, `${hooksFile}.bak`)
-  }
-  if (!config || typeof config !== 'object' || Array.isArray(config)) config = {}
-
-  let added = 0
-  if (!config.hooks || typeof config.hooks !== 'object') config.hooks = {}
-  for (const event of HOOK_EVENTS) {
-    const groups = Array.isArray(config.hooks[event]) ? config.hooks[event] : (config.hooks[event] = [])
-    const present = groups.some((group) =>
-      (Array.isArray(group?.hooks) ? group.hooks : []).some(
-        (handler) => typeof handler?.command === 'string' && handler.command.includes('hooks' + path.sep + 'agent-notice.mjs'),
-      ),
-    )
-    if (present) continue
-    groups.push({
-      hooks: [
-        {
-          type: 'command',
-          command,
-          ...(process.platform === 'win32' ? { command_windows: command } : {}),
-          timeout: 15,
-        },
-      ],
-    })
-    added += 1
-  }
-
-  fs.mkdirSync(codexHome, { recursive: true })
-  fs.writeFileSync(hooksFile, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
-  return added
+function isOurHookCommand(command) {
+  return typeof command === 'string' && command.replace(/\\/g, '/').includes('hooks/agent-notice.mjs')
 }
 
 function findCodexBinary() {
@@ -102,6 +49,65 @@ function findCodexBinary() {
     }
   })
 }
+
+function runCodex(binary, args, { allowFail = false } = {}) {
+  const result = spawnSync(binary, args, { encoding: 'utf8', windowsHide: true, timeout: 120000 })
+  if (result.error) throw result.error
+  if (result.status !== 0 && !allowFail) {
+    const detail = `${result.stderr || ''}${result.stdout || ''}`.trim()
+    throw new Error(`codex ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`)
+  }
+  return result
+}
+
+function configHas(text, pattern) {
+  return new RegExp(pattern, 'm').test(text)
+}
+
+// ---------------------------------------------------------------- legacy hooks
+
+function removeLegacyUserHooks() {
+  if (!fs.existsSync(legacyHooksFile)) return { removed: 0, remaining: 0 }
+  let config
+  try {
+    config = JSON.parse(fs.readFileSync(legacyHooksFile, 'utf8'))
+  } catch {
+    return { removed: 0, remaining: 0 }
+  }
+  if (!config || typeof config !== 'object' || !config.hooks || typeof config.hooks !== 'object') {
+    return { removed: 0, remaining: 0 }
+  }
+
+  let removed = 0
+  let remaining = 0
+  for (const [event, groups] of Object.entries(config.hooks)) {
+    if (!Array.isArray(groups)) continue
+    const keptGroups = []
+    for (const group of groups) {
+      const handlers = Array.isArray(group?.hooks) ? group.hooks : []
+      const kept = handlers.filter((handler) => {
+        if (isOurHookCommand(handler?.command)) {
+          removed += 1
+          return false
+        }
+        return true
+      })
+      remaining += kept.length
+      if (kept.length > 0) keptGroups.push({ ...group, hooks: kept })
+    }
+    config.hooks[event] = keptGroups
+  }
+
+  if (removed > 0) {
+    if (!fs.existsSync(`${legacyHooksFile}.bak`)) {
+      fs.copyFileSync(legacyHooksFile, `${legacyHooksFile}.bak`)
+    }
+    fs.writeFileSync(legacyHooksFile, `${JSON.stringify(config, null, 2)}\n`, 'utf8')
+  }
+  return { removed, remaining }
+}
+
+// ---------------------------------------------------------------- app-server RPC
 
 function startAppServer(binary) {
   const child = spawn(binary, ['app-server'], {
@@ -148,50 +154,45 @@ function startAppServer(binary) {
   return { child, request, notify }
 }
 
-async function grantTrust() {
-  const binary = findCodexBinary()
-  if (!binary) return { ok: false, reason: '未找到 codex 可执行文件；可用 CODEX_BIN 指定' }
-
+async function listAndTrustPluginHooks(binary) {
   const client = startAppServer(binary)
   try {
     await client.request('initialize', {
-      clientInfo: { name: 'agent-notice-codex', title: 'Agent Notice', version: daemonIdentity() },
+      clientInfo: { name: 'agent-notice-install', title: 'Agent Notice', version: '0.1.0' },
       capabilities: { experimentalApi: true },
     })
     client.notify('initialized', {})
 
     const list = async () => {
-      const result = await client.request('hooks/list', { cwds: [process.cwd()] })
-      const found = []
+      const result = await client.request('hooks/list', { cwds: [repoRoot] })
+      const hooks = []
       for (const entry of result?.data ?? []) {
         for (const hook of entry?.hooks ?? []) {
-          if (typeof hook?.command === 'string' && hook.command.includes(hookEntry)) found.push(hook)
+          if (hook?.pluginId === PLUGIN_REF) hooks.push(hook)
         }
       }
-      return found
+      return hooks
     }
 
-    const hooks = await list()
-    if (hooks.length === 0) return { ok: false, reason: 'hooks/list 没有返回刚注册的 hook，可能未加载 hooks.json' }
-    const untrusted = hooks.filter((hook) => hook.trustStatus === 'untrusted' || hook.trustStatus === 'modified')
-    if (untrusted.length === 0) {
-      return { ok: true, already: true, count: hooks.length, binary }
+    let hooks = await list()
+    if (hooks.length === 0) {
+      return { ok: false, reason: `hooks/list 没有看到 ${PLUGIN_REF} 的 hook；插件可能未安装，或桌面版需要重启后重试` }
     }
-
-    const value = {}
-    for (const hook of untrusted) value[hook.key] = { trusted_hash: hook.currentHash }
-    await client.request('config/batchWrite', {
-      edits: [{ keyPath: 'hooks.state', value, mergeStrategy: 'upsert' }],
-      reloadUserConfig: true,
-    })
-
-    const after = await list()
-    const stillUntrusted = after.filter((hook) => hook.trustStatus !== 'trusted')
+    const untrusted = hooks.filter((hook) => hook.trustStatus !== 'trusted')
+    if (untrusted.length > 0) {
+      const value = {}
+      for (const hook of untrusted) value[hook.key] = { trusted_hash: hook.currentHash }
+      await client.request('config/batchWrite', {
+        edits: [{ keyPath: 'hooks.state', value, mergeStrategy: 'upsert' }],
+        reloadUserConfig: true,
+      })
+      hooks = await list()
+    }
+    const stillUntrusted = hooks.filter((hook) => hook.trustStatus !== 'trusted')
     return {
       ok: stillUntrusted.length === 0,
-      count: after.length,
-      binary,
-      reason: stillUntrusted.length ? `${stillUntrusted.length} 个 hook 仍未信任` : undefined,
+      count: hooks.length,
+      reason: stillUntrusted.length ? `${stillUntrusted.length} 个插件 hook 仍未信任` : undefined,
     }
   } finally {
     try { client.child.kill() } catch {}
@@ -199,22 +200,59 @@ async function grantTrust() {
 }
 
 async function main() {
-  const command = hookCommand()
-  const added = installHooks(command)
-  console.log(`hooks: ${hooksFile}（新增 ${added} 个事件处理器）`)
-  console.log(`command: ${command}`)
-
-  const trust = await grantTrust()
-  if (trust.ok) {
-    console.log(trust.already ? `trust: 已信任（${trust.count} 个 hook）` : `trust: 已授予（${trust.count} 个 hook）`)
-  } else {
-    console.error(`trust: 未完成 — ${trust.reason}`)
-    console.error('Codex 会静默跳过未信任的 hook；修复后再运行一次本脚本。')
-    process.exitCode = 1
-    return
+  if (!fs.existsSync(marketplaceFile)) {
+    throw new Error(`找不到 marketplace 清单：${marketplaceFile}（请在仓库检出的 codex-plugin/ 下运行）`)
+  }
+  const binary = findCodexBinary()
+  if (!binary) {
+    throw new Error('未找到 codex 可执行文件；可用 CODEX_BIN 指定路径')
   }
 
-  console.log('下一步：node setup.mjs（或直接跑一轮会话，首次会自动扫描局域网）')
+  // 1) 本地 marketplace
+  const config = fs.existsSync(hooksConfigFile) ? fs.readFileSync(hooksConfigFile, 'utf8') : ''
+  if (!configHas(config, `^\\[marketplaces\\.${marketplaceName}\\]`)) {
+    const added = runCodex(binary, ['plugin', 'marketplace', 'add', repoRoot], { allowFail: true })
+    if (added.status !== 0) {
+      const detail = `${added.stderr || ''}${added.stdout || ''}`.trim()
+      throw new Error(`注册本地 marketplace 失败${detail ? `: ${detail}` : ''}`)
+    }
+    console.log(`marketplace: ${repoRoot}`)
+  } else {
+    console.log(`marketplace: 已注册（${marketplaceName}）`)
+  }
+
+  // 2) 安装或更新插件
+  const pluginConfig = fs.existsSync(hooksConfigFile) ? fs.readFileSync(hooksConfigFile, 'utf8') : ''
+  const added = runCodex(binary, ['plugin', 'add', PLUGIN_REF], { allowFail: true })
+  if (added.status !== 0) {
+    const detail = `${added.stderr || ''}${added.stdout || ''}`.trim()
+    if (!configHas(pluginConfig, `^\\[plugins\\."${PLUGIN_REF}"\\]`)) {
+      throw new Error(`安装插件失败${detail ? `: ${detail}` : ''}`)
+    }
+    console.log(`plugin: 已安装（${PLUGIN_REF}）`)
+  } else {
+    console.log(`plugin: ${PLUGIN_REF} 已安装或已更新`)
+  }
+
+  // 3) 授予钩子信任（必须在插件安装之后）
+  const trust = await listAndTrustPluginHooks(binary)
+  if (!trust.ok) {
+    throw new Error(`hook 信任未完成：${trust.reason}`)
+  }
+  console.log(`hooks: ${trust.count} 个插件 hook 已信任`)
+
+  // 4) 迁移：移除旧版 user 级 hooks
+  const legacy = removeLegacyUserHooks()
+  if (legacy.removed > 0) {
+    console.log(`legacy hooks: 从 ~/.codex/hooks.json 移除 ${legacy.removed} 个旧 handler（备份为 hooks.json.bak）`)
+    if (legacy.remaining > 0) {
+      console.log(`legacy hooks: 文件里还有 ${legacy.remaining} 个其它 handler；它们的信任记录可能需要重新确认`)
+    }
+  }
+
+  console.log('')
+  console.log('下一步：启动一个 Codex 会话。首次会自动在系统浏览器打开 /passport 配置页；')
+  console.log('如果插件页没有显示 Agent Notice，重启 ChatGPT 应用后再看。')
 }
 
 main().catch((error) => {

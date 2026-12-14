@@ -141,23 +141,25 @@
 
    ```bash
    node codex-plugin/install.mjs
-   node codex-plugin/setup.mjs
    ```
 
-2. `install.mjs` 会注册 hooks 并授予信任；`setup.mjs` 会查找设备并保存配置。如果 `setup.mjs` 扫描不到设备而进入交互输入，不要卡住，让用户提供设备 IP，然后运行：
+   该脚本把本仓库注册为本地 Codex marketplace、安装 `agent-notice@agent-notice` 插件、授予插件 hook 信任，并清理旧版写在 `~/.codex/hooks.json` 里的 handler。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，让用户重启 ChatGPT 应用。
+
+2. 启动一个 Codex 会话。安装后的第一次会话会自动在系统浏览器打开 `/passport` 配置页，让用户用 USB-C 数据线连接设备配网或保存地址。之后想重新打开：
+
+   ```bash
+   node codex-plugin/setup-web.mjs --open
+   ```
+
+   也可以不用页面，直接写配置：
 
    ```bash
    node codex-plugin/setup.mjs --url http://<device-ip>:8080
    ```
 
-3. Codex **没有配网页**，不要给用户 `/passport` 地址。使用 ChatGPT 桌面版时，安装后需要重启应用；使用 Codex CLI 时新开会话。之后验证：
-
-   ```text
-   ~/.codex/agent-notice/state.json
-   ```
-
-   真实会话后该文件应存在并更新。
-4. 返回 hook 安装结果、设备配置结果和仍未完成的步骤。
+3. 如果扫描不到设备而进入交互输入，不要卡住，让用户提供设备 IP，然后运行上一条命令。
+4. 验证：真实 Codex 会话后，`~/.codex/agent-notice/state.json` 应存在并更新；如果没有更新，检查 `~/.codex/config.toml` 中 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），并确认安装后重启过 ChatGPT。
+5. 返回插件安装结果、设备配置结果和仍需用户完成的步骤。
 
 ---
 

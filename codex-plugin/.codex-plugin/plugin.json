@@ -1,0 +1,18 @@
+{
+  "name": "agent-notice",
+  "version": "0.1.0",
+  "description": "Push Codex session state to a FoloToy AI Passport board.",
+  "author": {
+    "name": "DHLlib"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/DHLlib/Agent-Notice",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Agent Notice",
+    "shortDescription": "Show Codex sessions on an AI Passport board",
+    "longDescription": "Tracks Codex session lifecycle with plugin hooks and pushes the project, session label, and running/done state to a FoloToy AI Passport on your local network. No assistant reply text is sent.",
+    "developerName": "DHLlib",
+    "category": "Productivity"
+  }
+}

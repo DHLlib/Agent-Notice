@@ -2,20 +2,25 @@
 
 把 OpenAI Codex 的会话状态推送到 FoloToy AI Passport 的实体看板。
 
+**这是一个 Codex 插件包**：清单在 `.codex-plugin/plugin.json`，事件由随包的
+`hooks/hooks.json` 采集，安装后在 ChatGPT 的插件页可见。仓库根目录的
+`.agents/plugins/marketplace.json` 把它登记为本地 marketplace `agent-notice`。
+不再向 `~/.codex/hooks.json` 写用户级 hook。
+
 ```text
-Codex hooks
+Codex 插件 hooks
   → state.json
   → agent-notice daemon（5 秒心跳）
   → http://<device>:8080/api/v1/sessions
   → 看板：Codex/项目、会话、运行/完成/失败
 ```
 
-用 Codex 自己的 hooks 拿事件：`SessionStart`、`UserPromptSubmit`、`Stop`、`Interrupt`。状态机、看板协议、配置存储、局域网发现都复用 `packages/shared`，本插件只做 payload 映射和 Codex 侧的安装。
+状态机、看板协议、配置存储、局域网发现、设置服务器都复用 `packages/shared`，本插件只做 payload 映射、Codex 侧安装与配置页。
 
 ## 要求
 
 - ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+
-- Node.js 18+
+- Node.js 18+（hook 命令用 `node`，必须能在 `PATH` 里找到）
 - 已刷入固件 0.4.4+ 的 AI Passport，与电脑在同一 2.4 GHz 局域网
 
 ## 安装
@@ -26,24 +31,37 @@ Codex hooks
 node codex-plugin/install.mjs
 ```
 
-它会做两件事：
+脚本依次：
 
-1. 把 4 个事件处理器合并进 `~/.codex/hooks.json`（已有内容保留，第一次会先备份成 `hooks.json.bak`）；
-2. **授予 hook 信任**。Codex 0.15x 起，用户级 `hooks.json` 的 hook 默认是 `untrusted`，在 `codex app-server` / 桌面版下会被**静默丢弃**；ChatGPT 桌面版不提供审查界面。这里走 Codex 自己的 RPC——`initialize` → `hooks/list` 拿每个 hook 的 `key` 与 `currentHash` → `config/batchWrite` 写 `hooks.state.<key>.trusted_hash` → 再 `hooks/list` 确认 `trustStatus == trusted`——和 TUI 的「Trust all」是同一套流程。
+1. 注册本地 marketplace（`codex plugin marketplace add <仓库根目录>`，已注册则跳过）；
+2. 安装插件 `agent-notice@agent-notice`（已安装则跳过）；
+3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任：`initialize` → `hooks/list` 取每个 hook 的 `key` 与 `currentHash` → `config/batchWrite` 写 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`。**插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook，而 ChatGPT 桌面版没有审查界面**，所以这一步不能省；
+4. 迁移：如果旧版曾把 handler 写进 `~/.codex/hooks.json`，把它们删掉（原文件备份为 `hooks.json.bak`），避免同一事件被触发两次。
 
-脚本需要找到 codex 可执行文件；找不到时用 `CODEX_BIN` 指定路径。
+脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
 
-### 配置设备地址
+## 配置设备
+
+插件自带 `/passport` 配置页（`setup-web.mjs` + 生成到 `setup-page/` 的静态页面，页面与其它宿主的设置页同一份源）。
+
+- **安装后的第一次会话**（以及插件版本更新后的第一次）会自动在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
+- 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
+- 也可以不用页面，直接写地址：
 
 ```bash
-node codex-plugin/setup.mjs
+node codex-plugin/setup.mjs --url http://<device-ip>:8080 [--token <token>]
+node codex-plugin/setup.mjs --clear
 ```
 
-- 不带参数：先扫本机 `/24` 找 `AI Passport`，找到就用；找不到再交互询问；
-- `--url http://192.168.1.20:8080 [--token ...]`：直接检查 `/api/v1/health` 并保存；
-- `--clear`：清掉配置。
+配置保存在 `~/.codex/agent-notice/config.json`。没有配置时，第一次触发的 hook 还会在后台扫描 `/24` 并自动写入（只负责 IP，不猜 token）。环境变量优先于配置文件：
 
-也可以在会话里什么都不做——第一次 hook 发现没有配置时，会在后台扫一遍局域网并自动写入 `~/.codex/agent-notice/config.json`。
+```text
+AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
+AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
+AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
+```
+
+`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。
 
 ## 事件映射
 
@@ -63,22 +81,25 @@ node codex-plugin/setup.mjs
 ```text
 ~/.codex/agent-notice/config.json     # deviceUrl / token
 ~/.codex/agent-notice/state.json      # 会话状态
+~/.codex/agent-notice/onboarding.json # 配置页自动打开记录
 ~/.codex/agent-notice/daemon.pid      # 5 秒心跳进程
-~/.codex/agent-notice/daemon.lock
-~/.codex/agent-notice/daemon.version
-~/.codex/hooks.json                   # 4 个事件处理器
-~/.codex/config.toml                  # [hooks.state."…"] trusted_hash（由 Codex 的 RPC 写入）
+~/.codex/agent-notice/setup-web.json  # 配置页服务（运行时）
+~/.codex/config.toml                  # [marketplaces.agent-notice]、[plugins."agent-notice@agent-notice"]、[hooks.state."…"] trusted_hash
+~/.codex/hooks.json                   # 不再写入；旧版 handler 会被 install.mjs 清理
 ```
-
-环境变量：`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录。`AGENT_NOTICE_DEVICE_URL` / `AGENT_NOTICE_TOKEN` 优先于配置文件（和其它宿主一致）。
 
 ## 已知限制
 
-- **Windows 上 hook 命令不能带引号**：Codex 按空格拆命令行且不剥引号，带引号会 `Failed`。安装脚本在路径含空格时会先转成 8.3 短路径；转不了就报错，要求换到无空格路径。
-- 没有配网页：Codex 不提供本地页面宿主。地址来自自动发现、`setup.mjs` 或环境变量。
-- 没有错误事件：Codex 的 hooks 不区分失败结束，插件无法把某次会话标成失败。
-- 标签只能用首条 prompt；Codex hooks 不暴露会话标题。
-- 子 Agent 的事件也会经过 hooks；目前没有区分，主会话与子会话会各自占一行（Codex 的 `SessionStart` 没有 Claude 那样的 `agent_id` 标记）。
+- **Windows 上 hook 命令不能带引号**：Codex 按空格拆命令行且不剥引号；插件 hook 用 `node ${PLUGIN_ROOT}/hooks/agent-notice.mjs`，所以插件缓存路径（即用户目录）含空格时无法执行。
+- 没有错误事件，也没有 `SessionEnd`：`Stop` 无法区分成功和失败，插件无法把某次会话标成失败。
+- 标签只能取首条 prompt；Codex hooks 不暴露会话标题。
+- 子 Agent 的事件也会经过 hooks；目前无法区分，主会话与子会话会各自占一行。
+- 安装插件后必须再跑一次 `install.mjs`（或等效的信任授予）——插件 hook 无法自签名信任。
+- 修改插件目录里的任何文件都会改变 Codex 记录的插件内容哈希，使 hook 变回未信任；改完重新跑 `node codex-plugin/install.mjs` 即可。
+
+## 实现说明：后台进程
+
+daemon（5 秒心跳）和 `/passport` 配置页服务都必须在 hook 结束后继续运行。Windows 上 Codex 会把 hook 及其后代放进同一个 job：hook 里用 `detached: true` 直接 spawn 的子进程仍会被等到超时（`hook: … Failed`，耗时约等于 hook timeout）并随 job 一起杀掉。因此 `lib/background.mjs` 在 Windows 上先写一个 `.cmd` 包装脚本，再用 WMI 的 `Win32_Process.Create` 启动，进程不属于 hook 的 job；POSIX 仍然用 detached spawn。CI 在 Linux 上只验证共享代码和状态机，Windows 的这条启动路径需要在真机上验证。
 
 ## 测试
 
@@ -91,12 +112,18 @@ node --test codex-plugin/test/core.test.mjs
 ## 文件
 
 ```text
-install.mjs            注册 ~/.codex/hooks.json + 通过 app-server RPC 授予信任
-setup.mjs              设备地址/token 配置（--url / --token / --clear，或自动发现）
-daemon.mjs             thin launcher；5 秒循环在 shared/daemon.mjs
-discover.mjs           后台 /24 发现，找到就写 config.json
-hooks/agent-notice.mjs hook 入口；读 stdin，写状态，必要时拉起 daemon
-lib/core.mjs           payload → 统一事件；状态、配置、daemon 管理
-shared/                由 build.mjs 从 packages/shared 复制（勿手改）
-test/core.test.mjs     事件映射与标签/项目名规则
+.codex-plugin/plugin.json   插件清单（名称、版本、interface、hooks 入口）
+hooks/hooks.json            4 个事件 → node ${PLUGIN_ROOT}/hooks/agent-notice.mjs
+hooks/agent-notice.mjs      hook 入口；读 stdin，写状态，必要时拉起 daemon，首次自动打开配置页
+lib/core.mjs                payload → 统一事件；状态、配置、daemon 管理
+lib/background.mjs          后台进程启动（Windows 走 WMI，POSIX 走 detached spawn）
+lib/onboarding.mjs          首次会话自动打开配置页（按安装身份记录，不重复弹）
+setup-web.mjs               /passport 配置页服务（shared/setup-server）
+setup-page/                 配置页生成产物（build.mjs，勿手改）
+setup.mjs                   设备地址/token 配置（--url / --token / --clear，或自动发现）
+install.mjs                 marketplace 注册 + 插件安装 + hook 信任 + 旧版用户级 hooks 迁移
+daemon.mjs                  thin launcher；5 秒循环在 shared/daemon.mjs
+discover.mjs                后台 /24 发现，找到就写 config.json
+shared/                     由 build.mjs 从 packages/shared 复制（勿手改）
+test/core.test.mjs          事件映射与标签/项目名规则
 ```

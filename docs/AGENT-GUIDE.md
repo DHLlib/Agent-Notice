@@ -56,7 +56,7 @@
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
 | 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），先 `node codex-plugin/install.mjs` 再 `node codex-plugin/setup.mjs` |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`；首次会话自动打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -394,6 +394,11 @@ Hermes 接入**没有配网页**：设备地址只能走环境变量、自动发
 
 ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，Node.js 18+ 在 `PATH` 中。
 
+接入以 **Codex 插件包**形式提供：`codex-plugin/` 本身是插件（清单在
+`.codex-plugin/plugin.json`，事件来自随包的 `hooks/hooks.json`），仓库根目录的
+`.agents/plugins/marketplace.json` 把它登记为本地 marketplace `agent-notice`。
+不再向 `~/.codex/hooks.json` 写用户级 hook。
+
 ### 7.1 安装
 
 在仓库根目录执行：
@@ -402,36 +407,37 @@ ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+，Node.js 18+ 在 `PATH`
 node codex-plugin/install.mjs
 ```
 
-脚本做两件事：
+脚本依次：
 
-1. 把 `SessionStart`、`UserPromptSubmit`、`Stop`、`Interrupt` 四个事件处理器合并进 `~/.codex/hooks.json`；已有内容保留，首次运行会把原文件备份成 `~/.codex/hooks.json.bak`。
-2. 授予 hook 信任。Codex 会静默丢弃未信任的用户级 hook，而 ChatGPT 桌面版不提供审查界面，脚本无法等用户在应用里点确认；因此它通过 Codex 自己的 app-server RPC（`initialize` → `hooks/list` 取 `key` 与 `currentHash` → `config/batchWrite` 写入 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`）完成与 TUI「Trust all」相同的信任流程。
+1. 注册本地 marketplace（`codex plugin marketplace add <仓库根目录>`，已注册则跳过）；
+2. 安装插件 `agent-notice@agent-notice`（已安装则跳过）；
+3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任（`initialize` → `hooks/list` 取 `key` 与 `currentHash` → `config/batchWrite` 写入 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`）。插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook，而 ChatGPT 桌面版不提供审查界面，所以这一步不能省；
+4. 迁移：如果旧版曾把 handler 写进 `~/.codex/hooks.json`，把它们删掉（先备份为 `hooks.json.bak`），避免同一事件触发两次。
 
-信任结果保存在 `~/.codex/config.toml` 的 `[hooks.state."…"]` 段中。脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。
+信任结果保存在 `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]`。脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
 
 ### 7.2 配置设备
 
-Codex 不提供本地页面宿主，没有配网页。在仓库根目录执行：
+插件自带 `/passport` 配置页：`setup-web.mjs` 使用 shared 的 setup-server，页面是生成到 `codex-plugin/setup-page/` 的静态文件，随插件包分发。
 
-```bash
-node codex-plugin/setup.mjs
-```
-
-不带参数时扫描本机 `/24` 网段寻找 `AI Passport`，找到就直接保存到 `~/.codex/agent-notice/config.json`；找不到再交互询问。也可以显式指定：
+- 安装后的第一次会话（以及每次插件版本更新后的第一次）会自动在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
+- 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
+- 也可以不用页面，直接写配置：
 
 ```bash
 node codex-plugin/setup.mjs --url http://<device-ip>:8080 --token <token>
 node codex-plugin/setup.mjs --clear
 ```
 
-没有配置时，第一次触发的 hook 会在后台扫描 `/24` 并自动写入 `~/.codex/agent-notice/config.json`。自动发现只负责 IP，不猜 token；设备设了 token 时需手动补上。也可以用环境变量覆盖（优先于配置文件）：
+配置保存在 `~/.codex/agent-notice/config.json`。没有配置时，第一次触发的 hook 还会在后台扫描 `/24` 并自动写入（只负责 IP，不猜 token）。环境变量优先于配置文件：
 
 ```text
 AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
 AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
+AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 ```
 
-`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。该目录中有 `config.json`、`state.json` 以及 daemon 的 `daemon.pid` 等文件。
+`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。该目录中有 `config.json`、`state.json`、`onboarding.json` 以及 daemon 的 `daemon.pid` 等文件。
 
 ### 7.3 事件映射
 
@@ -448,8 +454,7 @@ AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 
 ### 7.4 限制
 
-- **Windows 上 hook 命令不能带引号**：Codex 按空格拆命令行且不剥引号；安装脚本在路径含空格时会先转成 8.3 短路径，转不了就报错，要求换到无空格路径。
-- 没有配网页：设备地址只能来自自动发现、`setup.mjs` 或环境变量。
+- **Windows 上 hook 命令不能带引号**：Codex 按空格拆命令行且不剥引号；插件 hook 用 `node ${PLUGIN_ROOT}/hooks/agent-notice.mjs`，插件缓存路径含空格时无法执行——目前不支持这种安装路径。
 - 没有错误事件，也没有 `SessionEnd`：`Stop` 无法区分成功和失败，插件无法把某次会话标成失败。
 - 标签只能取第一条 prompt；Codex hooks 不暴露会话标题。
 - 子 Agent 的事件也会经过 hooks；Codex 的 `SessionStart` 没有 Claude 那样的 `agent_id` 标记，目前无法区分，主会话与子会话会各自占一行。
@@ -469,9 +474,9 @@ node --test codex-plugin/test/core.test.mjs
 ~/.codex/agent-notice/config.json
 ```
 
-`state.json` 应在会话后存在并随 `UserPromptSubmit` / `Stop` 更新；设备上应出现 `Codex/项目`。如果 `hooks.json` 已写入但 `state.json` 不更新，按「排障」检查 `~/.codex/config.toml` 中的 `[hooks.state."…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），以及安装后是否重启过 ChatGPT 桌面版。
+`state.json` 应在会话后存在并随 `UserPromptSubmit` / `Stop` 更新；设备上应出现 `Codex/项目`。如果插件已安装但 `state.json` 不更新，按「排障」检查 `~/.codex/config.toml` 中的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），以及安装后是否重启过 ChatGPT 桌面版。
 
-已在 ChatGPT 桌面版与 Codex CLI 上验证：hook 安装、信任授予、真实会话状态 `running` → `done`、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
+已在 ChatGPT 桌面版与 Codex CLI 上验证：插件安装（本地 marketplace → 插件页）、插件 hook 信任授予、真实会话状态 `running` → `done`、首次会话自动打开 `/passport` 配置页、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
 
 ---
 
@@ -593,7 +598,7 @@ yield end 保持 `running`，避免长会话反复出现 done → running → do
 全部通过才算完成：
 
 - [ ] DSH / Kimi / Claude Code / OpenClaw / Hermes / Codex 插件已安装并启用
-- [ ] 配网页已在系统浏览器打开过（Hermes 和 Codex 没有配网页，跳过）
+- [ ] 配网页已在系统浏览器打开过（Hermes 没有配网页，跳过）
 - [ ] 设备已连接 2.4 GHz Wi-Fi
 - [ ] `GET /api/v1/health` 返回 `ok: true`
 - [ ] DSH health 返回 `configured: true`，或对应宿主的配置文件已写入
@@ -638,7 +643,7 @@ node packages/shared/build.mjs --check
 | 413 body too large | 请求体是否超过 2048 字节 | 减少 session 数量或缩短标签 |
 | Kimi 重装报 `EBUSY` | daemon 是否占用插件目录 | 先 `daemon.mjs --stop` 再重装 |
 | Kimi hook 5 秒超时 | 插件版本是否过旧 | 更新插件；推送由 daemon 负责 |
-| Codex hook 装了但没反应 | `~/.codex/config.toml` 的 `[hooks.state."…"]` 是否带 `trusted_hash`；安装后是否重启过 ChatGPT 桌面版 | 未信任的 hook 会被 Codex 静默丢弃；重新运行 `node codex-plugin/install.mjs` 授予信任，再重启应用 |
+| Codex 插件 hook 装了但没反应 | `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:…"]` 是否带 `trusted_hash`；安装后是否重启过 ChatGPT 桌面版 | 未信任的 hook 会被 Codex 静默丢弃；重新运行 `node codex-plugin/install.mjs` 授予信任，再重启应用 |
 | setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | 退出条件只有三个：页面关闭后 30 分钟无请求、插件文件被删除后 ≤5 秒、进程被显式结束；都不是就先怀疑旧版本 |
 | 配网页关掉后串口仍被占用 | 配置页是否还开着、后端是否已经停了 | 配置页在连续 3 次健康检查失败后会主动断开串口；否则先关页面或结束 setup 进程，再重连 |
 | `/agent-notice:setup` 很慢 | Kimi 模型首 token 延迟 | 看 Kimi 日志；插件脚本只占约 1 秒 |
@@ -663,7 +668,7 @@ Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 在 Kimi Code / Claude Code 中执行 /agent-notice:setup，
 或在 OpenClaw 中运行 openclaw agent-notice url 后打开那个地址。
 Hermes 没有配网页：设置 AGENT_NOTICE_DEVICE_URL，或让它自动发现。
-Codex 也没有配网页：运行 node codex-plugin/setup.mjs，或让第一次 hook 在后台自动发现。
+Codex 的配置页会在安装后的首次会话自动打开；也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs 直接写设备地址。
 ```
 
 ### 验证完成
@@ -684,7 +689,8 @@ kimi-code-plugin/     Kimi Code 插件、hooks、setup 服务、daemon
 claude-code-plugin/   Claude Code 插件、hooks、setup 服务、daemon（实验性）
 openclaw-plugin/      OpenClaw 插件、Gateway 上的 /passport 路由（实验性）
 hermes-plugin/        Hermes 插件、hooks（实验性，无配网页）
-codex-plugin/         Codex 插件、hooks、安装/信任、设备配置
+codex-plugin/         Codex 插件包：hooks、安装/信任、配置页、设备配置
+.agents/plugins/marketplace.json 本地 Codex marketplace 索引（插件路径 ./codex-plugin）
 packages/shared/      看板、协议、配置、发现、设置服务器、daemon 的共享实现
 packages/conformance/ 宿主无关的看板用例（Hermes 一侧由 Python runner 复跑）
 .github/workflows/    CI

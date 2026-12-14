@@ -5,12 +5,15 @@
   "type": "module",
   "description": "Agent Notice adapter for OpenAI Codex: pushes Codex session state to a FoloToy AI Passport board.",
   "files": [
+    ".codex-plugin",
     "lib",
     "hooks",
     "shared",
+    "setup-page",
     "daemon.mjs",
     "discover.mjs",
     "setup.mjs",
+    "setup-web.mjs",
     "install.mjs",
     "README.md"
   ],

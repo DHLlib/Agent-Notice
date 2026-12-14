@@ -64,6 +64,18 @@ const HOSTS = [
     },
   },
   {
+    dir: 'codex-plugin/setup-page',
+    host: {
+      label: 'Codex',
+      title: 'AI Passport · Codex 配网',
+      eyebrow: 'AI PASSPORT / CODEX',
+      lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Codex 或模型。',
+      notifyTitle: '来自 Codex 的测试',
+      flasher: false,
+      deviceStatus: true,
+    },
+  },
+  {
     // 独立刷机页：没有插件后端，所以不显示设备地址卡片与插件状态，只留刷机入口。
     dir: 'setup',
     host: {
