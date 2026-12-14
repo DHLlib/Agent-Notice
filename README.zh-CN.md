@@ -116,9 +116,12 @@ DSH / Kimi Code / Claude Code / OpenClaw / Hermes / Codex 事件
 | 事件 | 看板状态 |
 | --- | --- |
 | DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` / Codex `UserPromptSubmit` | `running`（橙色） |
-| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` / Codex `Stop` | `done`（绿色） |
-| DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error`（红色） |
+| DSH `turn/end` 且完成 / Kimi `Stop` / Claude `Stop` / OpenClaw 已结算 lifecycle `end` / Hermes `post_llm_call` / Codex `Stop` | `done`（绿色） |
+| DSH 错误/阻塞 / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw 已结算 lifecycle `error` / Hermes 失败 | `error`（红色） |
 | 中止、中断或从未开始 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` / Codex `SessionStart` / `Interrupt` | 隐藏的 `idle` |
+
+OpenClaw 的 `before_agent_run` / `agent_end` 是 attempt 级 hook；只有 lifecycle 事件的
+`executionSettled: true` 才算终态。等待子任务或后台结果的 yield end 保持 `running`。
 
 项目名取会话 `cwd` 的最后一段路径（按 `\` 和 `/` 两种分隔符切分，Windows 与 POSIX 路径表现一致）；会话标签优先使用平台会话标题，没有标题时使用首条真实用户消息，并截断到 11 个字符。子 Agent 会话会被排除。每组渲染为 `Agent/项目`。
 
@@ -277,7 +280,8 @@ openclaw plugins install "<Agent-Notice 路径>/openclaw-plugin" --force --accep
 卸载后会残留一个被禁用的 `plugins.entries.agent-notice` 配置项，用 `openclaw config unset plugins.entries.agent-notice` 删除。即使没有安装插件，`/passport` 也会返回 HTTP 200（Gateway 对未知路径会返回自己的 Control UI），所以要靠标题 "AI Passport · OpenClaw 配网" 或响应里的 `passport-host` 确认打开的是真正的配网页。
 
 插件使用 `definePluginEntry` 和 `api.on` 的
-`session_start` / `before_agent_run` / `agent_end` / `session_end`。
+`session_start` / `before_agent_run` / `agent_end` / `session_end`，
+并订阅 Agent lifecycle 事件来确定已结算的终态（OpenClaw 的 `agent_end` 是 attempt 级，不能单独决定 done/error）。
 详见 [openclaw-plugin/README.md](openclaw-plugin/README.md)。
 
 #### Hermes（实验性）
@@ -355,8 +359,8 @@ LICENSE              MIT
 - **会话** — 优先平台会话标题，没有标题时使用首条真实用户消息；最多 11 个字符
 - **项目** — `cwd` 的最后一段（`\` 与 `/` 都识别），最多 14 个字符
 - **运行中** — DSH `turn/start`、Kimi Code `TurnStarted`、Claude Code `UserPromptSubmit`、OpenClaw `before_agent_run`、Hermes `pre_llm_call`、Codex `UserPromptSubmit`
-- **已完成** — DSH `turn/end` 且 `completed`、Kimi Code `Stop`、Claude Code `Stop`、OpenClaw `agent_end` 成功、Hermes `post_llm_call`、Codex `Stop`
-- **失败** — DSH error/blocked/max-tokens、Kimi Code `StopFailure`、Claude Code `StopFailure`、OpenClaw `agent_end` 失败、Hermes 失败
+- **已完成** — DSH `turn/end` 且 `completed`、Kimi Code `Stop`、Claude Code `Stop`、OpenClaw 已结算 lifecycle `end`、Hermes `post_llm_call`、Codex `Stop`
+- **失败** — DSH error/blocked/max-tokens、Kimi Code `StopFailure`、Claude Code `StopFailure`、OpenClaw 已结算 lifecycle `error`、Hermes 失败
 - **空闲（隐藏）** — 会话存在但没有活跃 turn：首条 prompt 之前、Kimi Code `Interrupt` 之后、DSH turn 被中止/中断之后，或 Codex `SessionStart` / `Interrupt`。不会发送到看板。
 - **排序** — 先按项目分组（项目优先级取组内最好的状态）→ 来源 → 项目 → 状态 → 会话标签 → id，因此有运行中任务的项目排在最前；隐藏的空闲会话不参与
 - **保留** — 空闲会话永不上屏；运行中的条目保留 2 小时，完成/失败条目保留 15 分钟

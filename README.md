@@ -131,9 +131,13 @@ The host plugins watch session lifecycle events:
 | Event | Board state |
 | --- | --- |
 | DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` / Codex `UserPromptSubmit` | `running` (orange) |
-| DSH `turn/end` + completed / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` / Hermes `post_llm_call` / Codex `Stop` | `done` (green) |
-| DSH error/blocked / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` with failure / Hermes failure | `error` (red) |
+| DSH `turn/end` + completed / Kimi `Stop` / Claude `Stop` / OpenClaw settled lifecycle `end` / Hermes `post_llm_call` / Codex `Stop` | `done` (green) |
+| DSH error/blocked / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw settled lifecycle `error` / Hermes failure | `error` (red) |
 | aborted, interrupted, or never started / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` / Codex `SessionStart` / `Interrupt` | hidden `idle` |
+
+OpenClaw's `before_agent_run` / `agent_end` hooks are attempt-level. Only a lifecycle
+event with `executionSettled: true` finishes a session; a yielded end that waits on
+children or background work keeps it `running`.
 
 Project identity is the last path segment of the session's `cwd`, splitting on both `\` and `/`, so Windows and POSIX paths behave the same; the session label is the platform's session title when available, otherwise the first real user message, truncated to 11 characters. Claude Code uses `session_title` when the `SessionStart` payload provides it. OpenClaw and Hermes prefer their hook `session_title` and otherwise fall back to the first prompt. Subagent sessions are excluded where the host exposes an agent marker. Each group is rendered as `Agent/Project`.
 
@@ -305,7 +309,9 @@ paths), so confirm you have the real page by the title "AI Passport · OpenClaw 
 or the presence of `passport-host` in the HTML.
 
 The plugin uses `definePluginEntry` and typed `api.on` hooks for
-`session_start` / `before_agent_run` / `agent_end` / `session_end`.
+`session_start` / `before_agent_run` / `agent_end` / `session_end`, plus the
+Agent lifecycle subscription for settled outcomes (OpenClaw's `agent_end` is
+attempt-level, so it cannot decide done/error on its own).
 See [openclaw-plugin/README.md](openclaw-plugin/README.md).
 
 #### Hermes (experimental)
@@ -389,8 +395,8 @@ binaries were built from.
 - **Session** — platform session title when available, otherwise the first real user message; max 11 characters
 - **Project** — last segment of `cwd` (both `\` and `/`), max 14 characters
 - **Running** — DSH `turn/start`, Kimi Code `TurnStarted`, Claude Code `UserPromptSubmit`, OpenClaw `before_agent_run`, Hermes `pre_llm_call`, Codex `UserPromptSubmit`
-- **Done** — DSH `turn/end` with `completed`, Kimi Code `Stop`, Claude Code `Stop`, OpenClaw `agent_end` on success, Hermes `post_llm_call`, Codex `Stop`
-- **Error** — DSH error/blocked/max-tokens, Kimi Code `StopFailure`, Claude Code `StopFailure`, OpenClaw `agent_end` on failure, Hermes failure
+- **Done** — DSH `turn/end` with `completed`, Kimi Code `Stop`, Claude Code `Stop`, OpenClaw settled lifecycle `end`, Hermes `post_llm_call`, Codex `Stop`
+- **Error** — DSH error/blocked/max-tokens, Kimi Code `StopFailure`, Claude Code `StopFailure`, OpenClaw settled lifecycle `error`, Hermes failure
 - **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, after a DSH aborted/interrupted turn, or on Codex `SessionStart` / `Interrupt`. It is not sent to the board.
 - **Sorting** — group by project (a project's rank is its best state) → source → project → state → session label → id, so projects with running work come first; hidden idle sessions do not participate.
 - **Retention** — idle is never sent; running entries are kept for 2 hours, and done/error entries for 15 minutes

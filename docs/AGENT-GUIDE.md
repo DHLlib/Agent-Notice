@@ -552,9 +552,13 @@ X-Passport-Token: <token>
 | 事件 | 看板状态 |
 | --- | --- |
 | DSH `turn/start` / Kimi `TurnStarted` / Claude `UserPromptSubmit` / OpenClaw `before_agent_run` / Hermes `pre_llm_call` / Codex `UserPromptSubmit` | `running` |
-| DSH turn completed / Kimi `Stop` / Claude `Stop` / OpenClaw `agent_end` 成功 / Hermes `post_llm_call` / Codex `Stop` | `done` |
-| DSH error / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw `agent_end` 失败 / Hermes 失败 | `error` |
+| DSH turn completed / Kimi `Stop` / Claude `Stop` / OpenClaw 已结算 lifecycle `end` / Hermes `post_llm_call` / Codex `Stop` | `done` |
+| DSH error / Kimi `StopFailure` / Claude `StopFailure` / OpenClaw 已结算 lifecycle `error` / Hermes 失败 | `error` |
 | 未开始、中止、中断、空闲 / Claude `SessionStart` / OpenClaw `session_start` / Hermes `on_session_start` / Codex `SessionStart` / `Interrupt` | `idle`，不上屏 |
+
+OpenClaw 的 `before_agent_run` / `agent_end` 是 attempt 级 hook，只在 `running` 和标签
+刷新中使用；终态必须等 lifecycle 事件的 `executionSettled === true`。等待子任务的
+yield end 保持 `running`，避免长会话反复出现 done → running → done。
 
 `done` 不会自动变成 `idle`。插件会保留它，直到：
 

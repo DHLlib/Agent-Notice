@@ -3,7 +3,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
-import { applyEvent, buildSnapshot, createBoard, pruneBoard } from './lib/board.mjs'
+import {
+  isAgentLifecycleYieldedWaiting,
+  resolveAgentRunLifecycleTerminalFacts,
+} from 'openclaw/plugin-sdk/agent-lifecycle'
+import { applyEvent, buildSnapshot, createBoard, pruneBoard, settledLifecycleState } from './lib/board.mjs'
 import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
 import { createSetupRoute, resolveSetupUrl } from './lib/setup-route.mjs'
 import { createFileConfigStore } from './shared/config.mjs'
@@ -76,9 +80,38 @@ export default definePluginEntry({
       clearTimeout(discoveryStart)
     })
 
+    // OpenClaw 的 typed hook 是 attempt 级：一次执行重试/回退/等待子任务时
+    // 会反复触发 before_agent_run 与 agent_end。若把每个 agent_end 当 done，
+    // 看板就会在 running/done 之间跳。终态改由已结算的 lifecycle 事件决定。
+    const hasSettledLifecycle = typeof api.agent?.events?.registerAgentEventSubscription === 'function'
+    if (hasSettledLifecycle) {
+      api.agent.events.registerAgentEventSubscription({
+        id: 'session-board-lifecycle',
+        streams: ['lifecycle'],
+        phases: ['end', 'error'],
+        handle(event) {
+          const state = settledLifecycleState(event, {
+            isYieldedWaiting: isAgentLifecycleYieldedWaiting,
+            terminalStatus: (data) =>
+              resolveAgentRunLifecycleTerminalFacts({ phase: data.phase, data }).status,
+          })
+          if (!state) return
+          applyEvent(board, state === 'done' ? 'Done' : 'Error', event)
+        },
+      })
+    } else {
+      console.warn('[agent-notice] OpenClaw lacks lifecycle subscriptions; falling back to agent_end states')
+    }
+
     api.on('session_start', (event, ctx) => applyEvent(board, 'SessionStart', event, ctx))
     api.on('before_agent_run', (event, ctx) => applyEvent(board, 'Running', event, ctx))
-    api.on('agent_end', (event, ctx) => applyEvent(board, event?.success === false ? 'Error' : 'Done', event, ctx))
+    api.on('agent_end', (event, ctx) => {
+      if (hasSettledLifecycle) {
+        applyEvent(board, 'Observe', event, ctx)
+        return
+      }
+      applyEvent(board, event?.success === false ? 'Error' : 'Done', event, ctx)
+    })
     api.on('session_end', (event, ctx) => applyEvent(board, 'End', event, ctx))
 
     // 配置页挂在 Gateway 自己的 HTTP 服务上，用 plugin 级鉴权 + 回环校验。

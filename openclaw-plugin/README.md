@@ -3,7 +3,7 @@
 把 OpenClaw 会话状态推送到 FoloToy AI Passport 看板。
 
 > 实验性：基于 OpenClaw 插件 SDK 的 `definePluginEntry` / `api.on` 接口实现。
-> 已在 OpenClaw 2026.12.10 中实际加载，4 个 typed hook 均注册成功。
+> 已在 OpenClaw 2026.12.10 中实际加载，4 个 typed hook 与 lifecycle 事件订阅均注册成功。
 
 ## 安装
 
@@ -66,11 +66,22 @@ AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 ## 事件映射
 
 ```text
-session_start      → idle（不上屏）
-before_agent_run   → running
-agent_end          → done / error
-session_end        → 移除
+session_start                          → idle（不上屏）
+before_agent_run                       → running
+agent_end                              → 只刷新标签，不改状态
+已结算 lifecycle end                    → done
+已结算 lifecycle error                  → error
+等待子任务的 yield lifecycle end        → 忽略，保持 running
+session_end                            → 移除
 ```
+
+OpenClaw 的 `before_agent_run` / `agent_end` 是 attempt 级 hook：一次执行在模型重试、
+模型回退，或 Agent 用 yield 等待子任务/后台结果时会多次触发。若把每个 `agent_end`
+都当成 done，长会话会在 running 与 done 之间来回跳。
+
+终态改由 `api.agent.events.registerAgentEventSubscription` 订阅的 lifecycle 事件给出，
+只接受 `data.executionSettled === true` 的结果；`isAgentLifecycleYieldedWaiting`
+为真的 end 保持 running。这样等待期间只推送 running，不再反复推送 done/running。
 
 事件身份取 `ctx.sessionKey`，项目取 `ctx.workspaceDir`，标签优先
 `event.session_title`，没有则第一条 `event.prompt`，最多 11 字符。
@@ -103,6 +114,7 @@ openclaw agent-notice url
 - 看板内容变化时推送完整快照。
 - 内容没变时只发送 `{ "presence": true }`，设备只刷新 `last_seen`，不重建看板、不触发音效。
 - 每 60 秒强制重发一次完整看板：设备可能重启过，只发 presence 会让屏幕一直空着。
+- attempt 级的重试、回退与 yield 等待不会让状态在 done/running 之间跳变。
 - `done` / `error` 会话保留 15 分钟；`running` 超过 2 小时无事件清理。
 - 插件 reload 时清理旧 timer。
 
