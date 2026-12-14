@@ -314,10 +314,28 @@ node codex-plugin/install.mjs
 `hooks/hooks.json`），仓库根目录的 `.agents/plugins/marketplace.json` 把它登记成本地
 marketplace。安装脚本依次注册该 marketplace、安装 `agent-notice@agent-notice`、通过
 Codex 自己的 app-server RPC（`hooks/list` → `config/batchWrite`）授予插件 hook 信任
-（插件 hook 默认 untrusted，Codex 会静默丢弃它们，ChatGPT 桌面版没有审查界面），并删掉
+（插件 hook 默认 untrusted，Codex 会静默丢弃未信任的 hook；ChatGPT 桌面版在插件详情页提供「全部信任」），并删掉
 旧版写入 `~/.codex/hooks.json` 的 handler。安装后插件会出现在 ChatGPT 的插件页；没看到
 就重启应用。彻底卸载请运行 `node codex-plugin/uninstall.mjs`——应用自带的卸载会留下
 marketplace 注册、hook 信任记录和 `~/.codex/agent-notice/`。
+
+**手动安装（ChatGPT 桌面版）**
+
+1. 打开**插件**页，点右上角**添加** → **添加插件市场**，来源填仓库的绝对路径（例如 `D:\Project\AI-passport\Agent-Notice`），点**添加市场**。
+
+   <img src="codex-plugin/assets/install/01-add-marketplace.png" width="560" alt="添加插件市场">
+
+2. 在市场列表里找到 **Agent Notice**，点右侧的 **+** 安装插件。
+
+   <img src="codex-plugin/assets/install/02-install-plugin.png" width="560" alt="安装 Agent Notice 插件">
+
+3. 安装完成后进入插件详情页，点**全部信任**，允许随包的 4 个 hook 运行。
+
+   <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="全部信任 hooks">
+
+4. 新建会话并发送任意消息，首次会话会自动用系统浏览器打开 `/passport` 配置页。
+
+   <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="首次会话打开配置页">
 
 安装后的第一次 Codex 会话（以及插件更新后的第一次）会自动在系统浏览器打开随包的
 `/passport` 配置页，用 USB-C 数据线连接设备即可配网或保存地址。之后可以用

@@ -6,6 +6,7 @@
   "description": "Agent Notice adapter for OpenAI Codex: pushes Codex session state to a FoloToy AI Passport board.",
   "files": [
     ".codex-plugin",
+    "assets",
     "lib",
     "hooks",
     "shared",

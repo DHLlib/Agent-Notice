@@ -145,6 +145,8 @@
 
    该脚本把本仓库注册为本地 Codex marketplace、安装 `agent-notice@agent-notice` 插件、授予插件 hook 信任，并清理旧版写在 `~/.codex/hooks.json` 里的 handler。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，让用户重启 ChatGPT 应用。
 
+   ChatGPT 桌面版也可以完全在界面里安装：**插件** → **添加** → **添加插件市场**，来源填 `<repo>` 的绝对路径；添加市场后在列表里点 **Agent Notice** 右侧的 **+**；进入插件详情页点**全部信任**；然后新建会话发送消息。截图见 `codex-plugin/README.md` 的「手动安装」。
+
 2. 启动一个 Codex 会话。安装后的第一次会话会自动在系统浏览器打开 `/passport` 配置页，让用户用 USB-C 数据线连接设备配网或保存地址。之后想重新打开：
 
    ```bash

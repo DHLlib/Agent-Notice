@@ -347,11 +347,30 @@ node codex-plugin/install.mjs
 (`.agents/plugins/marketplace.json`). The installer registers that marketplace, installs
 `agent-notice@agent-notice`, grants the plugin's hooks trust through Codex's app-server RPC
 (`hooks/list` → `config/batchWrite`; plugin hooks are untrusted by default and Codex drops
-them silently, with no review UI in the ChatGPT app), and removes handlers an older version
+them silently until trusted — in the ChatGPT app use **Trust all** on the plugin detail
+page), and removes handlers an older version
 wrote to `~/.codex/hooks.json`. The plugin then appears on the ChatGPT Plugins page; restart
 the app if it does not. To remove everything, run `node codex-plugin/uninstall.mjs` — the
 app's own uninstall leaves the marketplace registration, hook trust records and
 `~/.codex/agent-notice/` behind.
+
+**Manual install in the ChatGPT desktop app**
+
+1. Open **Plugins**, click **Add** → **Add plugin marketplace**, enter the absolute path of this repository (for example `D:\Project\AI-passport\Agent-Notice`), and click **Add marketplace**.
+
+   <img src="codex-plugin/assets/install/01-add-marketplace.png" width="560" alt="Adding the repository as a plugin marketplace">
+
+2. In the marketplace list, click **+** next to **Agent Notice** to install the plugin.
+
+   <img src="codex-plugin/assets/install/02-install-plugin.png" width="560" alt="Installing the Agent Notice plugin">
+
+3. After installation, open the plugin detail page and click **Trust all** (全部信任) so the four bundled hooks can run.
+
+   <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="Trusting the bundled hooks">
+
+4. Start a new conversation and send any message; the first session opens the `/passport` setup page.
+
+   <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="First session triggers the setup page">
 
 The first Codex session after install (and after a plugin update) opens the bundled
 `/passport` setup page in the system browser, where you connect the device over USB-C and

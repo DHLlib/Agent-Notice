@@ -35,10 +35,32 @@ node codex-plugin/install.mjs
 
 1. 注册本地 marketplace（`codex plugin marketplace add <仓库根目录>`，已注册则跳过）；
 2. 安装插件 `agent-notice@agent-notice`（已安装则跳过）；
-3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任：`initialize` → `hooks/list` 取每个 hook 的 `key` 与 `currentHash` → `config/batchWrite` 写 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`。**插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook，而 ChatGPT 桌面版没有审查界面**，所以这一步不能省；
+3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任：`initialize` → `hooks/list` 取每个 hook 的 `key` 与 `currentHash` → `config/batchWrite` 写 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`。**插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook**；ChatGPT 桌面版在插件详情页提供「全部信任」，CLI / 脚本用这份 RPC 等价地写信任；
 4. 迁移：如果旧版曾把 handler 写进 `~/.codex/hooks.json`，把它们删掉（原文件备份为 `hooks.json.bak`），避免同一事件被触发两次。
 
 脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
+
+## 手动安装（ChatGPT 桌面版）
+
+不用终端也可以全部在 ChatGPT 桌面版里完成：
+
+1. 打开**插件**页，点右上角**添加** → **添加插件市场**，来源填仓库的绝对路径（例如 `D:\Project\AI-passport\Agent-Notice`），点**添加市场**。
+
+   ![添加插件市场](assets/install/01-add-marketplace.png)
+
+2. 在市场列表里找到 **Agent Notice**，点右侧的 **+** 安装插件。
+
+   ![安装 Agent Notice 插件](assets/install/02-install-plugin.png)
+
+3. 安装完成后进入插件详情页，点**全部信任**，允许随包的 4 个 hook 运行。也可以稍后在**设置 → 钩子**里单独开关。
+
+   ![全部信任 hooks](assets/install/03-trust-hooks.png)
+
+4. 新建会话并发送任意消息，首次会话会自动用系统浏览器打开 `/passport` 配置页。
+
+   ![首次会话打开配置页](assets/install/04-open-setup.png)
+
+> 截图中的项目列表来自开发机。插件版本 0.1.1 起，插件详情页会显示版本、开发者与 hook 数量。
 
 ## 卸载
 
@@ -143,4 +165,5 @@ daemon.mjs                  thin launcher；5 秒循环在 shared/daemon.mjs
 discover.mjs                后台 /24 发现，找到就写 config.json
 shared/                     由 build.mjs 从 packages/shared 复制（勿手改）
 test/core.test.mjs          事件映射与标签/项目名规则
+assets/install/             手动安装步骤截图（ChatGPT 桌面版）
 ```

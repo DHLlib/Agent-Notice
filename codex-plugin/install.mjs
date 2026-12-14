@@ -4,7 +4,8 @@
 // 1. 注册仓库根目录的本地 marketplace（.agents/plugins/marketplace.json）
 // 2. 安装 agent-notice@agent-notice
 // 3. 通过 Codex app-server RPC 授予插件 hook 信任
-//    （插件 hook 默认 untrusted，未信任的 hook 会被静默丢弃；ChatGPT 桌面版没有审查界面）
+//    （插件 hook 默认 untrusted，未信任的 hook 会被静默丢弃；ChatGPT 桌面版在插件详情页
+//      提供「全部信任」，这里用同一套 RPC 等价写入）
 // 4. 迁移：删除旧版写到 ~/.codex/hooks.json 的 user 级 handler，避免同一事件触发两次
 import fs from 'node:fs'
 import path from 'node:path'

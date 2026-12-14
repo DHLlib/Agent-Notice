@@ -56,7 +56,7 @@
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
 | 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`；首次会话自动打开配置页 |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；首次会话自动打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -411,10 +411,17 @@ node codex-plugin/install.mjs
 
 1. 注册本地 marketplace（`codex plugin marketplace add <仓库根目录>`，已注册则跳过）；
 2. 安装插件 `agent-notice@agent-notice`（已安装则跳过）；
-3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任（`initialize` → `hooks/list` 取 `key` 与 `currentHash` → `config/batchWrite` 写入 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`）。插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook，而 ChatGPT 桌面版不提供审查界面，所以这一步不能省；
+3. 通过 Codex 自己的 app-server RPC 授予插件 hook 信任（`initialize` → `hooks/list` 取 `key` 与 `currentHash` → `config/batchWrite` 写入 `hooks.state.<key>.trusted_hash` → 再次 `hooks/list` 确认 `trustStatus == trusted`）。插件 hook 默认是 `untrusted`，Codex 会静默丢弃未信任的 hook；ChatGPT 桌面版在插件详情页提供「全部信任」，设置里的「钩子」页也能看到这些 hook；
 4. 迁移：如果旧版曾把 handler 写进 `~/.codex/hooks.json`，把它们删掉（先备份为 `hooks.json.bak`），避免同一事件触发两次。
 
 信任结果保存在 `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]`。脚本需要找到 `codex` 可执行文件；找不到时用 `CODEX_BIN` 指定路径。安装完成后插件会出现在 ChatGPT 的插件页；如果没有看到，重启 ChatGPT 应用。
+
+也可以完全不用终端，在 ChatGPT 桌面版里手动安装（截图见 [codex-plugin/README.md](../codex-plugin/README.md#手动安装chatgpt-桌面版)）：
+
+1. **插件** → 右上角**添加** → **添加插件市场**，来源填仓库的绝对路径（例如 `D:\Project\AI-passport\Agent-Notice`），点**添加市场**；
+2. 在插件列表里点 **Agent Notice** 右侧的 **+** 安装；
+3. 进入插件详情页，点**全部信任**（4 个 hook 必须信任后才会运行）；
+4. 新建会话发送任意消息，首次会话会自动打开 `/passport` 配置页。
 
 卸载用 `node codex-plugin/uninstall.mjs`：它还会清掉 marketplace 注册、`[hooks.state]` 信任记录、插件缓存和 `~/.codex/agent-notice/`（加 `--keep-data` 保留设备地址）。ChatGPT 插件页的卸载只会删掉插件条目和缓存，上述残留不会自动清。
 
