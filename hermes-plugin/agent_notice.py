@@ -291,7 +291,9 @@ class HermesBoard:
         ))
 
         sessions = []
-        for session in live[:BOARD_MAX_SESSIONS]:
+        # Hermes 只有一个来源；和 JS 宿主一样先按每来源上限截断，再受整板上限约束。
+        limit = min(SOURCE_SESSIONS_MAX, BOARD_MAX_SESSIONS)
+        for session in live[:limit]:
             sessions.append({k: v for k, v in session.items() if k != "labelSource"})
 
         counts = {"running": 0, "done": 0, "error": 0, "idle": 0}

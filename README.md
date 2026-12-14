@@ -434,6 +434,7 @@ binaries were built from.
 - **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, after a DSH aborted/interrupted turn, or on Codex `SessionStart` / `Interrupt`. It is not sent to the board.
 - **Sorting** — group by project (a project's rank is its best state) → source → project → state → session label → id, so projects with running work come first; hidden idle sessions do not participate.
 - **Retention** — idle is never sent; running entries are kept for 2 hours, and done/error entries for 15 minutes
+- **Capacity** — at most **8** sessions per source, **12** sessions on the merged board, and **4** sources; hosts and the firmware truncate in the ordering above, so extra entries never accumulate
 - **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
 - **Multi-agent** — each host sends a `source`; the device merges DSH, Kimi Code, Claude Code, OpenClaw, Hermes, and Codex snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent

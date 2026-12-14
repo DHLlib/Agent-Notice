@@ -64,5 +64,58 @@
   "finished-kept-then-expired": {
     "supported": true,
     "sessions": []
+  },
+  "capacity-eight-per-source": {
+    "supported": true,
+    "sessions": [
+      {
+        "id": "p01",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p02",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p03",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p04",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p05",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p06",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p07",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      },
+      {
+        "id": "p08",
+        "project": "app",
+        "session": "同一个任务",
+        "state": "running"
+      }
+    ]
   }
 }

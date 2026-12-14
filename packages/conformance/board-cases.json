@@ -74,6 +74,32 @@
         { "at": 2000, "type": "done", "id": "c1", "cwd": "D:\\Project\\Demo\\app" }
       ],
       "snapshotAt": 1000000
+    },
+    {
+      "name": "capacity-eight-per-source",
+      "steps": [
+        { "at": 0, "type": "start", "id": "p01", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p01", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p02", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p02", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p03", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p03", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p04", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p04", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p05", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p05", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p06", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p06", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p07", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p07", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p08", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p08", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p09", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p09", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" },
+        { "at": 0, "type": "start", "id": "p10", "cwd": "D:\\Project\\Demo\\app" },
+        { "at": 1000, "type": "run", "id": "p10", "cwd": "D:\\Project\\Demo\\app", "prompt": "同一个任务" }
+      ],
+      "snapshotAt": 2000
     }
   ]
 }
