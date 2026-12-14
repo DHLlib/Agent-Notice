@@ -56,7 +56,7 @@ node codex-plugin/install.mjs
 
    ![全部信任 hooks](assets/install/03-trust-hooks.png)
 
-4. 新建会话并发送任意消息，首次会话会自动用系统浏览器打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；安装后的第一条 hook 事件会自动用系统浏览器打开 `/passport` 配置页。
 
    ![首次会话打开配置页](assets/install/04-open-setup.png)
 
@@ -82,7 +82,7 @@ node codex-plugin/uninstall.mjs
 
 插件自带 `/passport` 配置页（`setup-web.mjs` + 生成到 `setup-page/` 的静态页面，页面与其它宿主的设置页同一份源）。
 
-- **安装后的第一次会话**（以及插件版本更新后的第一次）会自动在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
+- **安装/更新后的第一条消息**（新会话或旧会话里发都行）会自动在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
 - 也可以不用页面，直接写地址：
 
@@ -137,7 +137,7 @@ AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 
 ## 实现说明：后台进程
 
-daemon（5 秒心跳）和 `/passport` 配置页服务都必须在 hook 结束后继续运行。Windows 上 Codex 会把 hook 及其后代放进同一个 job：hook 里用 `detached: true` 直接 spawn 的子进程仍会被等到超时（`hook: … Failed`，耗时约等于 hook timeout）并随 job 一起杀掉。因此 `lib/background.mjs` 在 Windows 上先写一个 `.cmd` 包装脚本，再用 WMI 的 `Win32_Process.Create` 启动，进程不属于 hook 的 job；POSIX 仍然用 detached spawn。CI 在 Linux 上只验证共享代码和状态机，Windows 的这条启动路径需要在真机上验证。
+daemon（5 秒心跳）和 `/passport` 配置页服务都必须在 hook 结束后继续运行。Windows 上 Codex 会把 hook 及其后代放进同一个 job：hook 里用 `detached: true` 直接 spawn 的子进程仍会被等到超时（`hook: … Failed`，耗时约等于 hook timeout）并随 job 一起杀掉。因此 `lib/background.mjs` 在 Windows 上先写一个 `.cmd` 包装脚本，再用 WMI 的 `Win32_Process.Create` 启动（`ShowWindow=0`，不弹 cmd 窗口；进程不属于 hook 的 job）；POSIX 仍然用 detached spawn。CI 在 Linux 上只验证共享代码和状态机，Windows 的这条启动路径需要在真机上验证。
 
 ## 测试
 
@@ -155,7 +155,7 @@ hooks/hooks.json            4 个事件 → node ${PLUGIN_ROOT}/hooks/agent-noti
 hooks/agent-notice.mjs      hook 入口；读 stdin，写状态，必要时拉起 daemon，首次自动打开配置页
 lib/core.mjs                payload → 统一事件；状态、配置、daemon 管理
 lib/background.mjs          后台进程启动（Windows 走 WMI，POSIX 走 detached spawn）
-lib/onboarding.mjs          首次会话自动打开配置页（按安装身份记录，不重复弹）
+lib/onboarding.mjs          首次事件自动打开配置页（按安装身份记录，不重复弹）
 setup-web.mjs               /passport 配置页服务（shared/setup-server）
 setup-page/                 配置页生成产物（build.mjs，勿手改）
 setup.mjs                   设备地址/token 配置（--url / --token / --clear，或自动发现）

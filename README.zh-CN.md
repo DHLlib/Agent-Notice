@@ -22,7 +22,7 @@
   <a href="claude-code-plugin/README.md"><img alt="Claude Code 插件" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
   <a href="openclaw-plugin/README.md"><img alt="OpenClaw 插件" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
   <a href="hermes-plugin/README.md"><img alt="Hermes 插件" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
-  <a href="codex-plugin/README.md"><img alt="Codex 插件" src="https://img.shields.io/badge/Codex%20plugin-0.1.1-94a3b8?style=flat-square"></a>
+  <a href="codex-plugin/README.md"><img alt="Codex 插件" src="https://img.shields.io/badge/Codex%20plugin-0.1.2-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="设备：ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -333,11 +333,11 @@ marketplace 注册、hook 信任记录和 `~/.codex/agent-notice/`。
 
    <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="全部信任 hooks">
 
-4. 新建会话并发送任意消息，首次会话会自动用系统浏览器打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；安装后的第一条 hook 事件会自动用系统浏览器打开 `/passport` 配置页。
 
    <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="首次会话打开配置页">
 
-安装后的第一次 Codex 会话（以及插件更新后的第一次）会自动在系统浏览器打开随包的
+安装/更新后的第一条 Codex 消息（新会话或继续旧会话都行）会自动在系统浏览器打开随包的
 `/passport` 配置页，用 USB-C 数据线连接设备即可配网或保存地址。之后可以用
 `node codex-plugin/setup-web.mjs --open` 重新打开；也可以不用页面直接配置：
 `node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]`（`--clear` 清除）。

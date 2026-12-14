@@ -22,7 +22,7 @@
 <a href="claude-code-plugin/README.md"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code%20plugin-0.1.1-f59e0b?style=flat-square"></a>
 <a href="openclaw-plugin/README.md"><img alt="OpenClaw plugin" src="https://img.shields.io/badge/OpenClaw%20plugin-0.1.2-0ea5e9?style=flat-square"></a>
 <a href="hermes-plugin/README.md"><img alt="Hermes plugin" src="https://img.shields.io/badge/Hermes%20plugin-0.1.1-14b8a6?style=flat-square"></a>
-<a href="codex-plugin/README.md"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex%20plugin-0.1.1-94a3b8?style=flat-square"></a>
+<a href="codex-plugin/README.md"><img alt="Codex plugin" src="https://img.shields.io/badge/Codex%20plugin-0.1.2-94a3b8?style=flat-square"></a>
   <a href="firmware/README.md"><img alt="Device: ESP32-C3" src="https://img.shields.io/badge/device-ESP32--C3-orange?style=flat-square"></a>
 </p>
 
@@ -368,12 +368,13 @@ app's own uninstall leaves the marketplace registration, hook trust records and
 
    <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="Trusting the bundled hooks">
 
-4. Start a new conversation and send any message; the first session opens the `/passport` setup page.
+4. Send any message — a new conversation, or the next message in an existing one; the first hook event after install opens the `/passport` setup page.
 
    <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="First session triggers the setup page">
 
-The first Codex session after install (and after a plugin update) opens the bundled
-`/passport` setup page in the system browser, where you connect the device over USB-C and
+The first Codex message after install (and after a plugin update) opens the bundled
+`/passport` setup page in the system browser — a new conversation works, and so does the
+next message in an existing conversation. Connect the device over USB-C and
 configure Wi-Fi. Reopen it later with `node codex-plugin/setup-web.mjs --open`, or configure
 without the page: `node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]`
 (`--clear` removes it). If no config exists, the first hook also starts a background `/24`

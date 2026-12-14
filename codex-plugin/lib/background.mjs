@@ -36,7 +36,11 @@ export function launchBackground({ name, scriptPath, args = [], env = {}, direct
 
   // 双引号包住命令：cmd /c 对含空格路径的正确形式。
   const commandLine = `cmd.exe /d /s /c ""${wrapper}""`
-  const script = `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${commandLine.replace(/'/g, "''")}' } | Select-Object -ExpandProperty ProcessId`
+  // ShowWindow=0：WMI 默认会弹出一个可见的 cmd 窗口，这里让后台进程不带界面。
+  const script = [
+    '$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }',
+    `Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = '${commandLine.replace(/'/g, "''")}'; ProcessStartupInformation = $startup } | Select-Object -ExpandProperty ProcessId`,
+  ].join('; ')
   const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
     encoding: 'utf8',
     windowsHide: true,

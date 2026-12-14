@@ -21,7 +21,9 @@ async function main() {
     maybeStartDiscovery()
     ensureDaemon()
   }
-  if (payload.hook_event_name === 'SessionStart') maybeOpenSetup()
+  // 安装/更新后的第一次事件就打开配置页：继续一个旧会话时不会触发 SessionStart，
+  // 只挂在 SessionStart 上会漏掉 onboarding（marker 保证每个安装身份只弹一次）。
+  maybeOpenSetup()
 }
 
 main().then(() => {

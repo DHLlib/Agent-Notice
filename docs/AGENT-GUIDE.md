@@ -56,7 +56,7 @@
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
 | 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；首次会话自动打开配置页 |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；安装后的首次消息自动打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
 
@@ -421,7 +421,7 @@ node codex-plugin/install.mjs
 1. **插件** → 右上角**添加** → **添加插件市场**，来源填仓库的绝对路径（例如 `D:\Project\AI-passport\Agent-Notice`），点**添加市场**；
 2. 在插件列表里点 **Agent Notice** 右侧的 **+** 安装；
 3. 进入插件详情页，点**全部信任**（4 个 hook 必须信任后才会运行）；
-4. 新建会话发送任意消息，首次会话会自动打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；安装后的第一条 hook 事件会自动打开 `/passport` 配置页。
 
 卸载用 `node codex-plugin/uninstall.mjs`：它还会清掉 marketplace 注册、`[hooks.state]` 信任记录、插件缓存和 `~/.codex/agent-notice/`（加 `--keep-data` 保留设备地址）。ChatGPT 插件页的卸载只会删掉插件条目和缓存，上述残留不会自动清。
 
@@ -429,7 +429,7 @@ node codex-plugin/install.mjs
 
 插件自带 `/passport` 配置页：`setup-web.mjs` 使用 shared 的 setup-server，页面是生成到 `codex-plugin/setup-page/` 的静态文件，随插件包分发。
 
-- 安装后的第一次会话（以及每次插件版本更新后的第一次）会自动在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
+- **安装/更新后的第一条消息**（新会话或旧会话里发都行）会自动在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
 - 也可以不用页面，直接写配置：
 
@@ -485,7 +485,7 @@ node --test codex-plugin/test/core.test.mjs
 
 `state.json` 应在会话后存在并随 `UserPromptSubmit` / `Stop` 更新；设备上应出现 `Codex/项目`。如果插件已安装但 `state.json` 不更新，按「排障」检查 `~/.codex/config.toml` 中的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），以及安装后是否重启过 ChatGPT 桌面版。
 
-已在 ChatGPT 桌面版与 Codex CLI 上验证：插件安装（本地 marketplace → 插件页）、插件 hook 信任授予、真实会话状态 `running` → `done`、首次会话自动打开 `/passport` 配置页、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
+已在 ChatGPT 桌面版与 Codex CLI 上验证：插件安装（本地 marketplace → 插件页）、插件 hook 信任授予、真实会话状态 `running` → `done`、安装后首次消息自动打开 `/passport` 配置页、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
 
 ---
 
@@ -677,7 +677,7 @@ Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 在 Kimi Code / Claude Code 中执行 /agent-notice:setup，
 或在 OpenClaw 中运行 openclaw agent-notice url 后打开那个地址。
 Hermes 没有配网页：设置 AGENT_NOTICE_DEVICE_URL，或让它自动发现。
-Codex 的配置页会在安装后的首次会话自动打开；也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs 直接写设备地址。
+Codex 的配置页会在安装后的第一条消息自动打开；也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs 直接写设备地址。
 ```
 
 ### 验证完成
