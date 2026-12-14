@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index d803bce..ccae32d 100644
+index d803bce..593f15d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -1,4 +1,9 @@
@@ -9,7 +9,7 @@ index d803bce..ccae32d 100644
 +# Single source of truth for the firmware version. PROJECT_VER lands in the app
 +# descriptor, so runtime code reports it through esp_app_get_description()
 +# instead of hardcoding the string in each protocol handler.
-+set(PROJECT_VER "0.4.4")
++set(PROJECT_VER "0.4.5")
 +
  project(FoloToy-AI-Passport)
 diff --git a/assets/fonts/NOTICE.txt b/assets/fonts/NOTICE.txt
@@ -443507,10 +443507,10 @@ index d39c848..912ea43 100644
  )
 diff --git a/main/agent_board.c b/main/agent_board.c
 new file mode 100644
-index 0000000..0441bbe
+index 0000000..c3235f6
 --- /dev/null
 +++ b/main/agent_board.c
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,198 @@
 +// main/agent_board.c —— 多来源会话看板的纯逻辑实现，可在宿主机上测试。
 +//
 +// 这里不调用任何 ESP-IDF API，也不持锁：调用方负责串行化对 sources 的访问。
@@ -443604,12 +443604,8 @@ index 0000000..0441bbe
 +    for (int i = 0; i < source_max; ++i) {
 +        if (sources[i].last_seen_us == 0) return i;
 +    }
-+
-+    int oldest = 0;
-+    for (int i = 1; i < source_max; ++i) {
-+        if (sources[i].last_seen_us < sources[oldest].last_seen_us) oldest = i;
-+    }
-+    return oldest;
++    // 满载时不淘汰任何活跃来源；由调用方拒绝新来源，等 TTL 回收空槽。
++    return -1;
 +}
 +
 +static int project_rank(const char *source, const char *project)
@@ -443715,7 +443711,7 @@ index 0000000..0441bbe
 +}
 diff --git a/main/agent_board.h b/main/agent_board.h
 new file mode 100644
-index 0000000..9c74006
+index 0000000..738f668
 --- /dev/null
 +++ b/main/agent_board.h
 @@ -0,0 +1,89 @@
@@ -443731,8 +443727,8 @@ index 0000000..9c74006
 +
 +#define AGENT_NOTIFY_TITLE_MAX 64
 +#define AGENT_NOTIFY_SUMMARY_MAX 384
-+#define AGENT_NOTIFY_SESSION_MAX 12
-+#define AGENT_NOTIFY_SOURCE_MAX 4
++#define AGENT_NOTIFY_SESSION_MAX 16
++#define AGENT_NOTIFY_SOURCE_MAX 8
 +#define AGENT_NOTIFY_SESSION_ID_MAX 40
 +#define AGENT_NOTIFY_PROJECT_MAX 48
 +#define AGENT_NOTIFY_SESSION_LABEL_MAX 48
@@ -443801,7 +443797,7 @@ index 0000000..9c74006
 +// 按名字查找来源，返回下标，未找到返回 -1。
 +int agent_board_find_source(const agent_source_t *sources, int source_max, const char *name);
 +
-+// 为 name 选一个槽位：同名优先，其次空槽，最后淘汰最久未上报的源（LRU）。
++// 为 name 选一个槽位：同名优先，其次空槽；满了返回 -1（不抢占活跃来源）。
 +// 返回下标；source_max 为 0 时返回 -1。
 +int agent_board_pick_slot(agent_source_t *sources, int source_max, const char *name);
 +
@@ -443810,10 +443806,10 @@ index 0000000..9c74006
 +void agent_board_rebuild(const agent_source_t *sources, int source_max, agent_notify_board_t *board);
 diff --git a/main/agent_notify.c b/main/agent_notify.c
 new file mode 100644
-index 0000000..886bec5
+index 0000000..5676b23
 --- /dev/null
 +++ b/main/agent_notify.c
-@@ -0,0 +1,880 @@
+@@ -0,0 +1,890 @@
 +// main/agent_notify.c —— Agent 通知服务：Wi-Fi STA + HTTP server + USB 串口命令 + 通知队列。
 +#include "agent_notify.h"
 +
@@ -444153,19 +444149,29 @@ index 0000000..886bec5
 +    cJSON_Delete(root);
 +
 +    if (!s_board_lock) return http_reply_error(req, "503 Service Unavailable", "board not ready");
++    bool tracked = false;
 +    xSemaphoreTake(s_board_lock, portMAX_DELAY);
 +    prune_sources_locked();
 +    agent_source_t *slot = source_slot_locked(incoming.name);
-+    *slot = incoming;
-+    slot->last_seen_us = esp_timer_get_time();
-+    rebuild_board_locked();
++    if (slot) {
++        *slot = incoming;
++        slot->last_seen_us = esp_timer_get_time();
++        rebuild_board_locked();
++        tracked = true;
++    }
 +    xSemaphoreGive(s_board_lock);
 +
 +    cJSON *reply = cJSON_CreateObject();
 +    if (!reply) return ESP_ERR_NO_MEM;
 +    cJSON_AddBoolToObject(reply, "ok", true);
 +    cJSON_AddStringToObject(reply, "source", incoming.name);
-+    cJSON_AddNumberToObject(reply, "count", incoming.count);
++    cJSON_AddBoolToObject(reply, "tracked", tracked);
++    cJSON_AddNumberToObject(reply, "count", tracked ? incoming.count : 0);
++    if (!tracked) {
++        cJSON_AddStringToObject(reply, "reason", "source slots full");
++        ESP_LOGW(TAG, "sessions dropped: all %d source slots are busy (source=%s)",
++                 AGENT_SOURCE_MAX, incoming.name);
++    }
 +    return http_reply_json(req, "202 Accepted", reply);
 +}
 +
@@ -444939,10 +444945,10 @@ index a9258d9..6bdfac5 100644
 +esp_err_t demo_agent_notify_start(void); esp_err_t demo_agent_notify_stop(void);
 diff --git a/main/demo_agent_notify.c b/main/demo_agent_notify.c
 new file mode 100644
-index 0000000..ced09fa
+index 0000000..6e6b0f8
 --- /dev/null
 +++ b/main/demo_agent_notify.c
-@@ -0,0 +1,699 @@
+@@ -0,0 +1,753 @@
 +// main/demo_agent_notify.c —— Agent Link 会话看板：按项目分组显示运行/完成状态。
 +#include "demo.h"
 +
@@ -445024,6 +445030,8 @@ index 0000000..ced09fa
 +
 +static board_row_t s_rows[AGENT_NOTIFY_SESSION_MAX];
 +static agent_row_t s_agent_rows[AGENT_NOTIFY_SOURCE_MAX];
++static int s_rows_created;
++static int s_agent_rows_created;
 +static page_t s_page = PAGE_SESSIONS;
 +
 +static void refresh_board(void);
@@ -445105,34 +445113,57 @@ index 0000000..ced09fa
 +    return band;
 +}
 +
++static void create_board_row(int i)
++{
++    board_row_t *row = &s_rows[i];
++    row->band = make_band();
++
++    row->group = label(s_board, 16, 0, "", COLOR_TEAL, &app_font_14_cjk);
++    lv_obj_set_width(row->group, 208);
++    lv_label_set_long_mode(row->group, LV_LABEL_LONG_DOT);
++    set_visible(row->group, false);
++
++    row->dot = dot(s_board, 14, 0, COLOR_GREY);
++    set_visible(row->dot, false);
++
++    row->name = label(s_board, 26, 0, "", COLOR_INK, &app_font_14_cjk);
++    lv_obj_set_width(row->name, 174);
++    lv_label_set_long_mode(row->name, LV_LABEL_LONG_DOT);
++    set_visible(row->name, false);
++
++    row->status = label(s_board, 204, 0, "", COLOR_GREY, &app_font_14_cjk);
++    lv_obj_set_width(row->status, 28);
++    lv_obj_set_style_text_align(row->status, LV_TEXT_ALIGN_RIGHT, 0);
++    set_visible(row->status, false);
++}
++
++static void destroy_board_row(int i)
++{
++    board_row_t *row = &s_rows[i];
++    if (row->band) lv_obj_delete(row->band);
++    if (row->group) lv_obj_delete(row->group);
++    if (row->dot) lv_obj_delete(row->dot);
++    if (row->name) lv_obj_delete(row->name);
++    if (row->status) lv_obj_delete(row->status);
++    row->band = NULL;
++    row->group = NULL;
++    row->dot = NULL;
++    row->name = NULL;
++    row->status = NULL;
++}
++
++static void destroy_board_rows(void)
++{
++    while (s_rows_created > 0) {
++        --s_rows_created;
++        destroy_board_row(s_rows_created);
++    }
++}
++
 +static void build_rows(void)
 +{
-+    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        s_rows[i].band = make_band();
-+    }
-+    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        s_rows[i].group = label(s_board, 16, 0, "", COLOR_TEAL, &app_font_14_cjk);
-+        lv_obj_set_width(s_rows[i].group, 208);
-+        lv_label_set_long_mode(s_rows[i].group, LV_LABEL_LONG_DOT);
-+        set_visible(s_rows[i].group, false);
-+    }
-+    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        s_rows[i].dot = dot(s_board, 14, 0, COLOR_GREY);
-+        set_visible(s_rows[i].dot, false);
-+    }
-+    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        s_rows[i].name = label(s_board, 26, 0, "", COLOR_INK, &app_font_14_cjk);
-+        lv_obj_set_width(s_rows[i].name, 174);
-+        lv_label_set_long_mode(s_rows[i].name, LV_LABEL_LONG_DOT);
-+        set_visible(s_rows[i].name, false);
-+    }
-+    for (int i = 0; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        s_rows[i].status = label(s_board, 204, 0, "", COLOR_GREY, &app_font_14_cjk);
-+        lv_obj_set_width(s_rows[i].status, 28);
-+        lv_obj_set_style_text_align(s_rows[i].status, LV_TEXT_ALIGN_RIGHT, 0);
-+        set_visible(s_rows[i].status, false);
-+    }
-+
++    memset(s_rows, 0, sizeof(s_rows));
++    s_rows_created = 0;
 +    s_empty = label(s_board, 0, 0, "暂无会话", COLOR_MUTED, &app_font_14_cjk);
 +    lv_obj_center(s_empty);
 +    set_visible(s_empty, false);
@@ -445190,6 +445221,57 @@ index 0000000..ced09fa
 +    }
 +}
 +
++static void create_agent_row(int i)
++{
++    agent_row_t *row = &s_agent_rows[i];
++    int y = i * 54;
++
++    row->ring = lv_obj_create(s_agents);
++    lv_obj_set_pos(row->ring, 12, y);
++    lv_obj_set_size(row->ring, 44, 44);
++    lv_obj_set_style_bg_opa(row->ring, LV_OPA_TRANSP, 0);
++    lv_obj_set_style_border_width(row->ring, 0, 0);
++    lv_obj_set_style_pad_all(row->ring, 0, 0);
++    lv_obj_clear_flag(row->ring, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_add_event_cb(row->ring, agent_ring_draw, LV_EVENT_DRAW_MAIN, row);
++
++    row->total = label(row->ring, 0, 0, "0", COLOR_INK, &app_font_14_cjk);
++    lv_obj_center(row->total);
++
++    row->name = label(s_agents, 64, y + 1, "", COLOR_INK, &app_font_14_cjk);
++    lv_obj_set_width(row->name, 112);
++    lv_label_set_long_mode(row->name, LV_LABEL_LONG_DOT);
++
++    row->active = label(s_agents, 178, y + 1, "", COLOR_MUTED, &app_font_14_cjk);
++    lv_obj_set_width(row->active, 62);
++    lv_obj_set_style_text_align(row->active, LV_TEXT_ALIGN_RIGHT, 0);
++
++    row->counts1 = label(s_agents, 64, y + 21, "", COLOR_MUTED, &app_font_14_cjk);
++    lv_obj_set_width(row->counts1, 170);
++}
++
++static void destroy_agent_row(int i)
++{
++    agent_row_t *row = &s_agent_rows[i];
++    if (row->ring) lv_obj_delete(row->ring);
++    if (row->name) lv_obj_delete(row->name);
++    if (row->active) lv_obj_delete(row->active);
++    if (row->counts1) lv_obj_delete(row->counts1);
++    row->ring = NULL;
++    row->total = NULL;
++    row->name = NULL;
++    row->active = NULL;
++    row->counts1 = NULL;
++}
++
++static void destroy_agent_rows(void)
++{
++    while (s_agent_rows_created > 0) {
++        --s_agent_rows_created;
++        destroy_agent_row(s_agent_rows_created);
++    }
++}
++
 +static void build_agents_page(void)
 +{
 +    s_agents = lv_obj_create(s_scr);
@@ -445198,42 +445280,11 @@ index 0000000..ced09fa
 +    lv_obj_set_style_bg_opa(s_agents, LV_OPA_TRANSP, 0);
 +    lv_obj_set_style_border_width(s_agents, 0, 0);
 +    lv_obj_set_style_pad_all(s_agents, 0, 0);
-+    lv_obj_set_scrollbar_mode(s_agents, LV_SCROLLBAR_MODE_OFF);
-+    lv_obj_clear_flag(s_agents, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_set_scrollbar_mode(s_agents, LV_SCROLLBAR_MODE_AUTO);
++    lv_obj_set_scroll_dir(s_agents, LV_DIR_VER);
 +
-+    for (int i = 0; i < AGENT_NOTIFY_SOURCE_MAX; ++i) {
-+        agent_row_t *row = &s_agent_rows[i];
-+        int y = i * 54;
-+
-+        row->ring = lv_obj_create(s_agents);
-+        lv_obj_set_pos(row->ring, 12, y);
-+        lv_obj_set_size(row->ring, 44, 44);
-+        lv_obj_set_style_bg_opa(row->ring, LV_OPA_TRANSP, 0);
-+        lv_obj_set_style_border_width(row->ring, 0, 0);
-+        lv_obj_set_style_pad_all(row->ring, 0, 0);
-+        lv_obj_clear_flag(row->ring, LV_OBJ_FLAG_SCROLLABLE);
-+        lv_obj_add_event_cb(row->ring, agent_ring_draw, LV_EVENT_DRAW_MAIN, row);
-+
-+        row->total = label(row->ring, 0, 0, "0", COLOR_INK, &app_font_14_cjk);
-+        lv_obj_center(row->total);
-+
-+        row->name = label(s_agents, 64, y + 1, "", COLOR_INK, &app_font_14_cjk);
-+        lv_obj_set_width(row->name, 112);
-+        lv_label_set_long_mode(row->name, LV_LABEL_LONG_DOT);
-+
-+        row->active = label(s_agents, 178, y + 1, "", COLOR_MUTED, &app_font_14_cjk);
-+        lv_obj_set_width(row->active, 62);
-+        lv_obj_set_style_text_align(row->active, LV_TEXT_ALIGN_RIGHT, 0);
-+
-+        row->counts1 = label(s_agents, 64, y + 21, "", COLOR_MUTED, &app_font_14_cjk);
-+        lv_obj_set_width(row->counts1, 170);
-+
-+        set_visible(row->ring, false);
-+        set_visible(row->name, false);
-+        set_visible(row->active, false);
-+        set_visible(row->counts1, false);
-+    }
-+
++    memset(s_agent_rows, 0, sizeof(s_agent_rows));
++    s_agent_rows_created = 0;
 +    s_agents_empty = label(s_agents, 0, 0, "暂无 Agent", COLOR_MUTED, &app_font_14_cjk);
 +    lv_obj_center(s_agents_empty);
 +    set_visible(s_agents_empty, false);
@@ -445345,6 +445396,14 @@ index 0000000..ced09fa
 +
 +    int count = board->count;
 +    if (count > AGENT_NOTIFY_SESSION_MAX) count = AGENT_NOTIFY_SESSION_MAX;
++    while (s_rows_created < count) {
++        create_board_row(s_rows_created);
++        ++s_rows_created;
++    }
++    while (s_rows_created > count) {
++        --s_rows_created;
++        destroy_board_row(s_rows_created);
++    }
 +
 +    int y = 2;
 +    char source[AGENT_NOTIFY_SOURCE_NAME_MAX] = "";
@@ -445387,14 +445446,6 @@ index 0000000..ced09fa
 +        y += 22;
 +    }
 +
-+    for (int i = count; i < AGENT_NOTIFY_SESSION_MAX; ++i) {
-+        set_visible(s_rows[i].band, false);
-+        set_visible(s_rows[i].group, false);
-+        set_visible(s_rows[i].dot, false);
-+        set_visible(s_rows[i].name, false);
-+        set_visible(s_rows[i].status, false);
-+    }
-+
 +    set_visible(s_empty, count == 0);
 +}
 +
@@ -445403,7 +445454,10 @@ index 0000000..ced09fa
 +    agent_notify_get_board(&s_board_snapshot);
 +    if (s_board_snapshot.revision == s_board_rev) return;
 +    s_board_rev = s_board_snapshot.revision;
-+    if (s_page == PAGE_AGENTS) apply_page_visibility(PAGE_SESSIONS);
++    if (s_page == PAGE_AGENTS) {
++        destroy_agent_rows();
++        apply_page_visibility(PAGE_SESSIONS);
++    }
 +    wake_screen();
 +    rebuild_board(&s_board_snapshot);
 +}
@@ -445413,7 +445467,7 @@ index 0000000..ced09fa
 +    s_page = page;
 +    set_visible(s_board, page == PAGE_SESSIONS);
 +    set_visible(s_agents, page == PAGE_AGENTS);
-+    set_visible(s_footer_scroll, page == PAGE_SESSIONS);
++    set_visible(s_footer_scroll, page == PAGE_SESSIONS || page == PAGE_AGENTS);
 +    set_text(s_footer_ok, page == PAGE_SESSIONS ? "OK 切换" : "OK 返回");
 +}
 +
@@ -445422,17 +445476,18 @@ index 0000000..ced09fa
 +    agent_notify_get_board(&s_board_snapshot);
 +    int count = s_board_snapshot.source_count;
 +    if (count > AGENT_NOTIFY_SOURCE_MAX) count = AGENT_NOTIFY_SOURCE_MAX;
++    while (s_agent_rows_created < count) {
++        create_agent_row(s_agent_rows_created);
++        ++s_agent_rows_created;
++    }
++    while (s_agent_rows_created > count) {
++        --s_agent_rows_created;
++        destroy_agent_row(s_agent_rows_created);
++    }
 +    int active = 0;
 +
-+    for (int i = 0; i < AGENT_NOTIFY_SOURCE_MAX; ++i) {
++    for (int i = 0; i < count; ++i) {
 +        agent_row_t *row = &s_agent_rows[i];
-+        if (i >= count) {
-+            set_visible(row->ring, false);
-+            set_visible(row->name, false);
-+            set_visible(row->active, false);
-+            set_visible(row->counts1, false);
-+            continue;
-+        }
 +
 +        row->stats = s_board_snapshot.sources[i];
 +        if (row->stats.active) ++active;
@@ -445476,9 +445531,11 @@ index 0000000..ced09fa
 +    if (page == s_page) return;
 +    apply_page_visibility(page);
 +    if (page == PAGE_AGENTS) {
++        destroy_board_rows();
 +        s_agents_read_at = 0;
 +        refresh_agents();
 +    } else {
++        destroy_agent_rows();
 +        s_board_rev = UINT32_MAX;
 +        refresh_board();
 +    }
@@ -445591,6 +445648,8 @@ index 0000000..ced09fa
 +        s_rows[i].status = NULL;
 +    }
 +    s_prev_valid = false;
++    s_rows_created = 0;
++    s_agent_rows_created = 0;
 +    s_screen_on = true;
 +    bsp_display_backlight(100);
 +}
@@ -445634,10 +445693,11 @@ index 0000000..ced09fa
 +        set_visible(s_toast, false);
 +    } else if (btn == BSP_BTN_OK && ev == BSP_BTN_CLICK) {
 +        set_page(s_page == PAGE_SESSIONS ? PAGE_AGENTS : PAGE_SESSIONS);
-+    } else if (s_page == PAGE_SESSIONS && s_board && btn == BSP_BTN_UP && ev == BSP_BTN_CLICK) {
-+        lv_obj_scroll_by_bounded(s_board, 0, 44, LV_ANIM_OFF);
-+    } else if (s_page == PAGE_SESSIONS && s_board && btn == BSP_BTN_DOWN && ev == BSP_BTN_CLICK) {
-+        lv_obj_scroll_by_bounded(s_board, 0, -44, LV_ANIM_OFF);
++    } else if ((btn == BSP_BTN_UP || btn == BSP_BTN_DOWN) && ev == BSP_BTN_CLICK) {
++        lv_obj_t *target = s_page == PAGE_SESSIONS ? s_board : s_agents;
++        if (target) {
++            lv_obj_scroll_by_bounded(target, 0, btn == BSP_BTN_UP ? 44 : -44, LV_ANIM_OFF);
++        }
 +    }
 +
 +    bsp_lvgl_unlock();
@@ -445712,10 +445772,10 @@ index 4996178..31b7225 100644
  # 饿死 IDLE 触发 TWDT 冻屏（真机已复现：圆角蒙版表分配失败）。系统堆约 130KB 可用，
 diff --git a/tests/test_agent_board.c b/tests/test_agent_board.c
 new file mode 100644
-index 0000000..05a5ae1
+index 0000000..4ad794d
 --- /dev/null
 +++ b/tests/test_agent_board.c
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,244 @@
 +// tests/test_agent_board.c —— agent_board.c 的宿主测试：解析、排序、TTL、槽位与合并。
 +//
 +// 这个文件只依赖 C 标准库，校验的是真正的产品逻辑，不是替身实现。
@@ -445807,10 +445867,13 @@ index 0000000..05a5ae1
 +    // 新名字落到空槽。
 +    CHECK(agent_board_pick_slot(sources, 2, "beta") == 1);
 +
-+    // 全满时淘汰最久未上报的源。
++    // 全满时不抢占活跃来源，返回 -1；等 TTL 清掉空槽后才能接纳新来源。
 +    fill_source(&sources[0], "old", 100);
 +    fill_source(&sources[1], "new", 900);
-+    CHECK(agent_board_pick_slot(sources, 2, "third") == 0);
++    CHECK(agent_board_pick_slot(sources, 2, "third") == -1);
++    CHECK(agent_board_find_source(sources, 2, "old") == 0);
++    CHECK(agent_board_find_source(sources, 2, "new") == 1);
++    CHECK(agent_board_pick_slot(sources, 2, "new") == 1);
 +
 +    CHECK(agent_board_find_source(sources, 0, "old") == -1);
 +    CHECK(agent_board_pick_slot(sources, 0, "old") == -1);

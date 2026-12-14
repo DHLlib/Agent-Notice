@@ -1,13 +1,13 @@
 AI Passport firmware bundle
 
 source repo  : DHLlib/AI-Passport-Firmware
-source commit: 6d660aa refactor: 抽出 agent_board 纯逻辑模块并补宿主测试
+source commit: 6df0f2e feat: 看板扩到 8 来源/16 会话并改为按页按需建行
 built with   : ESP-IDF v5.5.3 (esp32c3, 8MB flash)
-synced at    : 2026-12-13 22:35 +08:00
+synced at    : 2026-12-15 00:12 +08:00
 
 sha256:
-  0x00000  bootloader.bin        79B393F1833C41C0C7B41884A19C7D1163E9888BD4D9379D99B15CBF035B5FBE
+  0x00000  bootloader.bin        4C8320A4967B89FB72C015D0F81CFEEE7B1D037A7C52078829F3944FC65826F5
   0x08000  partition-table.bin   420931E3F5AF072D899B5357C043FD9F283BF165FC9DF6113B6D43D82B48A06D
-  0x10000  agent-notice.bin      B7F897584A18ED35E76DC9C5BA691026381F70A12C862ACED1BE0381BBE01111
+  0x10000  agent-notice.bin      357F5B590E82F56AC4E8A18893682FFD39B35A198C8BB673184E2CA4E377C0F4
 
 更换固件时同时更新本文件，方便下次核对刷机产物是否跟得上固件源码。

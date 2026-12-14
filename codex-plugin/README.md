@@ -21,7 +21,7 @@ Codex 插件 hooks
 
 - ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+
 - Node.js 18+（hook 命令用 `node`，必须能在 `PATH` 里找到）
-- 已刷入固件 0.4.4+ 的 AI Passport，与电脑在同一 2.4 GHz 局域网
+- 已刷入固件 0.4.4+ 的 AI Passport，与电脑在同一 2.4 GHz 局域网（0.4.5+ 支持 8 个来源 / 16 个会话）
 
 ## 安装
 

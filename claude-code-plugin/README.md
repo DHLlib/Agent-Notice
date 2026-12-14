@@ -18,7 +18,7 @@ Claude Code hooks
 
 - Node.js 18+
 - Claude Code 版本支持插件与 hooks
-- 已刷入固件 0.4.4+ 的 AI Passport
+- 已刷入固件 0.4.4+ 的 AI Passport（0.4.5+ 支持 8 个来源 / 16 个会话）
 
 ## 安装
 

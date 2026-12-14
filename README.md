@@ -57,7 +57,7 @@
 - mark running sessions orange, completed green, and failed red; idle sessions stay off the board;
 - push state changes over the local network — never the assistant's full reply.
 
-The session board lists each source as `Agent/Project` and shows the session title and state — DSH, Kimi Code and OpenClaw in the same view. The agent summary counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance.
+The session board lists each source as `Agent/Project` and shows the session title and state — DSH, Kimi Code and OpenClaw in the same view. The agent summary counts running / done / failed sessions per source and how long ago each one last reported (`刚刚` = just now), so a silent source is obvious at a glance. Both pages scroll vertically when they do not fit on the screen.
 
 It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** hardware and consists of host plugins for DeepSeek Harness, Kimi Code, Claude Code, OpenClaw, Hermes, and Codex, plus a firmware patch.
 
@@ -82,15 +82,19 @@ board pushes, and `/passport` served by the Gateway. Codex was verified in the C
 desktop app: hook installation, the hook trust grant, a real conversation whose session
 appeared on the device as running and then done, and daemon push to the device. Claude Code
 and Hermes are experimental: their state machines and hook adapters are tested, but they
-have not yet been loaded in their real hosts.
+have not yet been loaded in their real hosts. Firmware **0.4.5** raises the board to
+8 sources / 16 sessions, rejects new sources instead of evicting active ones while all
+eight slots are busy, and makes both board pages scroll; those changes were verified on
+hardware for capacity, source admission, TTL cleanup, and scrolling.
 
 More agent runtimes can be supported by adding another host plugin and sending
 the same snapshot to the device HTTP API; they are not marked verified until
-tested on hardware. The firmware keeps at most **4 sources**, **12 sessions** in
-total and **8 sessions per source** on screen (`AGENT_NOTIFY_SOURCE_MAX 4`,
-`AGENT_NOTIFY_SESSION_MAX 12`, `AGENT_NOTIFY_SOURCE_SESSIONS 8`), and drops a
-silent source after 20 seconds, so running all six runtimes at once can evict
-the oldest source.
+tested on hardware. The firmware keeps at most **8 sources**, **16 sessions** in
+total and **8 sessions per source** on screen (`AGENT_NOTIFY_SOURCE_MAX 8`,
+`AGENT_NOTIFY_SESSION_MAX 16`, `AGENT_NOTIFY_SOURCE_SESSIONS 8`), and drops a
+silent source after 20 seconds. All six supported runtimes fit at once; a new
+source is rejected while all eight slots are busy, rather than evicting an
+active one.
 
 > **AI agents:** if you are asked to install Agent Notice, read [`AGENTS.md`](AGENTS.md)
 > and follow the section for your host. For the full setup, API, verification, and
@@ -434,7 +438,8 @@ binaries were built from.
 - **Idle (hidden)** — the session exists but has no active turn: before the first prompt, after Kimi Code `Interrupt`, after a DSH aborted/interrupted turn, or on Codex `SessionStart` / `Interrupt`. It is not sent to the board.
 - **Sorting** — group by project (a project's rank is its best state) → source → project → state → session label → id, so projects with running work come first; hidden idle sessions do not participate.
 - **Retention** — idle is never sent; running entries are kept for 2 hours, and done/error entries for 15 minutes
-- **Capacity** — at most **8** sessions per source, **12** sessions on the merged board, and **4** sources; hosts and the firmware truncate in the ordering above, so extra entries never accumulate
+- **Capacity** — at most **8** sources, **8** sessions per source and **16** sessions on the merged board; hosts and the firmware truncate in the ordering above, so extra entries never accumulate
+- **Source slots** — at most 8 sources; when all are busy, a new source is rejected (`tracked:false`) instead of evicting an active one, and a source that stops pushing frees its slot after 20 seconds
 - **Push mode** — full snapshot on state changes plus a 5 s heartbeat; no assistant response body is transferred
 - **Multi-agent** — each host sends a `source`; the device merges DSH, Kimi Code, Claude Code, OpenClaw, Hermes, and Codex snapshots into one stable board, so alternating pushes do not flicker or retrigger audio
 - **Audio cues** — short tones for ready, running, done, error, and manual notifications; heartbeats stay silent

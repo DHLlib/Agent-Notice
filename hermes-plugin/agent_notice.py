@@ -262,7 +262,7 @@ class HermesBoard:
 
     def snapshot(self) -> dict:
         """生成上屏快照。规则与固件 agent_board 及 shared/board.mjs 保持一致：
-        idle 不上屏、运行中 2 小时、完成/失败 15 分钟、每来源 8 条、整板 12 条。
+        idle 不上屏、运行中 2 小时、完成/失败 15 分钟、每来源 8 条、整板 16 条。
         """
         now_ms = int(time.time() * 1000)
         with self.lock:

@@ -58,7 +58,7 @@
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
 | 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；安装后的首次消息自动打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
-| 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入 0.4.x |
+| 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入最新固件（当前 0.4.5） |
 
 宿主判断优先看用户当前运行的 CLI：
 
@@ -558,13 +558,18 @@ curl -X POST http://<device-ip>:8080/api/v1/sessions \
 设备限制：
 
 - 每个 source 最多 8 个会话
-- 最多 4 个 source
-- 合并后最多显示 12 个会话（宿主推送前和固件合并时都会按排序截断，不会累积）
+- 最多 8 个 source
+- 合并后最多显示 16 个会话（宿主推送前和固件合并时都会按排序截断，不会累积）
+- 8 个来源槽全满时，新 source 的推送会被拒绝（返回 `tracked:false`），不会挤掉活跃来源；等某个来源 20 秒 TTL 到期释放槽位后再接纳
 - 请求体最大 2048 字节
 - 每个 source 20 秒没有推送会被淘汰
 - 建议每 5 秒推送一次全量快照
 
 `source` 相同的快照会覆盖该 source 的上一份；不同 source 会合并，不会互相覆盖。
+
+`POST /api/v1/sessions` 返回 `202` 与 `{ ok, source, tracked, count }`。来源槽已满时，新来源得到 `tracked:false`、`count:0` 和 `reason:"source slots full"`；已有来源仍可正常更新，等某个来源 20 秒 TTL 到期后再接纳新来源。
+
+设备上的会话页最多显示 16 条、Agent 统计页最多显示 8 个来源；内容超出一屏时用上下键滚动。两个页面都按实际条目按需创建 LVGL 行，切页时会释放另一页的行。
 
 ### 8.4 Token
 

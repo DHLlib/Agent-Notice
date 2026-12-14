@@ -3,7 +3,7 @@
 // 多来源会话看板的唯一实现，语义对齐固件 main/agent_board.c：
 // - idle 永不上屏
 // - 排序：项目优先级 → source → project → 状态优先级 → session → id
-// - 上限：每来源 8 条、整板 12 条（固件 AGENT_NOTIFY_SOURCE_SESSIONS / AGENT_NOTIFY_SESSION_MAX）
+// - 上限：每来源 8 条、整板 16 条（固件 AGENT_NOTIFY_SOURCE_SESSIONS / AGENT_NOTIFY_SESSION_MAX）
 //
 // 与固件的差别只有一处：固件靠 20 秒来源 TTL 淘汰整条来源，宿主侧则保留
 // 「已完成」会话一段时间再丢弃，否则任务结束后看板会立刻变空。
@@ -11,7 +11,7 @@
 export const SESSION_LABEL_MAX = 11
 export const PROJECT_LABEL_MAX = 14
 export const SOURCE_SESSIONS_MAX = 8
-export const BOARD_MAX_SESSIONS = 12
+export const BOARD_MAX_SESSIONS = 16
 
 // 运行中的会话可能长达数小时，保留窗口要宽；完成/失败只需要留一会儿。
 export const RUNNING_RETENTION_MS = 2 * 60 * 60 * 1000

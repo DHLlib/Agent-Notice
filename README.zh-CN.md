@@ -57,7 +57,7 @@
 - 运行中为橙色，已完成为绿色，失败为红色；空闲会话不上屏；
 - 通过局域网推送状态变化，不传 Assistant 的完整回复。
 
-左边是**会话看板**：每个来源占一行 `Agent/Project`，下面是会话标题和状态——DSH、Kimi Code、OpenClaw 可以同时出现在一屏。右边是 **Agent 统计**：按来源统计运行 / 完成 / 失败的数量，以及最近一次上报距今多久（`刚刚` 表示正在持续上报），哪个来源掉线一眼就能看出来。
+左边是**会话看板**：每个来源占一行 `Agent/Project`，下面是会话标题和状态——DSH、Kimi Code、OpenClaw 可以同时出现在一屏。右边是 **Agent 统计**：按来源统计运行 / 完成 / 失败的数量，以及最近一次上报距今多久（`刚刚` 表示正在持续上报），哪个来源掉线一眼就能看出来。两个页面内容超出屏幕时都可以上下滚动。
 
 它运行在开源硬件 **[FoloToy AI Passport](https://github.com/FoloToy/ai-passport)** 上，由 DeepSeek Harness、Kimi Code、Claude Code、OpenClaw、Hermes 和 Codex 的宿主插件，以及一个固件补丁组成。
 
@@ -74,9 +74,9 @@
 | **OpenAI Codex** | ✅ 已验证 | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness、Kimi Code、OpenClaw 和 Codex 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、宿主提供时的 `/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Codex 已在 ChatGPT 桌面版中完成验证：hook 安装、hook 信任授予、真实会话在看板上出现并由运行中变为完成、以及 daemon 推送到设备。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。
+DeepSeek Harness、Kimi Code、OpenClaw 和 Codex 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、宿主提供时的 `/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Codex 已在 ChatGPT 桌面版中完成验证：hook 安装、hook 信任授予、真实会话在看板上出现并由运行中变为完成、以及 daemon 推送到设备。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。固件 **0.4.5** 将看板扩展到 8 个来源 / 16 个会话，8 个来源槽全满时拒绝新来源而不是挤掉活跃来源，并让两个看板页面都支持滚动；容量、来源准入、TTL 回收和滚动均已在真机验证。
 
-其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **4 个来源**、整板 **12 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 4`、`AGENT_NOTIFY_SESSION_MAX 12`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃，因此六个 runtime 同时运行可能挤掉最旧的来源。
+其他 Agent runtime 可以通过新增宿主插件、并向设备 HTTP API 发送相同的快照来接入；在硬件上验证之前，不会标记为已验证。固件最多保留 **8 个来源**、整板 **16 个会话**、每个来源 **8 个会话**（`AGENT_NOTIFY_SOURCE_MAX 8`、`AGENT_NOTIFY_SESSION_MAX 16`、`AGENT_NOTIFY_SOURCE_SESSIONS 8`），静默超过 20 秒的来源会被丢弃。六个已支持的 runtime 可以同时在线；8 个来源槽全满时，新来源会被拒绝，不会挤掉活跃来源。
 
 > **AI Agent：** 如果用户要求你安装 Agent Notice，请先读 [`AGENTS.md`](AGENTS.md)，按自己所在宿主的章节执行；完整的配网、API、验证和排障见 [`docs/AGENT-GUIDE.md`](docs/AGENT-GUIDE.md)。
 
@@ -393,7 +393,8 @@ LICENSE              MIT
 - **空闲（隐藏）** — 会话存在但没有活跃 turn：首条 prompt 之前、Kimi Code `Interrupt` 之后、DSH turn 被中止/中断之后，或 Codex `SessionStart` / `Interrupt`。不会发送到看板。
 - **排序** — 先按项目分组（项目优先级取组内最好的状态）→ 来源 → 项目 → 状态 → 会话标签 → id，因此有运行中任务的项目排在最前；隐藏的空闲会话不参与
 - **保留** — 空闲会话永不上屏；运行中的条目保留 2 小时，完成/失败条目保留 15 分钟
-- **容量** — 每个来源最多 **8** 个会话、合并后整板最多 **12** 个会话、最多 **4** 个来源；宿主与固件都按上面的排序在超限时截断，多余条目不会堆积
+- **容量** — 最多 **8** 个来源、每个来源最多 **8** 个会话、合并后整板最多 **16** 个会话；宿主与固件都按上面的排序在超限时截断，多余条目不会堆积
+- **来源槽** — 最多 8 个来源；全满时新来源会被拒绝（`tracked:false`），不会挤掉活跃来源；停止推送的来源 20 秒后释放槽位
 - **推送模式** — 状态变化时推送完整快照，外加 5 秒心跳；不传输 Assistant 回复正文
 - **多 Agent** — 每个宿主发送 `source`；设备会把 DSH、Kimi Code、Claude Code、OpenClaw、Hermes 和 Codex 的快照合并成稳定看板，交替推送不会闪烁或重复触发声音
 - **声音提示** — ready、running、done、error 和手动通知有短提示音；心跳保持安静
