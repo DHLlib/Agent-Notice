@@ -2,6 +2,7 @@
 import {
   applyHook,
   ensureDaemon,
+  migrateHostConfigs,
   readStdin,
   withState,
 } from '../lib/core.mjs'
@@ -16,10 +17,11 @@ async function main() {
   // Subagent hooks share the parent session_id; only the main session owns a board row.
   if (payload.agent_id && payload.agent_id !== 'main') return
 
+  if (payload.hook_event_name === 'SessionStart') await migrateHostConfigs()
   const state = await withState((next) => applyHook(next, payload))
   const hasSessions = Object.keys(state.sessions).length > 0
   if (hasSessions) ensureDaemon()
-  if (payload.hook_event_name === 'SessionStart') maybeOpenSetup()
+  if (payload.hook_event_name === 'SessionStart') await maybeOpenSetup()
 }
 
 main().catch((error) => {

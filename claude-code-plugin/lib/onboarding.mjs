@@ -1,40 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
+import { claudeHome, dataDir, pluginRoot } from './core.mjs'
 import {
-  claudeHome,
-  dataDir,
-  onboardingMarkerPath,
-  pluginRoot,
-} from './core.mjs'
+  claimAutoSetup,
+  confirmAutoSetup,
+  openSetupUrl,
+  releaseAutoSetup,
+} from '../shared/onboarding.mjs'
 
 const descriptorPath = path.join(dataDir, 'setup-web.json')
-const markerPath = onboardingMarkerPath
 const lockPath = path.join(dataDir, 'setup-web.lock')
 const setupWebPath = path.join(pluginRoot, 'setup-web.mjs')
 const LOCK_STALE_MS = 30_000
-const NO_OPEN = process.env.AGENT_NOTICE_NO_OPEN === '1'
-
-function pluginVersion() {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8')).version || '0'
-  } catch {
-    return '0'
-  }
-}
-
-function installIdentity() {
-  return `version:${pluginVersion()}`
-}
-
-function openBrowser(url) {
-  if (NO_OPEN) return
-  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
-  try {
-    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
-  } catch {}
-}
 
 function isAlive(pid) {
   if (!pid) return false
@@ -55,6 +33,16 @@ function readDescriptor() {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function waitForServer(timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const running = existingServer()
+    if (running) return running
+    await sleep(100)
+  }
+  return null
+}
 
 function terminateProcess(pid) {
   if (process.platform === 'win32') {
@@ -125,42 +113,33 @@ function spawnSetupServer() {
   }
 }
 
-function alreadyShown() {
+export async function maybeOpenSetup() {
+  const claim = await claimAutoSetup({ host: 'claude' })
+  if (!claim.open) return false
   try {
-    const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'))
-    return Boolean(marker.shownAt) && marker.installId === installIdentity()
-  } catch {
-    return false
-  }
-}
-
-function markShown() {
-  fs.mkdirSync(dataDir, { recursive: true })
-  fs.writeFileSync(markerPath, JSON.stringify({
-    shownAt: new Date().toISOString(),
-    installId: installIdentity(),
-    version: pluginVersion(),
-  }, null, 2))
-}
-
-export function maybeOpenSetup() {
-  if (alreadyShown()) return false
-
-  const running = existingServer()
-  if (running) {
-    openBrowser(running.url)
-    markShown()
+    const running = existingServer()
+    if (running) {
+      openSetupUrl(running.url)
+      await confirmAutoSetup(claim.claimId, { host: 'claude' })
+      return true
+    }
+    if (!spawnSetupServer()) {
+      await releaseAutoSetup(claim.claimId)
+      return false
+    }
+    const ready = await waitForServer()
+    if (!ready) return false
+    await confirmAutoSetup(claim.claimId, { host: 'claude' })
     return true
+  } catch (error) {
+    try { await releaseAutoSetup(claim.claimId) } catch {}
+    throw error
   }
-
-  if (!spawnSetupServer()) return false
-  markShown()
-  return true
 }
 
 export function openExistingSetup() {
   const running = existingServer()
   if (!running) return null
-  openBrowser(running.url)
+  openSetupUrl(running.url)
   return running.url
 }

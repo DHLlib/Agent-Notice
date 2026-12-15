@@ -18,7 +18,7 @@ Claude Code hooks
 
 - Node.js 18+
 - Claude Code 版本支持插件与 hooks
-- 已刷入固件 0.4.4+ 的 AI Passport（0.4.5+ 支持 8 个来源 / 16 个会话）
+- 已刷入固件 0.4.6+ 的 AI Passport（0.4.5+ 支持 8 个来源 / 16 个会话）
 
 ## 安装
 
@@ -40,13 +40,14 @@ claude plugin install agent-notice@agent-notice
 
 ## 配网
 
-首次 `SessionStart` 会自动打开配置页。也可以手动运行：
+未配置设备时，首次 `SessionStart` 会按全机器级 marker 自动打开配置页（多个宿主只弹一次）。也可以手动运行：
 
 ```text
 /agent-notice:setup
 ```
 
 配置页通过 USB Web Serial 把 Wi-Fi 凭据直接写入设备；密码不经过 Claude、hook 或模型。
+页面中的网络配对只验证/保存设备已有 token；生成、改写或清除设备 token 只能通过 USB 配网。
 
 ## 状态映射
 
@@ -73,13 +74,16 @@ Claude Code 会注入 `CLAUDE_PLUGIN_DATA`，通常是：
 这里保存：
 
 ```text
-config.json
+config.json        # 旧版设备配置，只作为迁移输入保留
 state.json
 daemon.pid
 daemon.version
 setup-web.json
-onboarding.json
+onboarding.json    # 旧版宿主 marker（新引导使用全机器级 ~/.ai-passport/onboarding.json）
 ```
+
+设备配置与其他宿主共享 `~/.ai-passport.json`（Windows 为 `%USERPROFILE%\.ai-passport.json`）。
+`setup-web.json` 的 `url` 可能带 `#cap=...` 一次性会话能力，返回给用户时必须保留完整 URL。
 
 没有 `CLAUDE_PLUGIN_DATA` 时回退到：
 
