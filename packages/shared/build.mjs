@@ -2,7 +2,7 @@
 // packages/shared/build.mjs
 //
 // 把唯一的设置页源（src/web）按各宿主配置生成为可直接分发的静态文件。
-// 三个宿主都是「复制安装」，所以产物必须随包提交；CI 用 --check 校验产物是最新的。
+// 六个宿主都是「复制安装」，所以产物必须随包提交；CI 用 --check 校验产物是最新的。
 //
 //   node build.mjs           写入各宿主
 //   node build.mjs --check   只校验，不一致则退出码 1
@@ -23,6 +23,7 @@ const HOSTS = [
       eyebrow: 'AI PASSPORT / SETUP',
       notifyTitle: '来自 DSH 的测试',
       flasher: true,
+      backend: true,
       deviceStatus: false,
     },
   },
@@ -35,6 +36,7 @@ const HOSTS = [
       lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Kimi Code 或模型。',
       notifyTitle: '来自 Kimi Code 的测试',
       flasher: false,
+      backend: true,
       deviceStatus: true,
     },
   },
@@ -47,6 +49,7 @@ const HOSTS = [
       lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Claude Code 或模型。',
       notifyTitle: '来自 Claude Code 的测试',
       flasher: false,
+      backend: true,
       deviceStatus: false,
     },
   },
@@ -60,6 +63,7 @@ const HOSTS = [
       lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 OpenClaw 或模型。',
       notifyTitle: '来自 OpenClaw 的测试',
       flasher: false,
+      backend: true,
       deviceStatus: true,
     },
   },
@@ -72,6 +76,21 @@ const HOSTS = [
       lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Codex 或模型。',
       notifyTitle: '来自 Codex 的测试',
       flasher: false,
+      backend: true,
+      deviceStatus: true,
+    },
+  },
+  {
+    // Hermes 用 Python 实现协议兼容的 setup-server，页面资源同样由这里生成。
+    dir: 'hermes-plugin/setup-page',
+    host: {
+      label: 'Hermes',
+      title: 'AI Passport · Hermes 配网',
+      eyebrow: 'AI PASSPORT / HERMES',
+      lede: '用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 Hermes 或模型。',
+      notifyTitle: '来自 Hermes 的测试',
+      flasher: false,
+      backend: true,
       deviceStatus: true,
     },
   },
@@ -86,6 +105,7 @@ const HOSTS = [
       flasher: true,
       flasherUrl: 'flasher/',
       assetBase: '',
+      backend: false,
       deviceStatus: false,
       deviceCard: false,
       pluginHealth: false,

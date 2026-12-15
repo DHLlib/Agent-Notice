@@ -1,0 +1,63 @@
+{
+  "protocolVersion": 2,
+  "deviceApiVersion": 2,
+  "registryVersion": 1,
+  "pendingVersion": 1,
+  "migrationVersion": 1,
+  "headers": {
+    "capability": "X-Passport-Capability",
+    "csrf": "X-Passport-CSRF"
+  },
+  "capabilityFragmentParam": "cap",
+  "apiPaths": {
+    "health": "/passport/api/health",
+    "config": "/passport/api/config",
+    "scan": "/passport/api/scan",
+    "pair": "/passport/api/pair",
+    "provisionIntent": "/passport/api/provision/intent",
+    "provisionComplete": "/passport/api/provision/complete",
+    "provisionCancel": "/passport/api/provision/cancel",
+    "tokenReveal": "/passport/api/token/reveal",
+    "migrationConfirm": "/passport/api/migration/confirm",
+    "migrationDismiss": "/passport/api/migration/dismiss",
+    "test": "/passport/api/test",
+    "close": "/passport/api/close"
+  },
+  "pairingStates": [
+    "unconfigured",
+    "resolving",
+    "device-offline",
+    "auth-ok",
+    "token-required",
+    "token-invalid",
+    "device-open",
+    "ambiguous",
+    "config-corrupt",
+    "token-storage-error",
+    "firmware-unsupported",
+    "pending",
+    "migration"
+  ],
+  "tokenActions": [
+    "open",
+    "generate",
+    "keep",
+    "clear",
+    "regenerate"
+  ],
+  "supportedDeviceApiVersions": [
+    2
+  ],
+  "pendingPhases": [
+    "intent",
+    "device-written",
+    "tested",
+    "committed"
+  ],
+  "pendingOperations": [
+    "set-token",
+    "clear-token",
+    "provision",
+    "switch-active"
+  ]
+}

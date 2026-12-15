@@ -152,3 +152,38 @@ test('a failed full push is retried on the next tick', async () => {
     restore()
   }
 })
+
+test('switching the active device invalidates the pusher full-board cache', async () => {
+  const { calls, restore } = withFetch(okResponse)
+  const realNow = Date.now
+  let now = 1_000_000
+  Date.now = () => now
+  try {
+    const push = createBoardPusher({ source: 'Test', fullResendMs: 60_000 })
+    const sessions = [{ id: 'a', state: 'running' }]
+    const deviceA = { deviceUrl: 'http://10.0.0.1:8080', deviceId: 'aa:bb:cc:dd:ee:01' }
+    const deviceB = { deviceUrl: 'http://10.0.0.2:8080', deviceId: 'aa:bb:cc:dd:ee:02' }
+
+    await push(deviceA, sessions)
+    assert.equal(calls.at(-1).body.presence, undefined)
+    now += 5_000
+    await push(deviceA, sessions)
+    assert.equal(calls.at(-1).body.presence, true)
+
+    now += 5_000
+    await push(deviceB, sessions)
+    assert.equal(calls.at(-1).url, 'http://10.0.0.2:8080/api/v1/sessions')
+    assert.equal(calls.at(-1).body.presence, undefined)
+    assert.equal(calls.at(-1).body.sessions.length, 1)
+    now += 5_000
+    await push(deviceB, sessions)
+    assert.equal(calls.at(-1).body.presence, true)
+
+    now += 5_000
+    await push(deviceA, sessions)
+    assert.equal(calls.at(-1).body.presence, undefined)
+  } finally {
+    Date.now = realNow
+    restore()
+  }
+})
