@@ -18,6 +18,7 @@ jobs:
       - name: Host adapter tests
         run: |
           node --test \
+            dsh-plugin/test/setup-service.test.mjs \
             openclaw-plugin/test/board.test.mjs \
             openclaw-plugin/test/discover.test.mjs \
             openclaw-plugin/test/setup-route.test.mjs \

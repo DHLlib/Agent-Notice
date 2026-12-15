@@ -194,13 +194,13 @@ esptool.py --chip esp32c3 -p COM3 -b 460800 \
 
 #### DeepSeek Harness
 
-用 DSH profile 工具安装 [`dsh-plugin/`](dsh-plugin) bundle，然后打开：
+用 DSH profile 工具安装 [`dsh-plugin/`](dsh-plugin) bundle，然后打开 **DSH 设置 → AI Passport**，点击 **在系统浏览器打开配置页**；也可以让 Agent 调用 `passport_setup`。插件会启动自己的本地 setup 服务，并打开类似下面的地址：
 
 ```text
-http://127.0.0.1:<DSH-port>/passport
+http://127.0.0.1:<setup-port>/passport
 ```
 
-使用桌面版 Chrome 或 Edge。打开 **DSH 设置 → AI Passport**，点击 **在系统浏览器打开配置页**；也可以让 Agent 调用 `passport_setup`。配网页会在系统浏览器中打开，那里才能使用 Web Serial。用 USB 连接设备、加入 2.4 GHz Wi-Fi，插件会保存设备地址用于看板更新。
+不要打开 DSH 自己端口上的 `/passport`：它需要 DSH 会话，在系统浏览器里会返回 401。请用桌面版 Chrome 或 Edge 打开插件的 setup 服务地址，那里才能使用 Web Serial。用 USB 连接设备、加入 2.4 GHz Wi-Fi，插件会保存设备地址用于看板更新。
 
 #### Kimi Code
 

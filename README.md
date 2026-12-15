@@ -215,13 +215,13 @@ See [firmware/README.md](firmware/README.md) for the exact base commit, build en
 
 #### DeepSeek Harness
 
-Install the bundle from [`dsh-plugin/`](dsh-plugin) using your DSH profile tooling, then open:
+Install the bundle from [`dsh-plugin/`](dsh-plugin) using your DSH profile tooling, then open **DSH Settings → AI Passport** and click **在系统浏览器打开配置页**, or ask the agent to call `passport_setup`. The plugin starts its own loopback setup service and opens a URL such as:
 
 ```text
-http://127.0.0.1:<DSH-port>/passport
+http://127.0.0.1:<setup-port>/passport
 ```
 
-Use desktop Chrome or Edge. Open **DSH Settings → AI Passport** and click **在系统浏览器打开配置页**, or ask the agent to open `passport_setup`. The setup page opens in the system browser, where Web Serial is available. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
+Do not open DSH's own `/passport` URL: it requires a DSH session and returns 401 in a system browser. Use desktop Chrome or Edge for the plugin's setup service, where Web Serial is available. Connect the device over USB, join a 2.4 GHz Wi-Fi network, and the plugin saves the device URL for board updates.
 
 #### Kimi Code
 

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import http from 'node:http'
 import { dirname, join, basename, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
@@ -62,14 +63,13 @@ function requestOrigin(req) {
   return typeof req.headers.origin === 'string' ? req.headers.origin : ''
 }
 
-function sameOrigin(ctx, req) {
+function sameOrigin(req, expectedOrigin) {
   const origin = requestOrigin(req)
   if (!origin) return true
   try {
-    const current = ctx.webServer.getOrigin()
-    if (origin === current) return true
     const left = new URL(origin)
-    const right = new URL(current)
+    const right = new URL(expectedOrigin)
+    if (left.origin === right.origin) return true
     const loopback = (host) => host === '127.0.0.1' || host === 'localhost' || host === '::1'
     return left.port === right.port && loopback(left.hostname) && loopback(right.hostname)
   } catch {
@@ -77,15 +77,8 @@ function sameOrigin(ctx, req) {
   }
 }
 
-function setupUrl(ctx) {
-  try {
-    return `${ctx.webServer.getOrigin()}/passport`
-  } catch {
-    return 'http://127.0.0.1:61433/passport'
-  }
-}
-
 function openInBrowser(url) {
+  if (process.env.AGENT_NOTICE_NO_OPEN === '1') return false
   const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
   const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
   try {
@@ -348,7 +341,7 @@ async function serveFlasher(res, relativePath, headOnly) {
   }
 }
 
-async function handlePage(ctx, req, res) {
+async function handlePage(ctx, req, res, options = {}) {
   const method = req.method ?? 'GET'
   if (method !== 'GET' && method !== 'HEAD' && method !== 'POST') {
     send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed')
@@ -356,6 +349,24 @@ async function handlePage(ctx, req, res) {
   }
 
   const path = requestPath(req)
+  const origin = options.origin ?? ''
+  const servePage = options.servePage !== false
+  const openSetup = options.openSetup
+
+  // DSH 自己的 webServer 受 DSH 会话鉴权保护。系统浏览器打开它只会得到 401，
+  // 所以配网页只由独立的 loopback setup 服务提供；这里保留设置页需要的 API。
+  if (!servePage && (
+    path === '/passport' ||
+    path === '/passport/' ||
+    path === '/passport/index.html' ||
+    path === '/passport/flasher' ||
+    path === '/passport/flasher/' ||
+    path.startsWith('/passport/flasher/') ||
+    ASSETS.has(path)
+  )) {
+    send(res, 404, 'text/plain; charset=utf-8', 'Passport page not found')
+    return
+  }
 
   if (path === '/passport/flasher') {
     res.writeHead(302, { ...SECURITY_HEADERS, Location: '/passport/flasher/' })
@@ -383,7 +394,7 @@ async function handlePage(ctx, req, res) {
       ok: true,
       plugin: 'passport-dsh',
       version: VERSION,
-      origin: setupUrl(ctx).replace(/\/passport$/, ''),
+      origin: origin.replace(/\/passport$/, ''),
       configured: Boolean(device),
       deviceUrl: device?.deviceUrl ?? '',
     })
@@ -405,7 +416,7 @@ async function handlePage(ctx, req, res) {
       sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
-    if (!sameOrigin(ctx, req)) {
+    if (!sameOrigin(req, origin)) {
       sendJson(res, 403, { ok: false, error: 'origin not allowed' })
       return
     }
@@ -424,7 +435,7 @@ async function handlePage(ctx, req, res) {
       sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
-    if (!sameOrigin(ctx, req)) {
+    if (!sameOrigin(req, origin)) {
       sendJson(res, 403, { ok: false, error: 'origin not allowed' })
       return
     }
@@ -443,8 +454,16 @@ async function handlePage(ctx, req, res) {
       sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
-    const url = setupUrl(ctx)
-    sendJson(res, 200, { ok: true, url, opened: openInBrowser(url) })
+    if (typeof openSetup !== 'function') {
+      sendJson(res, 503, { ok: false, error: 'setup service unavailable' })
+      return
+    }
+    try {
+      const result = await openSetup()
+      sendJson(res, 200, { ok: true, url: result.url, opened: result.opened })
+    } catch (error) {
+      sendJson(res, 500, { ok: false, error: error.message })
+    }
     return
   }
 
@@ -475,7 +494,7 @@ async function handlePage(ctx, req, res) {
       sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
-    if (!sameOrigin(ctx, req)) {
+    if (!sameOrigin(req, origin)) {
       sendJson(res, 403, { ok: false, error: 'origin not allowed' })
       return
     }
@@ -530,7 +549,80 @@ async function handlePage(ctx, req, res) {
   send(res, 404, 'text/plain; charset=utf-8', 'Passport page not found')
 }
 
-function registerTools(ctx) {
+// The DSH web server is protected by DSH's session authentication. A system
+// browser opened by the desktop client does not have that session, so the Web
+// Serial setup page must live on its own loopback listener. Start it lazily;
+// the settings button and the passport_setup tool both use this service.
+function createLocalSetupService(ctx) {
+  let server = null
+  let origin = ''
+  let url = ''
+  let pending = null
+  let disposed = false
+
+  async function ensure() {
+    if (server) return url
+    if (pending) return pending
+    if (disposed) throw new Error('AI Passport setup service has been stopped')
+    pending = new Promise((resolve, reject) => {
+      const next = http.createServer((req, res) => {
+        handlePage(ctx, req, res, {
+          origin,
+          servePage: true,
+          openSetup: () => open(),
+        }).catch((error) => {
+          if (!res.headersSent) {
+            send(res, 500, 'text/plain; charset=utf-8', `Passport page failed: ${error.message}`)
+          } else {
+            res.destroy(error)
+          }
+        })
+      })
+      next.once('error', (error) => {
+        pending = null
+        reject(error)
+      })
+      next.listen(0, '127.0.0.1', () => {
+        if (disposed) {
+          pending = null
+          next.close()
+          reject(new Error('AI Passport setup service has been stopped'))
+          return
+        }
+        const address = next.address()
+        const port = typeof address === 'object' && address ? address.port : 0
+        origin = `http://127.0.0.1:${port}`
+        url = `${origin}/passport`
+        server = next
+        pending = null
+        resolve(url)
+      })
+    })
+    return pending
+  }
+
+  async function open() {
+    const target = await ensure()
+    return { url: target, opened: openInBrowser(target) }
+  }
+
+  function dispose() {
+    disposed = true
+    if (!server) return
+    const closing = server
+    server = null
+    origin = ''
+    url = ''
+    try {
+      closing.close()
+      closing.closeAllConnections?.()
+    } catch {}
+  }
+
+  return { ensure, open, dispose }
+}
+
+function registerTools(ctx, setupService) {
   const emptyParameters = {
     type: 'object',
     properties: {},
@@ -547,8 +639,7 @@ function registerTools(ctx) {
     parameters: emptyParameters,
     output: textOutput,
     async execute() {
-      const url = setupUrl(ctx)
-      openInBrowser(url)
+      const { url } = await setupService.open()
       return `Opened the AI Passport setup page: ${url}`
     },
   }
@@ -782,12 +873,19 @@ function registerSessionBoard(ctx) {
 export const inject = ['webServer', 'tools', 'credentials', 'sessions', 'agents', 'sessionTitle']
 
 export function apply(ctx) {
+  const setupService = createLocalSetupService(ctx)
+  ctx.effect(() => () => setupService.dispose())
+
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'prefix',
       path: '/passport',
       handler(req, res) {
-        handlePage(ctx, req, res).catch((error) => {
+        handlePage(ctx, req, res, {
+          origin: ctx.webServer.getOrigin(),
+          servePage: false,
+          openSetup: () => setupService.open(),
+        }).catch((error) => {
           if (!res.headersSent) {
             send(res, 500, 'text/plain; charset=utf-8', `Passport page failed: ${error.message}`)
           } else {
@@ -799,7 +897,7 @@ export function apply(ctx) {
   )
 
   ctx.effect(() => {
-    const disposers = registerTools(ctx)
+    const disposers = registerTools(ctx, setupService)
     return () => {
       for (const dispose of disposers) {
         if (typeof dispose === 'function') dispose()
@@ -809,4 +907,3 @@ export function apply(ctx) {
 
   ctx.effect(() => registerSessionBoard(ctx))
 }
-

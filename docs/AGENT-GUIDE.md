@@ -96,12 +96,15 @@ codex / ChatGPT 桌面版   → Codex
 
 | 工具 | 用途 |
 | --- | --- |
-| `passport_setup` | 在系统浏览器打开 `/passport` 配网页 |
+| `passport_setup` | 通过插件的独立本地 setup 服务，在系统浏览器打开 `/passport` 配网页 |
 | `passport_status` | 读取设备电量、Wi-Fi、IP、串口状态 |
 | `passport_notify` | 发送一次性通知卡片 |
 
-`passport_setup` 会直接调用系统浏览器，不需要用户知道 DSH 端口。
+`passport_setup` 会直接调用系统浏览器，不需要用户知道 DSH 端口或 setup 服务端口。
 工具结果里会包含配网页 URL，把它返回给用户。
+
+DSH 自己端口上的 `/passport` 受 DSH 会话鉴权保护，系统浏览器打开会得到 401；
+它不是配网入口，不要手动拼这个地址。
 
 ### 2.3 配置设备
 
@@ -129,11 +132,13 @@ passport_setup
 
 ### 2.4 验证
 
-DSH 端口从当前 DSH Web GUI 的地址栏读取，或让用户提供；不要扫描端口。
+配网服务端口从 `passport_setup` 返回的 URL 读取；不要使用 DSH Web 的端口，也不要扫描端口。
 
 ```text
-GET http://127.0.0.1:<DSH-port>/passport/api/health
+GET http://127.0.0.1:<setup-port>/passport/api/health
 ```
+
+`<setup-port>` 取 `passport_setup` 返回的 URL 里的端口。
 
 期望：
 
@@ -649,7 +654,7 @@ node packages/shared/build.mjs --check
 | 现象 | 检查 | 处理 |
 | --- | --- | --- |
 | 配网页显示 “Web Serial 需要在本机地址打开” | 是否在 DSH 内置浏览器 | 改用系统 Chrome/Edge |
-| `/passport` 打不开 | DSH 插件是否加载 | 重载 `@local/passport-dsh` |
+| DSH 端口上的 `/passport` 打开是 401 或打不开 | 是否用了 DSH Web 地址而不是插件配网服务 | DSH 插件必须加载；用 `passport_setup` 或设置页按钮，并打开工具返回的 `127.0.0.1:<setup-port>` URL。工具不出现时重载 `@local/passport-dsh` |
 | `/passport` 打开却是 OpenClaw 的 Control UI | 插件没装或被禁用：Gateway 对未知路径有 SPA 兜底，装没装都回 200 | 检查 `plugins.entries.agent-notice.enabled`，运行 `openclaw plugins enable agent-notice`；响应里应有 `passport-host`，`<title>` 为「AI Passport · 配网」 |
 | 看板没有内容 | 是否只推了 `idle` | 推 `running` / `done` / `error` |
 | 看板 20 秒后消失 | source 是否停止推送 | 保持 5 秒心跳 |
@@ -658,7 +663,7 @@ node packages/shared/build.mjs --check
 | Kimi 重装报 `EBUSY` | daemon 是否占用插件目录 | 先 `daemon.mjs --stop` 再重装 |
 | Kimi hook 5 秒超时 | 插件版本是否过旧 | 更新插件；推送由 daemon 负责 |
 | Codex 插件 hook 装了但没反应 | `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:…"]` 是否带 `trusted_hash`；安装后是否重启过 ChatGPT 桌面版 | 未信任的 hook 会被 Codex 静默丢弃；重新运行 `node codex-plugin/install.mjs` 授予信任，再重启应用 |
-| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | 退出条件只有三个：页面关闭后 30 分钟无请求、插件文件被删除后 ≤5 秒、进程被显式结束；都不是就先怀疑旧版本 |
+| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | Kimi/Claude/Codex 的后台 setup 服务在 30 分钟无请求、插件文件被删除后 ≤5 秒或进程结束时退出；DSH 的 setup 服务由 DSH 插件托管，随插件卸载或 DSH 退出释放。都不是就先怀疑旧版本 |
 | 配网页关掉后串口仍被占用 | 配置页是否还开着、后端是否已经停了 | 配置页在连续 3 次健康检查失败后会主动断开串口；否则先关页面或结束 setup 进程，再重连 |
 | `/agent-notice:setup` 很慢 | Kimi 模型首 token 延迟 | 看 Kimi 日志；插件脚本只占约 1 秒 |
 | 设备离线 | `health` 是否可达 | 检查 Wi-Fi、IP、防火墙 |

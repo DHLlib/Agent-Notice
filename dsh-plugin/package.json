@@ -3,7 +3,7 @@
   "version": "0.4.1",
   "private": true,
   "type": "module",
-  "description": "Local AI Passport setup page served by DSH at /passport.",
+  "description": "Local AI Passport DSH bridge with an independent loopback setup page.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -15,6 +15,7 @@
     "client.js",
     "cordis.patch.yml",
     "web",
+    "shared",
     "locale/*.json",
     "README.md",
     "icon.svg",

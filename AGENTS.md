@@ -46,6 +46,7 @@
    `Opened the AI Passport setup page: http://127.0.0.1:<port>/passport`
 
    把其中的 URL 返回给用户。
+   这个 URL 由插件独立的本地 setup 服务提供，不需要 DSH 会话；不要把端口换成 DSH Web 端口后访问 `/passport`，那会得到 401。
 4. 告诉用户必须使用系统 Chrome/Edge 完成 USB 配网；DSH 内置浏览器不能使用 Web Serial。不要代用户填写 Wi-Fi 密码。
 
 ## 2. Kimi Code
