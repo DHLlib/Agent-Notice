@@ -24,7 +24,7 @@ session id as the final fallback.
 - A FoloToy AI Passport flashed with Agent Notice firmware, on the same LAN.
 - Device reachable at `http://<device-ip>:8080`.
 
-The device must already be connected to Wi-Fi. This plugin ships its own `/passport` setup page (`setup-web.mjs`) so DSH is not required. The page configures Wi-Fi over Web Serial and saves the device URL to the plugin.
+The device must already be connected to Wi-Fi (or be provisioned over USB in the page). This plugin ships its own `/passport` setup page (`setup-web.mjs`) using the shared setup-server. Device config is shared across hosts in `~/.ai-passport.json`; old `~/.kimi-code/agent-notice/config.json` is migrated and retained.
 
 ## Install
 
@@ -38,11 +38,10 @@ From this directory:
 
 Or use the `/plugins` UI in Kimi Code and select this directory.
 
-Start a Kimi Code session after enabling. The first session after a plugin
-install, reinstall, or update starts the setup page and opens it in the default
-browser once, even if a device was configured before. The marker stores the
-installation identity (`installedAt`), so a same-version reinstall also opens
-the page once, while ordinary sessions stay silent. No shell command is required.
+Start a Kimi Code session after enabling. When no device is configured, the
+first session starts the setup page and opens it once using a machine-wide
+marker shared by all hosts. Reinstalling or updating while a device is already
+configured does not pop the page again; use `/agent-notice:setup` when needed.
 
 ### Windows upgrade note
 
@@ -64,8 +63,8 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 
 ## Configure the device
 
-The first Kimi Code session after install/reinstall/update opens the setup page
-once, even when a device is already configured. Later sessions stay silent.
+The first Kimi Code session opens the setup page once when no device is
+configured. Later sessions stay silent.
 
 To open it again, use the plugin command:
 
@@ -99,7 +98,11 @@ http://127.0.0.1:8787/passport
 
 If 8787 is already in use, the server automatically picks the next free port and prints the actual URL.
 
-Connect the AI Passport over USB-C, join 2.4 GHz Wi-Fi, and the page saves the device URL to the Kimi Code plugin automatically. The Wi-Fi password moves only between the page and the USB serial port; it is never sent to Kimi Code or the model.
+Connect the AI Passport over USB-C, join 2.4 GHz Wi-Fi, and choose the token
+action explicitly. The page writes the result to the shared `~/.ai-passport.json`;
+network pairing only verifies a token the device already has, while generating,
+changing, or clearing the device token requires USB. The Wi-Fi password moves
+only between the page and the USB serial port; it is never sent to Kimi Code or the model.
 
 Alternative CLI:
 
@@ -113,19 +116,25 @@ Optional token:
 node setup.mjs --url http://192.168.1.20:8080 --token your-token
 ```
 
-The command checks `/api/v1/health` and writes:
+The command performs read-only health/auth verification, saves the device in the shared
+registry, and sends one test notification. Network pairing never modifies the device token:
 
 ```text
-~/.kimi-code/agent-notice/config.json
+~/.ai-passport.json
 ```
 
-You can also set:
+`--status` prints the shared config summary (no token), and `--clear` only clears the active
+selection while keeping saved devices/tokens. You can also set:
 
 ```text
 AGENT_NOTICE_DEVICE_URL
 AGENT_NOTICE_TOKEN
 AGENT_NOTICE_HOME        # override state/config directory for tests
 ```
+
+The URL and token must be used as a complete pair. Setting only the URL or only a non-empty
+token is treated as an incomplete override (unconfigured + visible warning), and it never
+borrows a token saved for another device.
 
 ## Hook mapping
 
@@ -157,7 +166,7 @@ hooks/agent-notice.mjs hook entry point; reads JSON from stdin
 lib/onboarding.mjs     install-time onboarding + forced reopen
 lib/core.mjs           state, labels, board snapshot, device POST
 daemon.mjs             thin launcher; the 5s loop lives in shared/daemon.mjs
-setup.mjs              device URL/token setup and health check
+setup.mjs              explicit network pairing CLI (shared pairing kernel; no auto discovery)
 setup-open.mjs         stable launcher for /agent-notice:setup
 setup-web.mjs          standalone /passport Web Serial setup page
 setup-page/            browser page served on 127.0.0.1 (generated, do not edit)
@@ -170,7 +179,10 @@ Runtime state:
 ~/.kimi-code/agent-notice/config.json
 ~/.kimi-code/agent-notice/state.json
 ~/.kimi-code/agent-notice/daemon.pid
+~/.ai-passport.json    # shared active/saved devices and tokens
 ```
+
+`config.json` is legacy migration input and is no longer written.
 
 ## Useful commands
 
@@ -190,7 +202,8 @@ node --test test/core.test.mjs
 
 ## Security
 
-- The device URL and optional token live in the local Kimi Code home, not in the repository.
+- The device URL and per-device token live in the shared `~/.ai-passport.json`, not in the repository; old Kimi config is retained only for rollback.
+- The setup server is loopback-only, requires a per-launch session capability (URL `#cap=`) and CSRF token for writes, validates Host/Origin, and never returns saved tokens through the general config API. Same-OS-account processes are outside this boundary.
 - Wi-Fi credentials are typed in this plugin's own `/passport` page and travel only over the USB serial link to the device; they never reach the plugin process, Kimi Code, or the model.
 - The HTTP API is intended for a trusted LAN.
 

@@ -10,6 +10,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { handlePushResult } from './issues.mjs'
 
 const HEARTBEAT_MS = 5000
 // 只要还有会话就继续 presence 心跳，包含空闲会话：
@@ -116,14 +117,20 @@ export async function runDaemon({ coreModulePath } = {}) {
       }
 
       const config = loadConfig()
-      if (!config) break
+      if (!config) {
+        // 未配置时不再退出：共享配置可能在另一个宿主完成配对后出现，
+        // 守护进程每次循环重新读取活动设备（不缓存），下一次心跳就能开始推送。
+        await sleep(HEARTBEAT_MS)
+        continue
+      }
 
       const state = loadState()
       refreshSessionTitles(state)
       const sessions = Object.keys(state.sessions).length
       // 没有会话时推一次空看板（把设备上的旧内容清掉）后退出，不留常驻进程。
       if (sessions === 0) {
-        await pushBoard(state, config)
+        const result = await pushBoard(state, config)
+        await handlePushResult(config, result, {}).catch(() => {})
         break
       }
 
@@ -133,7 +140,8 @@ export async function runDaemon({ coreModulePath } = {}) {
 
       if (!running && Date.now() - (Number(state.updatedAt) || 0) > IDLE_EXIT_MS) break
 
-      await pushBoard(state, config)
+      const result = await pushBoard(state, config)
+      await handlePushResult(config, result, {}).catch(() => {})
       await sleep(HEARTBEAT_MS)
     }
 

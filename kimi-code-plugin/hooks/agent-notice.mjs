@@ -2,6 +2,7 @@
 import {
   applyHook,
   ensureDaemon,
+  migrateHostConfigs,
   readStdin,
   withState,
 } from '../lib/core.mjs'
@@ -14,9 +15,10 @@ async function main() {
   if (!payload || typeof payload !== 'object') return
   if (typeof payload.session_id !== 'string' || !payload.session_id) return
 
+  if (payload.hook_event_name === 'SessionStart') await migrateHostConfigs()
   const state = await withState((next) => applyHook(next, payload))
   if (Object.keys(state.sessions).length > 0) ensureDaemon()
-  if (payload.hook_event_name === 'SessionStart') maybeOpenSetup()
+  if (payload.hook_event_name === 'SessionStart') await maybeOpenSetup()
 }
 
 main().catch((error) => {

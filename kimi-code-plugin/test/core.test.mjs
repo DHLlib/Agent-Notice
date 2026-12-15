@@ -6,7 +6,7 @@ import path from 'node:path'
 
 process.env.AGENT_NOTICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-test-'))
 process.env.KIMI_CODE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-kimi-'))
-const { applyHook, buildSessions, daemonIdentity, normalizeDeviceUrl, pluginStillInstalled, refreshSessionTitles } = await import('../lib/core.mjs')
+const { applyHook, buildSessions, daemonIdentity, loadConfig, normalizeDeviceUrl, pluginStillInstalled, refreshSessionTitles } = await import('../lib/core.mjs')
 
 function blank() {
   return { version: 1, updatedAt: 0, sessions: {} }
@@ -211,4 +211,44 @@ test('daemon identity includes the plugin version and install identity', () => {
 test('device URL gets an explicit port', () => {
   assert.equal(normalizeDeviceUrl('192.168.1.20'), 'http://192.168.1.20:8080')
   assert.equal(normalizeDeviceUrl('http://192.168.1.20:8080/'), 'http://192.168.1.20:8080')
+})
+
+test('loadConfig reads the shared active device and never mixes a URL-only env override with the file token', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-kimi-shared-'))
+  const previous = {
+    AGENT_NOTICE_CONFIG: process.env.AGENT_NOTICE_CONFIG,
+    AGENT_NOTICE_STATE_DIR: process.env.AGENT_NOTICE_STATE_DIR,
+    AGENT_NOTICE_DEVICE_URL: process.env.AGENT_NOTICE_DEVICE_URL,
+    AGENT_NOTICE_TOKEN: process.env.AGENT_NOTICE_TOKEN,
+  }
+  try {
+    process.env.AGENT_NOTICE_CONFIG = path.join(dir, '.ai-passport.json')
+    process.env.AGENT_NOTICE_STATE_DIR = path.join(dir, '.ai-passport')
+    delete process.env.AGENT_NOTICE_DEVICE_URL
+    delete process.env.AGENT_NOTICE_TOKEN
+    fs.writeFileSync(process.env.AGENT_NOTICE_CONFIG, JSON.stringify({
+      version: 1,
+      activeDeviceId: '98:c3:77:f6:dd:a8',
+      devices: {
+        '98:c3:77:f6:dd:a8': { deviceUrl: 'http://10.0.0.5:8080', token: 'shared-token' },
+      },
+    }), 'utf8')
+    assert.deepEqual(loadConfig(), {
+      deviceUrl: 'http://10.0.0.5:8080',
+      token: 'shared-token',
+      deviceId: '98:c3:77:f6:dd:a8',
+      firmware: '',
+      source: 'registry',
+      override: false,
+    })
+    process.env.AGENT_NOTICE_DEVICE_URL = 'http://10.9.9.9:8080'
+    // 半截覆盖（只有 URL 没有 token）视为未配置，不能借用文件里的 token。
+    assert.equal(loadConfig(), null)
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
 })

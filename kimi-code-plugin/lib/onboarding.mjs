@@ -1,48 +1,18 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn, spawnSync } from 'node:child_process'
+import { dataDir, kimiHome, pluginRoot } from './core.mjs'
 import {
-  dataDir,
-  kimiHome,
-  onboardingMarkerPath,
-  pluginRoot,
-} from './core.mjs'
+  claimAutoSetup,
+  confirmAutoSetup,
+  openSetupUrl,
+  releaseAutoSetup,
+} from '../shared/onboarding.mjs'
 
 const descriptorPath = path.join(dataDir, 'setup-web.json')
-const markerPath = onboardingMarkerPath
 const lockPath = path.join(dataDir, 'setup-web.lock')
 const setupWebPath = path.join(pluginRoot, 'setup-web.mjs')
-const installedJsonPath = path.join(kimiHome, 'plugins', 'installed.json')
 const LOCK_STALE_MS = 30_000
-const NO_OPEN = process.env.AGENT_NOTICE_NO_OPEN === '1'
-
-function pluginVersion() {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(pluginRoot, 'kimi.plugin.json'), 'utf8')).version || '0'
-  } catch {
-    return '0'
-  }
-}
-
-function installIdentity() {
-  try {
-    const installed = JSON.parse(fs.readFileSync(installedJsonPath, 'utf8'))
-    const entry = Array.isArray(installed.plugins)
-      ? installed.plugins.find((plugin) => plugin?.id === 'agent-notice')
-      : null
-    if (entry?.installedAt) return `install:${entry.installedAt}:version:${pluginVersion()}`
-  } catch {}
-  return `version:${pluginVersion()}`
-}
-
-function openBrowser(url) {
-  if (NO_OPEN) return
-  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
-  try {
-    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
-  } catch {}
-}
 
 function isAlive(pid) {
   if (!pid) return false
@@ -63,6 +33,16 @@ function readDescriptor() {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function waitForServer(timeoutMs = 1500) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const running = existingServer()
+    if (running) return running
+    await sleep(100)
+  }
+  return null
+}
 
 function terminateProcess(pid) {
   if (process.platform === 'win32') {
@@ -132,42 +112,37 @@ function spawnSetupServer() {
   }
 }
 
-function alreadyShown() {
+// 全机器级 marker：多个宿主同时安装时，只有第一个在未配置状态下自动弹页。
+export async function maybeOpenSetup() {
+  const claim = await claimAutoSetup({ host: 'kimi' })
+  if (!claim.open) return false
   try {
-    const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'))
-    return Boolean(marker.shownAt) && marker.installId === installIdentity()
-  } catch {
-    return false
-  }
-}
-
-function markShown() {
-  fs.mkdirSync(dataDir, { recursive: true })
-  fs.writeFileSync(markerPath, JSON.stringify({
-    shownAt: new Date().toISOString(),
-    installId: installIdentity(),
-    version: pluginVersion(),
-  }, null, 2))
-}
-
-export function maybeOpenSetup() {
-  if (alreadyShown()) return false
-
-  const running = existingServer()
-  if (running) {
-    openBrowser(running.url)
-    markShown()
+    const running = existingServer()
+    if (running) {
+      openSetupUrl(running.url)
+      await confirmAutoSetup(claim.claimId, { host: 'kimi' })
+      return true
+    }
+    if (!spawnSetupServer()) {
+      await releaseAutoSetup(claim.claimId)
+      return false
+    }
+    const ready = await waitForServer()
+    if (!ready) {
+      // 保留 pending claim，由 TTL 回收；不要在服务未确认可用时写 shownAt。
+      return false
+    }
+    await confirmAutoSetup(claim.claimId, { host: 'kimi' })
     return true
+  } catch (error) {
+    try { await releaseAutoSetup(claim.claimId) } catch {}
+    throw error
   }
-
-  if (!spawnSetupServer()) return false
-  markShown()
-  return true
 }
 
 export function openExistingSetup() {
   const running = existingServer()
   if (!running) return null
-  openBrowser(running.url)
+  openSetupUrl(running.url)
   return running.url
 }

@@ -9,16 +9,15 @@ import {
   projectLabel,
   pruneBoard,
 } from '../shared/board.mjs'
-import { createFileConfigStore } from '../shared/config.mjs'
+import { loadActiveDeviceConfig } from '../shared/host-config.mjs'
+import { hostMigrationReported, runMigration } from '../shared/migration.mjs'
 import { createBoardPusher, normalizeDeviceUrl } from '../shared/protocol.mjs'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const kimiHome = process.env.KIMI_CODE_HOME || path.join(os.homedir(), '.kimi-code')
 export const dataDir = process.env.AGENT_NOTICE_HOME || path.join(kimiHome, 'agent-notice')
+// 旧版宿主私有配置路径；只作为迁移输入保留，不再由新版写入。
 export const configPath = path.join(dataDir, 'config.json')
-
-// 配置读写统一走 shared：环境变量优先、原子写、兼容旧字段。
-const configStore = createFileConfigStore({ file: configPath })
 export const statePath = path.join(dataDir, 'state.json')
 export const lockPath = path.join(dataDir, 'state.lock')
 export const daemonLockPath = path.join(dataDir, 'daemon.lock')
@@ -151,16 +150,15 @@ function sessionId(payload) {
 
 export { normalizeDeviceUrl }
 
+// 每次调用都重新读取共享配置（~/.ai-passport.json 的 active 设备或完整 env 覆盖）。
 export function loadConfig() {
-  return configStore.load()
+  return loadActiveDeviceConfig()
 }
 
-export function saveConfig(config) {
-  return configStore.save(config)
-}
-
-export function clearConfig() {
-  configStore.clear()
+// hook 里按宿主只上报一次旧配置；setup-server 启动时会强制重扫所有旧文件。
+export async function migrateHostConfigs({ retry = false } = {}) {
+  if (!retry && hostMigrationReported('kimi')) return { status: 'skipped' }
+  return runMigration({ host: 'kimi', retry })
 }
 
 export function loadState() {
@@ -312,7 +310,6 @@ function isAlive(pid) {
 }
 
 export function ensureDaemon() {
-  if (!loadConfig()) return false
   const identity = daemonIdentity()
   let oldPid = 0
   try {
