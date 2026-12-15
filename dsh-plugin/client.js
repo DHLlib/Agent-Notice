@@ -25,6 +25,7 @@ window.__ModuleLoader__.load({
       const [health, setHealth] = React.useState(null)
       const [message, setMessage] = React.useState('')
       const [busy, setBusy] = React.useState(false)
+      const [setupUrl, setSetupUrl] = React.useState('')
 
       React.useEffect(() => {
         let live = true
@@ -42,11 +43,26 @@ window.__ModuleLoader__.load({
           const response = await fetch('/passport/api/open', { method: 'POST' })
           const data = await response.json()
           if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`)
-          setMessage('已在系统浏览器打开配置页。')
+          if (data.opened) {
+            setSetupUrl('')
+            setMessage('已在系统浏览器打开配置页。')
+          } else {
+            setSetupUrl(data.url || '')
+            setMessage('无法确认浏览器已打开；请复制下面的会话地址，用系统 Chrome 或 Edge 在本机打开。')
+          }
         } catch (error) {
           setMessage(`打开失败：${error?.message || error}`)
         } finally {
           setBusy(false)
+        }
+      }
+
+      const copySetupUrl = async () => {
+        try {
+          await navigator.clipboard.writeText(setupUrl)
+          setMessage('已复制会话地址。')
+        } catch {
+          setMessage('复制失败，请手动选择地址复制。')
         }
       }
 
@@ -66,8 +82,15 @@ window.__ModuleLoader__.load({
           'Web Serial 只能在系统 Chrome 或 Edge 中工作；DSH 内置浏览器使用 app://，不能直接完成配网。'),
         h('p', { key: 'state', style: { margin: 0 } },
           health
-            ? `设备：${health.configured ? health.deviceUrl : '尚未配置'}`
+            ? `设备：${health.configured ? `${health.deviceUrl}${health.activeSource === 'env' ? '（环境变量覆盖）' : ''}` : '尚未配置'}`
             : '设备：读取中…'),
+        health?.override && health.override.mode === 'incomplete'
+          ? h('p', { key: 'override-warning', role: 'status', style: { margin: 0, color: '#fbbf24' } },
+              `环境变量覆盖不完整（${health.override.kind}）：${health.override.reason}。请同时设置 AGENT_NOTICE_DEVICE_URL 与 AGENT_NOTICE_TOKEN，或取消覆盖。`)
+          : null,
+        health?.issueMessage
+          ? h('p', { key: 'issue-warning', role: 'status', style: { margin: 0, color: '#fbbf24' } }, health.issueMessage)
+          : null,
         h('button', {
           key: 'open',
           type: 'button',
@@ -76,6 +99,12 @@ window.__ModuleLoader__.load({
           style: buttonStyle,
         }, '在系统浏览器打开配置页'),
         message ? h('p', { key: 'msg', role: 'status', style: { margin: 0 } }, message) : null,
+        setupUrl
+          ? h('div', { key: 'setup-url', style: { display: 'grid', gap: 6, padding: 10, border: '1px solid currentColor', borderRadius: 8 } }, [
+              h('code', { key: 'url', style: { wordBreak: 'break-all', userSelect: 'all', fontSize: 12 } }, setupUrl),
+              h('button', { key: 'copy', type: 'button', onClick: copySetupUrl, style: buttonStyle }, '复制会话地址'),
+            ])
+          : null,
       ])
     }
 

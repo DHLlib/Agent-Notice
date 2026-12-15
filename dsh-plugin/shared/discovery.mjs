@@ -1,25 +1,26 @@
 // packages/shared/src/discovery.mjs
 //
-// 局域网设备发现的唯一 JS 实现。openclaw-plugin/lib/discover.mjs 只做再导出，
-// 这样 index.js 的 import 路径和已有测试都不用动。
+// 局域网设备发现的唯一 JS 实现。openclaw-plugin/lib/discover.mjs 只做兼容再导出；
+// 新版宿主不再自动发现/自动写配置，扫描只由 setup 页面或显式 CLI 触发。
 //
 // Hermes 是 Python 插件，import 不了这里；hermes-plugin/agent_notice.py 里的
-// usable_ipv4_subnet / local_subnets / candidate_hosts / probe_device /
-// discover_device / write_device_config 必须与这里保持同一套算法：
+// usable_ipv4_subnet / local_subnets / candidate_hosts / probe_device 必须与这里
+// 保持同一套算法：
 //   - 只扫本机接口所在网段的 /24，跳过回环、未指定和 APIPA；
 //   - 每个网段最多 254 个候选地址，按地址顺序分批，48 个一批；
-//   - 单个探测 250ms 超时，扫完一批才发下一批，第一批命中就停；
+//   - 单个探测 250ms 超时，扫完一批才发下一批；
 //   - 只有确认 device = "AI Passport" 才算找到，什么都没找到时不写任何文件。
-// 改这里的规则或数值时请同步改 Python 侧，两侧的测试用例是一一对应的。
+// 注意：discoverDevice 返回第一台只是旧的工具/测试兼容；宿主不得用它自动写配置。
+// 扫描全部候选使用 scanDevices，只在用户触发 setup 页扫描时调用。
 //
 // 安全边界：不枚举全网、不无限重试、并发与超时都有上限，避免在开发机上
 // 触发防火墙告警或把网段打满。
 import os from 'node:os'
 import { createFileConfigStore } from './config.mjs'
+import { DEVICE_NAME, HEALTH_PATH, parseHealth } from './protocol.mjs'
 
 export const DEVICE_PORT = 8080
-export const DEVICE_NAME = 'AI Passport'
-export const HEALTH_PATH = '/api/v1/health'
+export { DEVICE_NAME, HEALTH_PATH }
 
 // 这两个数值 Python 侧各有一份（PROBE_TIMEOUT_SECONDS / SCAN_WORKERS）。
 export const PROBE_TIMEOUT_MS = 250
@@ -72,6 +73,40 @@ export function candidateHosts(subnets = []) {
   return [...hosts]
 }
 
+// 虚拟/VPN 网卡名称（Windows 的 vEthernet、Linux 的 docker0、常见 VPN 等）。
+// 扫描默认排除它们，并把被排除的网段返回给页面提示，避免默认探测用户不想暴露的网段。
+const VIRTUAL_INTERFACE = /(vethernet|virtual|vmware|vbox|hyper-?v|wsl|docker|podman|tailscale|zerotier|wireguard|openvpn|vpn|tun\d*|tap\d*|utun|radmin|hamachi|loopback|bridge|br-)/i
+
+/**
+ * 生成扫描目标：按本机 IPv4 接口得到 /24，排除虚拟/VPN 网卡并记录提示。
+ * 返回值里的 subnets 只包含可扫描的物理/局域网网段。
+ */
+export function scanTargets(interfaces = os.networkInterfaces()) {
+  const subnets = new Set()
+  const skipped = []
+  const includedInterfaces = []
+  for (const [name, addresses] of Object.entries(interfaces || {})) {
+    for (const address of addresses || []) {
+      const family = String(address?.family ?? '')
+      if (family !== 'IPv4' && family !== '4') continue
+      if (address.internal) continue
+      const subnet = usableIpv4Subnet(address.address)
+      if (!subnet) continue
+      if (VIRTUAL_INTERFACE.test(name)) {
+        skipped.push({ name, address: address.address, subnet, reason: 'virtual-or-vpn' })
+        continue
+      }
+      if (!includedInterfaces.includes(name)) includedInterfaces.push(name)
+      subnets.add(subnet)
+    }
+  }
+  return {
+    subnets: [...subnets].sort(),
+    includedInterfaces: includedInterfaces.sort(),
+    skipped,
+  }
+}
+
 /** 探测单个地址；只有 AI Passport 的健康响应才算命中。 */
 export async function probeDevice(ip, {
   port = DEVICE_PORT,
@@ -88,11 +123,65 @@ export async function probeDevice(ip, {
     if (!response.ok) return null
     const health = await response.json()
     if (health?.device !== DEVICE_NAME) return null
-    return { url: `http://${ip}:${port}`, firmware: health.firmware || '' }
+    const parsed = parseHealth(health)
+    return {
+      url: `http://${ip}:${port}`,
+      ip,
+      port,
+      firmware: typeof health.firmware === 'string' ? health.firmware : '',
+      device: DEVICE_NAME,
+      supported: parsed.ok,
+      apiVersion: parsed.apiVersion,
+      deviceId: parsed.ok ? parsed.deviceId : '',
+      tokenState: parsed.ok ? parsed.tokenState : 'unknown',
+      tokenRequired: parsed.ok ? parsed.tokenRequired : null,
+      health,
+    }
   } catch {
     return null
   } finally {
     clearTimeout(timeout)
+  }
+}
+
+/**
+ * 扫描本机所有可扫描 /24，返回**全部**候选设备（不取第一个）。
+ * 仅在用户通过 setup 页面点击【网络扫描】或显式 CLI 操作时调用。
+ */
+export async function scanDevices({
+  interfaces = os.networkInterfaces(),
+  port = DEVICE_PORT,
+  timeoutMs = PROBE_TIMEOUT_MS,
+  fetchImpl = globalThis.fetch,
+  concurrency = SCAN_CONCURRENCY,
+  onProgress,
+} = {}) {
+  const targets = scanTargets(interfaces)
+  const hosts = candidateHosts(targets.subnets)
+  const devices = []
+  let scanned = 0
+  const batchSize = Math.max(1, Math.floor(concurrency) || 1)
+  for (let start = 0; start < hosts.length; start += batchSize) {
+    const batch = hosts.slice(start, start + batchSize)
+    const results = await Promise.all(
+      batch.map((ip) => probeDevice(ip, { port, timeoutMs, fetchImpl })),
+    )
+    for (const result of results) {
+      if (result) devices.push(result)
+    }
+    scanned += batch.length
+    if (typeof onProgress === 'function') {
+      try { onProgress({ scanned, total: hosts.length, found: devices.length }) } catch {}
+    }
+  }
+  return {
+    devices,
+    scanned,
+    total: hosts.length,
+    targets,
+    warnings: targets.skipped.length
+      ? [`已跳过虚拟/VPN 网卡：${targets.skipped.map((entry) => `${entry.name} (${entry.subnet}.0/24)`).join('、')}`]
+      : [],
   }
 }
 

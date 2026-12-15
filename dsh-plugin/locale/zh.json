@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "AI Passport 项目/会话状态板",
-    "description": "提供由插件独立本地服务托管的 /passport 配网页、三个 Agent 工具（passport_setup、passport_notify、passport_status），以及设备端按项目分组的会话状态板。看板显示运行/完成/失败的会话，会话名截 11 字。Wi‑Fi 密码只留在页面和 USB 链路；设备通过 Web Serial 配网一次即可。"
+    "description": "提供由共享配对内核和本机 loopback setup-server 托管的 /passport 配网页、三个 Agent 工具（passport_setup、passport_notify、passport_status），以及设备端按项目分组的会话状态板。设备配置在六个宿主之间共享（~/.ai-passport.json），旧 DSH credentials 会自动迁移；网络配对只使用设备已有 token，只有 USB 串口配网能生成、改写或清除 token。看板显示运行/完成/失败的会话，会话名截 11 字。Wi‑Fi 密码只留在页面和 USB 链路。"
   }
 }

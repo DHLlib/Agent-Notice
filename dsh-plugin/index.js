@@ -1,10 +1,23 @@
-import { readFile } from 'node:fs/promises'
-import http from 'node:http'
-import { dirname, join, basename, resolve, sep } from 'node:path'
+import { dirname, join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
-import { spawn } from 'node:child_process'
 import { buildSnapshot, createBoardState, pruneBoard } from './shared/board.mjs'
+import { describeSharedConfig, loadActiveDeviceConfig } from './shared/host-config.mjs'
+import {
+  formatDeviceIssue,
+  handlePushResult,
+  readDeviceIssue,
+  recordDeviceIssue,
+} from './shared/issues.mjs'
+import { hostMigrationReported, runMigration } from './shared/migration.mjs'
+import {
+  claimAutoSetup,
+  confirmAutoSetup,
+  openSetupUrlDetailed,
+  releaseAutoSetup,
+} from './shared/onboarding.mjs'
+import { resolveSharedPaths } from './shared/registry.mjs'
+import { createSetupServer } from './shared/setup-server.mjs'
 import { countStates, createBoardPusher, normalizeDeviceUrl } from './shared/protocol.mjs'
 import { readPluginVersion } from './shared/version.mjs'
 
@@ -24,11 +37,6 @@ const BOARD_PUSH_DELAY_MS = 80
 const BOARD_HEARTBEAT_MS = 5000
 const BOARD_RETENTION_MS = 15 * 60 * 1000
 let lastBoard = null
-
-const ASSETS = new Map([
-  ['/passport/app.js', { file: 'app.js', type: 'text/javascript; charset=utf-8' }],
-  ['/passport/style.css', { file: 'style.css', type: 'text/css; charset=utf-8' }],
-])
 
 const SECURITY_HEADERS = {
   'Cache-Control': 'no-store',
@@ -72,18 +80,6 @@ function sameOrigin(req, expectedOrigin) {
     if (left.origin === right.origin) return true
     const loopback = (host) => host === '127.0.0.1' || host === 'localhost' || host === '::1'
     return left.port === right.port && loopback(left.hostname) && loopback(right.hostname)
-  } catch {
-    return false
-  }
-}
-
-function openInBrowser(url) {
-  if (process.env.AGENT_NOTICE_NO_OPEN === '1') return false
-  const command = process.platform === 'win32' ? 'cmd' : process.platform === 'darwin' ? 'open' : 'xdg-open'
-  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url]
-  try {
-    spawn(command, args, { detached: true, stdio: 'ignore' }).unref()
-    return true
   } catch {
     return false
   }
@@ -134,32 +130,72 @@ async function requestDevice(device, path, options = {}, timeoutMs = DEVICE_TIME
   }
 }
 
+let dshMigrationPromise = null
+
+// DSH 的设备配置在 credentials 里，只能由 DSH 适配器上报给机器级迁移协调器。
+// 旧记录保留用于回滚；新版不再读写 credentials。
+async function migrateDshCredentials(ctx) {
+  let entries = []
+  try {
+    const record = await ctx.credentials.readRecord(DEVICE_KEY)
+    const payload = record?.payload
+    if (payload && typeof payload.deviceUrl === 'string' && payload.deviceUrl.trim()) {
+      try {
+        entries = [{
+          host: 'dsh',
+          source: 'dsh-credentials',
+          filePath: `credential:${DEVICE_KEY}`,
+          deviceUrl: normalizeDeviceUrl(payload.deviceUrl),
+          token: typeof payload.token === 'string' ? payload.token : '',
+        }]
+      } catch {
+        entries = []
+      }
+    }
+  } catch {
+    entries = []
+  }
+  return runMigration({ host: 'dsh', entries, retry: true })
+}
+
+function ensureDshMigration(ctx) {
+  if (!dshMigrationPromise) {
+    dshMigrationPromise = migrateDshCredentials(ctx).catch((error) => {
+      console.warn(`[passport-dsh] legacy credential migration skipped: ${error?.message || error}`)
+      return { status: 'error' }
+    })
+  }
+  return dshMigrationPromise
+}
+
+// 每次调用都重新读取共享配置；不缓存 active 设备。
 async function loadDevice(ctx) {
-  const record = await ctx.credentials.readRecord(DEVICE_KEY)
-  const payload = record?.payload
-  if (!payload || typeof payload.deviceUrl !== 'string' || !payload.deviceUrl) return null
+  if (dshMigrationPromise) await dshMigrationPromise
+  const device = loadActiveDeviceConfig()
+  if (!device) return null
   return {
-    deviceUrl: normalizeDeviceUrl(payload.deviceUrl),
-    token: typeof payload.token === 'string' ? payload.token : '',
+    deviceUrl: device.deviceUrl,
+    token: device.token,
+    deviceId: device.deviceId || '',
   }
 }
 
-async function saveDevice(ctx, deviceUrl, token) {
-  const normalized = normalizeDeviceUrl(deviceUrl)
-  await ctx.credentials.modifyRecord(DEVICE_KEY, async () => ({
-    kind: 'grant',
-    payload: { deviceUrl: normalized, token: String(token ?? '') },
-  }))
-  return normalized
-}
-
-async function clearDevice(ctx) {
-  await ctx.credentials.deleteRecord(DEVICE_KEY)
+async function noteAuthFailure(device, error) {
+  if (!/device HTTP 401\b/.test(error?.message || '')) return error
+  const recorded = await recordDeviceIssue({
+    kind: 'token-invalid',
+    deviceId: device?.deviceId || '',
+    deviceUrl: device?.deviceUrl || '',
+    status: 401,
+    host: 'dsh',
+  }).catch(() => ({ recorded: false }))
+  if (recorded.recorded) console.warn(`[passport-dsh] ${formatDeviceIssue(recorded.issue)}`)
+  return new Error(`${error.message} (token-invalid; open the AI Passport setup page to re-pair)`)
 }
 
 async function sendNotification(ctx, { title, summary, status = 'success' }) {
   const device = await loadDevice(ctx)
-  if (!device) throw new Error('Passport is not configured. Open /passport and save the device first.')
+  if (!device) throw new Error('Passport is not configured. Open the AI Passport setup page (passport_setup or Settings → AI Passport) and pair a device first.')
 
   const payload = {
     v: 1,
@@ -171,21 +207,31 @@ async function sendNotification(ctx, { title, summary, status = 'success' }) {
     completed_at: new Date().toISOString(),
   }
 
-  const body = await requestDevice(device, '/api/v1/notify', {
-    method: 'POST',
-    headers: deviceHeaders(device),
-    body: JSON.stringify(payload),
-  })
+  let body
+  try {
+    body = await requestDevice(device, '/api/v1/notify', {
+      method: 'POST',
+      headers: deviceHeaders(device),
+      body: JSON.stringify(payload),
+    })
+  } catch (error) {
+    throw await noteAuthFailure(device, error)
+  }
   return { deviceUrl: device.deviceUrl, device: body }
 }
 
 async function readDeviceStatus(ctx) {
   const device = await loadDevice(ctx)
-  if (!device) throw new Error('Passport is not configured. Open /passport and save the device first.')
-  const body = await requestDevice(device, '/api/v1/status', {
-    method: 'GET',
-    headers: deviceHeaders(device),
-  })
+  if (!device) throw new Error('Passport is not configured. Open the AI Passport setup page (passport_setup or Settings → AI Passport) and pair a device first.')
+  let body
+  try {
+    body = await requestDevice(device, '/api/v1/status', {
+      method: 'GET',
+      headers: deviceHeaders(device),
+    })
+  } catch (error) {
+    throw await noteAuthFailure(device, error)
+  }
   return { deviceUrl: device.deviceUrl, device: body }
 }
 
@@ -276,142 +322,69 @@ async function pushSessionBoard(ctx, sessions) {
   if (!device) return false
   lastBoard = { sessions, counts: countStates(sessions), updatedAt: new Date().toISOString() }
   const result = await pushBoardSnapshot(device, sessions)
+  await handlePushResult(device, result, { host: 'dsh' }).catch(() => {})
   if (!result.ok) {
     throw new Error(`device HTTP ${result.status ?? '-'}: ${result.error || result.body || 'request failed'}`)
   }
   return true
 }
 
-async function serveFile(res, file, type) {
-  try {
-    const body = await readFile(join(assetDir, file))
-    res.writeHead(200, {
-      ...SECURITY_HEADERS,
-      'Content-Type': type,
-      'Content-Length': body.byteLength,
-    })
-    res.end(body)
-  } catch (error) {
-    send(res, 500, 'text/plain; charset=utf-8', `Passport UI asset failed to load: ${error.message}`)
-  }
-}
-
-const FLASHER_TYPES = new Map([
-  ['.html', 'text/html; charset=utf-8'],
-  ['.css', 'text/css; charset=utf-8'],
-  ['.js', 'text/javascript; charset=utf-8'],
-  ['.json', 'application/json; charset=utf-8'],
-  ['.svg', 'image/svg+xml'],
-  ['.bin', 'application/octet-stream'],
-])
-
-const FLASHER_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
-  "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-
-async function serveFlasher(res, relativePath, headOnly) {
-  const relative = relativePath.replace(/^\/+/, '')
-  const file = resolve(flasherDir, relative || 'index.html')
-  const root = resolve(flasherDir) + sep
-  if (file !== resolve(flasherDir, 'index.html') && !file.startsWith(root)) {
-    send(res, 403, 'text/plain; charset=utf-8', 'Forbidden')
-    return
-  }
-
-  const extension = file.slice(file.lastIndexOf('.'))
-  const type = FLASHER_TYPES.get(extension)
-  if (!type) {
-    send(res, 404, 'text/plain; charset=utf-8', 'Not found')
-    return
-  }
-
-  try {
-    const body = await readFile(file)
-    res.writeHead(200, {
-      ...SECURITY_HEADERS,
-      'Content-Type': type,
-      'Content-Length': body.byteLength,
-      'Content-Security-Policy': FLASHER_CSP,
-    })
-    if (headOnly) res.end()
-    else res.end(body)
-  } catch (error) {
-    send(res, 404, 'text/plain; charset=utf-8', `Flasher asset not found: ${relative}`)
-  }
-}
-
-async function handlePage(ctx, req, res, options = {}) {
+// DSH 自己的 webServer 受会话鉴权保护；配网页由 shared/setup-server 在独立 loopback 上提供。
+// 这里只保留 DSH 设置页和工具需要的宿主桥接 API；不返回 token、不写设备配置。
+async function handleHostApi(ctx, req, res, options = {}) {
   const method = req.method ?? 'GET'
-  if (method !== 'GET' && method !== 'HEAD' && method !== 'POST') {
-    send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed')
-    return
-  }
-
-  const path = requestPath(req)
+  const pathname = requestPath(req)
   const origin = options.origin ?? ''
-  const servePage = options.servePage !== false
-  const openSetup = options.openSetup
 
-  // DSH 自己的 webServer 受 DSH 会话鉴权保护。系统浏览器打开它只会得到 401，
-  // 所以配网页只由独立的 loopback setup 服务提供；这里保留设置页需要的 API。
-  if (!servePage && (
-    path === '/passport' ||
-    path === '/passport/' ||
-    path === '/passport/index.html' ||
-    path === '/passport/flasher' ||
-    path === '/passport/flasher/' ||
-    path.startsWith('/passport/flasher/') ||
-    ASSETS.has(path)
-  )) {
+  if (pathname === '/passport' || pathname === '/passport/' || pathname === '/passport/index.html' ||
+      pathname === '/passport/app.js' || pathname === '/passport/style.css' ||
+      pathname === '/passport/flasher' || pathname.startsWith('/passport/flasher/')) {
     send(res, 404, 'text/plain; charset=utf-8', 'Passport page not found')
     return
   }
 
-  if (path === '/passport/flasher') {
-    res.writeHead(302, { ...SECURITY_HEADERS, Location: '/passport/flasher/' })
-    res.end()
-    return
-  }
-
-  if (path === '/passport/flasher/' || path.startsWith('/passport/flasher/')) {
+  if (pathname === '/passport/api/health') {
     if (method !== 'GET' && method !== 'HEAD') {
-      send(res, 405, 'text/plain; charset=utf-8', 'Method not allowed')
+      sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
-    await serveFlasher(res, path.slice('/passport/flasher/'.length), method === 'HEAD')
-    return
-  }
-
-  if (path === '/passport/api/health') {
+    if (dshMigrationPromise) await dshMigrationPromise
+    const shared = describeSharedConfig()
+    const issue = readDeviceIssue()
     if (method === 'HEAD') {
       res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
       res.end()
       return
     }
-    const device = await loadDevice(ctx).catch(() => null)
     sendJson(res, 200, {
       ok: true,
       plugin: 'passport-dsh',
       version: VERSION,
       origin: origin.replace(/\/passport$/, ''),
-      configured: Boolean(device),
-      deviceUrl: device?.deviceUrl ?? '',
+      configured: Boolean(shared.active),
+      deviceUrl: shared.active?.deviceUrl ?? '',
+      activeDeviceId: shared.activeDeviceId ?? '',
+      configStatus: shared.status,
+      activeSource: shared.active?.source ?? '',
+      override: shared.override,
+      issue,
+      issueMessage: issue ? formatDeviceIssue(issue) : '',
     })
     return
   }
 
-  if (path === '/passport/api/config') {
-    if (method === 'GET' || method === 'HEAD') {
-      const device = await loadDevice(ctx).catch(() => null)
-      if (method === 'HEAD') {
-        res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' })
-        res.end()
-        return
-      }
-      sendJson(res, 200, { ok: true, configured: Boolean(device), deviceUrl: device?.deviceUrl ?? '' })
+  if (pathname === '/passport/api/config') {
+    if (method !== 'GET') {
+      sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
     }
+    if (dshMigrationPromise) await dshMigrationPromise
+    const shared = describeSharedConfig()
+    sendJson(res, 200, { ok: true, config: shared, issue: readDeviceIssue(), tokensExposed: false })
+    return
+  }
+
+  if (pathname === '/passport/api/open') {
     if (method !== 'POST') {
       sendJson(res, 405, { ok: false, error: 'method not allowed' })
       return
@@ -420,203 +393,96 @@ async function handlePage(ctx, req, res, options = {}) {
       sendJson(res, 403, { ok: false, error: 'origin not allowed' })
       return
     }
-    try {
-      const body = await readJsonBody(req)
-      const deviceUrl = await saveDevice(ctx, body.deviceUrl, body.token)
-      sendJson(res, 200, { ok: true, configured: true, deviceUrl })
-    } catch (error) {
-      sendJson(res, 400, { ok: false, error: error.message })
-    }
-    return
-  }
-
-  if (path === '/passport/api/notify') {
-    if (method !== 'POST') {
-      sendJson(res, 405, { ok: false, error: 'method not allowed' })
-      return
-    }
-    if (!sameOrigin(req, origin)) {
-      sendJson(res, 403, { ok: false, error: 'origin not allowed' })
-      return
-    }
-    try {
-      const body = await readJsonBody(req)
-      const result = await sendNotification(ctx, body)
-      sendJson(res, 202, { ok: true, ...result })
-    } catch (error) {
-      sendJson(res, 502, { ok: false, error: error.message })
-    }
-    return
-  }
-
-  if (path === '/passport/api/open') {
-    if (method !== 'POST') {
-      sendJson(res, 405, { ok: false, error: 'method not allowed' })
-      return
-    }
-    if (typeof openSetup !== 'function') {
+    if (typeof options.openSetup !== 'function') {
       sendJson(res, 503, { ok: false, error: 'setup service unavailable' })
       return
     }
     try {
-      const result = await openSetup()
-      sendJson(res, 200, { ok: true, url: result.url, opened: result.opened })
-    } catch (error) {
-      sendJson(res, 500, { ok: false, error: error.message })
-    }
-    return
-  }
-
-  if (path === '/passport/api/status') {
-    if (method !== 'GET') {
-      sendJson(res, 405, { ok: false, error: 'method not allowed' })
-      return
-    }
-    try {
-      sendJson(res, 200, { ok: true, ...(await readDeviceStatus(ctx)) })
-    } catch (error) {
-      sendJson(res, 502, { ok: false, error: error.message })
-    }
-    return
-  }
-
-  if (path === '/passport/api/board') {
-    if (method !== 'GET') {
-      sendJson(res, 405, { ok: false, error: 'method not allowed' })
-      return
-    }
-    sendJson(res, 200, { ok: true, board: lastBoard })
-    return
-  }
-
-  if (path === '/passport/api/clear') {
-    if (method !== 'POST') {
-      sendJson(res, 405, { ok: false, error: 'method not allowed' })
-      return
-    }
-    if (!sameOrigin(req, origin)) {
-      sendJson(res, 403, { ok: false, error: 'origin not allowed' })
-      return
-    }
-    try {
-      await clearDevice(ctx)
-      sendJson(res, 200, { ok: true, configured: false })
-    } catch (error) {
-      sendJson(res, 500, { ok: false, error: error.message })
-    }
-    return
-  }
-
-  if (method === 'POST') {
-    sendJson(res, 404, { ok: false, error: 'not found' })
-    return
-  }
-
-  const asset = ASSETS.get(path)
-  if (asset) {
-    if (method === 'HEAD') {
-      res.writeHead(200, { ...SECURITY_HEADERS, 'Content-Type': asset.type })
-      res.end()
-      return
-    }
-    await serveFile(res, asset.file, asset.type)
-    return
-  }
-
-  if (path === '/passport' || path === '/passport/' || path === '/passport/index.html') {
-    if (method === 'HEAD') {
-      res.writeHead(200, {
-        ...SECURITY_HEADERS,
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Security-Policy':
-          "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      const result = await options.openSetup()
+      sendJson(res, 200, {
+        ok: true,
+        url: result.url,
+        opened: result.opened,
+        openMethod: result.openMethod || '',
+        openReason: result.openReason || '',
       })
-      res.end()
-      return
+    } catch (error) {
+      sendJson(res, 500, { ok: false, error: error.message })
     }
-    const html = await readFile(join(assetDir, 'index.html'))
-    res.writeHead(200, {
-      ...SECURITY_HEADERS,
-      'Content-Type': 'text/html; charset=utf-8',
-      'Content-Length': html.byteLength,
-      'Content-Security-Policy':
-        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-    })
-    res.end(html)
     return
   }
 
-  send(res, 404, 'text/plain; charset=utf-8', 'Passport page not found')
+  sendJson(res, 404, { ok: false, error: 'not found' })
 }
 
 // The DSH web server is protected by DSH's session authentication. A system
 // browser opened by the desktop client does not have that session, so the Web
-// Serial setup page must live on its own loopback listener. Start it lazily;
-// the settings button and the passport_setup tool both use this service.
+// Serial setup page lives on a shared loopback setup-server (created on demand).
+// The settings button and the passport_setup tool both use this service.
 function createLocalSetupService(ctx) {
-  let server = null
-  let origin = ''
-  let url = ''
+  let setup = null
   let pending = null
   let disposed = false
+  const dataDir = join(resolveSharedPaths().hostsDir, 'dsh')
 
   async function ensure() {
-    if (server) return url
+    if (setup) return setup.getUrls()
     if (pending) return pending
     if (disposed) throw new Error('AI Passport setup service has been stopped')
-    pending = new Promise((resolve, reject) => {
-      const next = http.createServer((req, res) => {
-        handlePage(ctx, req, res, {
-          origin,
-          servePage: true,
-          openSetup: () => open(),
-        }).catch((error) => {
-          if (!res.headersSent) {
-            send(res, 500, 'text/plain; charset=utf-8', `Passport page failed: ${error.message}`)
-          } else {
-            res.destroy(error)
-          }
-        })
+    pending = (async () => {
+      const next = createSetupServer({
+        version: VERSION,
+        plugin: 'passport-dsh',
+        host: 'dsh',
+        pageRoot: assetDir,
+        flasherRoot: flasherDir,
+        dataDir,
+        descriptorPath: join(dataDir, 'setup-web.json'),
       })
-      next.once('error', (error) => {
+      try {
+        await next.listen({ listenPort: 0, attempts: 0 })
+      } catch (error) {
+        next.close()
         pending = null
-        reject(error)
-      })
-      next.listen(0, '127.0.0.1', () => {
-        if (disposed) {
-          pending = null
-          next.close()
-          reject(new Error('AI Passport setup service has been stopped'))
-          return
-        }
-        const address = next.address()
-        const port = typeof address === 'object' && address ? address.port : 0
-        origin = `http://127.0.0.1:${port}`
-        url = `${origin}/passport`
-        server = next
+        throw error
+      }
+      if (disposed) {
         pending = null
-        resolve(url)
-      })
-    })
+        next.close()
+        throw new Error('AI Passport setup service has been stopped')
+      }
+      // 先返回可访问的 setup 服务；迁移/对账在后台执行，避免阻塞设置页/工具等待。
+      void next.prepare().catch(() => {})
+      setup = next
+      pending = null
+      return next.getUrls()
+    })()
     return pending
   }
 
   async function open() {
-    const target = await ensure()
-    return { url: target, opened: openInBrowser(target) }
+    const info = await ensure()
+    const detail = openSetupUrlDetailed(info.publicUrl)
+    const opened = detail.ok
+    // 浏览器已打开时只回传基础 URL（能力在浏览器地址栏里，不进入模型/日志）；
+    // 无图形会话时返回带一次性会话能力的 URL，让用户能在本机浏览器打开。
+    return {
+      url: opened ? info.url : info.publicUrl,
+      baseUrl: info.url,
+      publicUrl: info.publicUrl,
+      opened,
+      openMethod: detail.method,
+      openReason: detail.reason || '',
+    }
   }
 
   function dispose() {
     disposed = true
-    if (!server) return
-    const closing = server
-    server = null
-    origin = ''
-    url = ''
-    try {
-      closing.close()
-      closing.closeAllConnections?.()
-    } catch {}
+    pending = null
+    if (!setup) return
+    const closing = setup
+    setup = null
+    try { closing.close() } catch {}
   }
 
   return { ensure, open, dispose }
@@ -639,8 +505,9 @@ function registerTools(ctx, setupService) {
     parameters: emptyParameters,
     output: textOutput,
     async execute() {
-      const { url } = await setupService.open()
-      return `Opened the AI Passport setup page: ${url}`
+      const result = await setupService.open()
+      if (result.opened) return `Opened the AI Passport setup page: ${result.url}`
+      return `Could not confirm the browser opened. Open this session-scoped URL in Chrome/Edge (it includes a one-time setup session capability): ${result.url}`
     },
   }
 
@@ -875,19 +742,41 @@ export const inject = ['webServer', 'tools', 'credentials', 'sessions', 'agents'
 export function apply(ctx) {
   const setupService = createLocalSetupService(ctx)
   ctx.effect(() => () => setupService.dispose())
+  dshMigrationPromise = null
+  dshMigrationPromise = ensureDshMigration(ctx)
+
+  // 首个可用加载事件：迁移 DSH credentials，未配置时用全机器级 marker 自动打开一次。
+  void (async () => {
+    try { await dshMigrationPromise } catch {}
+    if (process.env.AGENT_NOTICE_NO_OPEN === '1') return
+    try {
+      const claim = await claimAutoSetup({ host: 'dsh' })
+      if (!claim.open) return
+      try {
+        const result = await setupService.open()
+        await confirmAutoSetup(claim.claimId, { host: 'dsh' })
+        if (result.opened) console.log('[passport-dsh] setup page opened')
+        else console.log(`[passport-dsh] setup page service: ${result.baseUrl} (${result.openReason || 'browser not opened'})`)
+      } catch (error) {
+        try { await releaseAutoSetup(claim.claimId) } catch {}
+        throw error
+      }
+    } catch (error) {
+      console.warn(`[passport-dsh] setup onboarding skipped: ${error?.message || error}`)
+    }
+  })()
 
   ctx.effect(() =>
     ctx.webServer.register({
       kind: 'prefix',
       path: '/passport',
       handler(req, res) {
-        handlePage(ctx, req, res, {
+        handleHostApi(ctx, req, res, {
           origin: ctx.webServer.getOrigin(),
-          servePage: false,
           openSetup: () => setupService.open(),
         }).catch((error) => {
           if (!res.headersSent) {
-            send(res, 500, 'text/plain; charset=utf-8', `Passport page failed: ${error.message}`)
+            send(res, 500, 'text/plain; charset=utf-8', `Passport API failed: ${error.message}`)
           } else {
             res.destroy(error)
           }
