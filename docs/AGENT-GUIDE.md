@@ -30,14 +30,19 @@
 3. **不要自己猜 DSH / setup 服务端口。**
    - DSH：用 `passport_setup` 工具，或设置页的打开按钮。
    - Kimi：用 `/agent-notice:setup`，它会复用或替换 setup 服务。
-   - OpenClaw：用 `openclaw agent-notice url`，端口跟随 Gateway。
+   - Claude Code / Codex：用 `/agent-notice:setup` 或 `setup-web.mjs --open`。
+   - OpenClaw：用 `openclaw agent-notice url`，它会按需启动本机 loopback setup-server。
+   - Hermes：用 `/agent-notice setup` 或 `hermes agent-notice setup`。
    - 需要调试时读描述文件，不要硬编码 `8787`。
 
-   四家的配网页路径都是 `/passport`：DSH / Kimi / Claude 由各自的插件进程起本地服务，
-   OpenClaw 挂在 Gateway 的路由上，端口随 Gateway 变化。
+   六家的配网页路径都是 `/passport`。每个宿主按需启动自己的 loopback setup-server
+   （默认从 8787 顺延，DSH 使用进程内服务/系统分配端口）。描述文件里的 `url` 是
+   唯一准确地址，可能带 `#cap=...` 一次性会话能力片段，必须完整交给用户。
 
-4. **不要把凭据写进仓库。**
-   设备 URL、token、Wi-Fi 密码都属于用户本地数据。
+4. **不要把凭据写进仓库或聊天。**
+   设备 URL、token、Wi-Fi 密码都属于用户本地数据。六个宿主共享
+   `~/.ai-passport.json`（Windows 为 `%USERPROFILE%\.ai-passport.json`），
+   只有 setup-server/配对内核写入；宿主私有旧配置文件只作为迁移输入保留。
 
 5. **不要操作 FoloToy 的上游远程仓库。**
    固件源码的个人远程是 `DHLlib/AI-Passport-Firmware`；
@@ -54,11 +59,11 @@
 | 使用 DeepSeek Harness | 安装 `dsh-plugin/`，使用 DSH 工具或设置页 |
 | 使用 Kimi Code | 安装 `kimi-code-plugin/`，使用 `/agent-notice:setup` |
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
-| 使用 OpenClaw | 安装 `openclaw-plugin/`（已验证），用 `openclaw agent-notice url` 取配置页地址 |
-| 使用 Hermes | 安装 `hermes-plugin/`（实验性），靠环境变量或自动发现配置 |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`（已验证），运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；安装后的首次消息自动打开配置页 |
+| 使用 OpenClaw | 安装 `openclaw-plugin/`，用 `openclaw agent-notice url` 取本机配置页地址 |
+| 使用 Hermes | 安装 `hermes-plugin/`（实验性），用 `/agent-notice setup` 或 `hermes agent-notice setup` 打开 Python setup-server 配网页（原生 Windows 支持；WSL2/Docker/Termux/远端不支持） |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`，运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；未配置时安装后的首次消息会按全机器级 marker 打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
-| 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入最新固件（当前 0.4.5） |
+| 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入最新固件（当前 0.4.6；共享配网需 0.4.6+） |
 
 宿主判断优先看用户当前运行的 CLI：
 
@@ -101,10 +106,11 @@ codex / ChatGPT 桌面版   → Codex
 | `passport_notify` | 发送一次性通知卡片 |
 
 `passport_setup` 会直接调用系统浏览器，不需要用户知道 DSH 端口或 setup 服务端口。
-工具结果里会包含配网页 URL，把它返回给用户。
+工具结果里会包含配网页 URL；如果 URL 带 `#cap=...` 片段，这是本次 setup 服务的一次性会话能力，必须完整返回给用户。
 
 DSH 自己端口上的 `/passport` 受 DSH 会话鉴权保护，系统浏览器打开会得到 401；
-它不是配网入口，不要手动拼这个地址。
+它不是配网入口，不要手动拼这个地址。DSH 端口现在只保留插件设置页使用的桥接 API
+（health/config/open）；页面由共享 setup-server 在独立 loopback 上提供。
 
 ### 2.3 配置设备
 
@@ -133,9 +139,11 @@ passport_setup
 ### 2.4 验证
 
 配网服务端口从 `passport_setup` 返回的 URL 读取；不要使用 DSH Web 的端口，也不要扫描端口。
+API 需要 URL fragment 里的会话能力（不是设备 token）。例如：
 
-```text
-GET http://127.0.0.1:<setup-port>/passport/api/health
+```bash
+curl -H "X-Passport-Capability: <cap-from-#cap=>" \
+  http://127.0.0.1:<setup-port>/passport/api/health
 ```
 
 `<setup-port>` 取 `passport_setup` 返回的 URL 里的端口。
@@ -151,7 +159,11 @@ GET http://127.0.0.1:<setup-port>/passport/api/health
 }
 ```
 
-如果 `configured=false`，配网页还没有保存设备地址。
+如果 `configured=false`，共享配置里还没有当前设备。设备配置保存在
+`%USERPROFILE%\.ai-passport.json`（macOS/Linux：`~/.ai-passport.json`），
+DSH 旧的 credentials 记录会自动迁移并保留作为回滚来源。
+如果第一个安装的宿主不是 DSH，DSH 旧 credentials 只有等 DSH 首次启动后由 DSH 适配器补交；
+设置页/配置摘要会显示 `pendingAdapters` 中的 DSH 待补交提示，不会静默丢弃旧 token。
 
 ---
 
@@ -192,14 +204,20 @@ GET http://127.0.0.1:<setup-port>/passport/api/health
 
 配网页的实际地址会在后台服务启动后写入
 `~/.kimi-code/agent-notice/setup-web.json` 的 `url` 字段；需要把地址发给用户时读取该字段。
+`url` 可能带 `#cap=...` 一次性会话能力，必须完整返回（包含 fragment）。
 
-### 3.3 手动配置设备地址
+### 3.3 手动网络配对
 
 如果已经有设备 IP，可以不用网页：
 
 ```bash
 node <plugin-root>/setup.mjs --url http://<device-ip>:8080
 ```
+
+这条命令只走只读 health/auth 验证、保存已有 token（可选 `--token`）并发送一次测试通知；
+网络流程不会生成、改写或清除设备端 token。设备没有 token 时可用 `--token` 或先走 USB 配网。
+`--clear` 只清除当前设备选择，保留已保存设备和 token；`--status` 打印共享配置摘要。
+旧版 `~/.kimi-code/agent-notice/config.json` 会被自动迁移到共享配置，文件保留作回滚。
 
 ### 3.4 停止 daemon
 
@@ -219,6 +237,7 @@ curl http://<device-ip>:8080/api/v1/health
 ~/.kimi-code/agent-notice/config.json
 ~/.kimi-code/agent-notice/state.json
 ~/.kimi-code/agent-notice/setup-web.json
+~/.ai-passport.json          # 当前设备、已保存设备和 token（共享）
 ```
 
 `setup-web.json` 只在 setup 服务运行时存在。
@@ -254,11 +273,15 @@ claude plugin install agent-notice@agent-notice
 /agent-notice:setup
 ```
 
-状态保存在 `CLAUDE_PLUGIN_DATA`，通常是：
+会话状态和 setup 描述符保存在 `CLAUDE_PLUGIN_DATA`，通常是：
 
 ```text
 ~/.claude/plugins/data/agent-notice/
 ```
+
+设备配置与其他宿主共享 `~/.ai-passport.json`；旧版
+`CLAUDE_PLUGIN_DATA/config.json` 会被迁移并保留。`setup-web.json` 的 `url`
+可能带 `#cap=...`，返回给用户时必须保留完整 URL。
 
 Claude Code 的 hook 事件映射：
 
@@ -296,39 +319,41 @@ openclaw plugins enable agent-notice
 
 ### 5.2 配置页
 
-地址是：
+地址由插件按需启动的 loopback setup-server 提供，例如：
 
 ```text
-http://127.0.0.1:<gateway 端口>/passport
+http://127.0.0.1:<setup 端口>/passport#cap=<一次性会话能力>
 ```
 
-端口跟随 Gateway，不是插件固定的。用下面任一方式取准确地址：
+不要猜端口，直接运行：
 
 ```bash
-openclaw gateway status     # 查 Gateway 端口
-openclaw agent-notice url   # 直接打印配网页地址
+openclaw agent-notice url
 ```
 
-`/passport` 在插件未安装或被禁用时**也会返回 200**：Gateway 对未知路径有 SPA 兜底，此时返回的是
-Control UI 骨架页而不是 404。判断是不是本插件的页面，看响应里有没有 `passport-host`：
-真正的页面 `<title>` 是「AI Passport · 配网」，不是「OpenClaw Control」。
+插件不再在 Gateway 上注册 `/passport`：本机其他进程请求 Gateway 路由并收到带 `#cap` 的
+重定向会绕过 setup-server 的会话能力保护。页面/API 只来自 `openclaw agent-notice url`
+返回的 loopback setup-server 地址。插件未安装时 Gateway 仍可能返回自己的 Control UI 兜底页。
+OpenClaw 运行在容器/远端 Gateway 时，本机回环地址和 USB/浏览器不在同一侧，不属于支持范围。
 
-### 5.3 配置与自动发现
+### 5.3 配置与迁移
 
-首次运行时会自动扫描本机 `/24` 网段，找到设备后写入：
+插件不再自动发现或写入设备配置。设备和 token 保存在共享配置：
 
 ```text
-~/.openclaw/agent-notice.json
+~/.ai-passport.json
 ```
 
-没找到就每 30 秒重试一次。也可以手动写该文件，或用环境变量覆盖（优先级最高）：
+旧的 `~/.openclaw/agent-notice.json` 会在启动时作为迁移输入读取，文件保留。
+也可以使用环境变量覆盖（URL 和 token 必须完整绑定）。只设 URL 或只设非空 token 都视为
+未配置，并在设置页/CLI `status`/日志中显示警告；绝不会借用共享文件里另一台设备的 token：
 
 ```text
 AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
 AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 ```
 
-设置了 `AGENT_NOTICE_DEVICE_URL` 后，插件不再读配置文件，也不再自动发现。
+未配置时首次 hook/启动会按全机器级 marker 启动一次 setup 引导；之后用上面的 URL 命令手动打开。
 
 ### 5.4 卸载残留
 
@@ -369,13 +394,14 @@ plugins:
 从高到低：
 
 ```text
-1. AGENT_NOTICE_DEVICE_URL 环境变量
-2. 自动发现（首次启动扫 /24，找不到每 30 秒重试）
-3. ~/.hermes/agent-notice.json
+1. AGENT_NOTICE_DEVICE_URL + AGENT_NOTICE_TOKEN（完整 URL+token 绑定）
+2. 共享 ~/.ai-passport.json 的当前设备
 ```
 
-自动发现只负责 IP，不猜 token；设备设了 token 时需手动补上。
-设置环境变量后不再读配置文件，也不再自动发现。
+插件不再自动发现或写设备配置。Hermes 实际数据根由 `HERMES_HOME` 指定；
+原生 Windows 默认 `%LOCALAPPDATA%\hermes`，POSIX 默认 `~/.hermes`。
+旧的 `agent-notice.json`（包括 Windows 上遗留的 `~/.hermes/agent-notice.json`）
+会迁移到共享配置并保留。
 
 ### 6.3 事件映射
 
@@ -388,10 +414,22 @@ on_session_end    → 移除
 
 Hermes 没有独立的“turn end”hook，这里用 `post_llm_call` 表示完成，工具循环中可能提前变绿。
 
-### 6.4 没有配网页
+### 6.4 配网页与命令
 
-Hermes 接入**没有配网页**：设备地址只能走环境变量、自动发现或 `~/.hermes/agent-notice.json`。
-不要告诉 Hermes 用户去打开 `/passport`。
+Hermes 使用 **Python stdlib 实现的协议兼容 setup-server** 提供同一份 `/passport` 页面，
+不依赖 Node 插件运行时。显式入口：
+
+```text
+/agent-notice setup       # 会话内斜杠命令
+hermes agent-notice setup # CLI 子命令
+/agent-notice status      # 只读共享配置摘要（不显示 token）
+/agent-notice migrate     # 重试旧配置迁移
+```
+
+命令会按需启动本机 loopback setup-server 并返回带 `#cap=...` 的地址，需要完整交给用户。
+首个会话 hook 会按全机器级 marker 做一次首次引导；`register(ctx)` 不阻塞启动。
+WSL2、Docker、Termux、SSH 远端和远端 Gateway 不共享用户目录、USB 与系统浏览器，
+必须明确拒绝本机共享流程。
 
 ---
 
@@ -434,16 +472,17 @@ node codex-plugin/install.mjs
 
 插件自带 `/passport` 配置页：`setup-web.mjs` 使用 shared 的 setup-server，页面是生成到 `codex-plugin/setup-page/` 的静态文件，随插件包分发。
 
-- **安装/更新后的第一条消息**（新会话或旧会话里发都行）会自动在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
+- **未配置时安装/更新后的第一条消息**（新会话或旧会话里发都行）会按全机器级 marker 在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
-- 也可以不用页面，直接写配置：
+- 也可以不用页面，做显式网络配对（只读验证 + 保存已有 token）：
 
 ```bash
 node codex-plugin/setup.mjs --url http://<device-ip>:8080 --token <token>
 node codex-plugin/setup.mjs --clear
 ```
 
-配置保存在 `~/.codex/agent-notice/config.json`。没有配置时，第一次触发的 hook 还会在后台扫描 `/24` 并自动写入（只负责 IP，不猜 token）。环境变量优先于配置文件：
+设备配置保存在共享的 `~/.ai-passport.json`；旧版 `~/.codex/agent-notice/config.json`
+会被迁移并保留。插件不再自动扫描 `/24` 或自动写入宿主配置。环境变量必须成对使用：
 
 ```text
 AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
@@ -451,7 +490,9 @@ AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 ```
 
-`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。该目录中有 `config.json`、`state.json`、`onboarding.json` 以及 daemon 的 `daemon.pid` 等文件。
+`CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。
+该目录仍保存 `state.json`、`setup-web.json`、daemon 的 `daemon.pid` 与旧 `config.json` 等；
+首次引导 marker 现在是全机器级的 `~/.ai-passport/onboarding.json`。
 
 ### 7.3 事件映射
 
@@ -486,11 +527,12 @@ node --test codex-plugin/test/core.test.mjs
 ```text
 ~/.codex/agent-notice/state.json
 ~/.codex/agent-notice/config.json
+~/.ai-passport.json
 ```
 
 `state.json` 应在会话后存在并随 `UserPromptSubmit` / `Stop` 更新；设备上应出现 `Codex/项目`。如果插件已安装但 `state.json` 不更新，按「排障」检查 `~/.codex/config.toml` 中的 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），以及安装后是否重启过 ChatGPT 桌面版。
 
-已在 ChatGPT 桌面版与 Codex CLI 上验证：插件安装（本地 marketplace → 插件页）、插件 hook 信任授予、真实会话状态 `running` → `done`、安装后首次消息自动打开 `/passport` 配置页、局域网发现与 daemon 推送到设备（`/api/v1/sessions` 接受 `source: Codex`）。
+旧版本已在 ChatGPT 桌面版与 Codex CLI 上验证安装、hook 信任、会话状态和 daemon 推送；新版共享配置/配对内核、旧配置迁移、setup 服务的 API 安全与页面由自动化测试覆盖。新版流程（含真实宿主与真机 USB）尚未重新完成端到端真机验收；旧版本的自动发现已移除。
 
 ---
 
@@ -617,21 +659,21 @@ yield end 保持 `running`，避免长会话反复出现 done → running → do
 全部通过才算完成：
 
 - [ ] DSH / Kimi / Claude Code / OpenClaw / Hermes / Codex 插件已安装并启用
-- [ ] 配网页已在系统浏览器打开过（Hermes 没有配网页，跳过）
+- [ ] 配网页已在系统浏览器打开过（六个宿主都提供 `/passport` 配网页）
 - [ ] 设备已连接 2.4 GHz Wi-Fi
 - [ ] `GET /api/v1/health` 返回 `ok: true`
-- [ ] DSH health 返回 `configured: true`，或对应宿主的配置文件已写入
-      （DSH 凭证 / `~/.kimi-code/agent-notice/config.json` / `CLAUDE_PLUGIN_DATA` /
-      `~/.openclaw/agent-notice.json` / `~/.hermes/agent-notice.json` 之一）
-- [ ] `/passport` 页面能打开，且（OpenClaw）显示的是本插件页面而不是 Control UI
+- [ ] 共享配置 `%USERPROFILE%\.ai-passport.json`（POSIX：`~/.ai-passport.json`）中
+      `activeDeviceId` 指向设备；`/passport/api/config` 不返回明文 token
+- [ ] 各宿主的旧配置文件（DSH 凭证 / kimi / claude / codex / openclaw / hermes）已迁移并保留
+- [ ] `/passport` 页面能打开（地址里的 `#cap=...` 未截断），显示的是本插件页面
 - [ ] 发起一个真实会话，看板出现 `Agent/Project`
 - [ ] 会话结束后状态变为 `done`，颜色为绿色
 - [ ] 多 Agent 同时运行时看板不闪烁
 - [ ] Claude Code：`CLAUDE_PLUGIN_DATA` 下生成了 `state.json`（实验性）
-- [ ] OpenClaw：`openclaw agent-notice url` 能打印地址，Gateway 日志没有插件加载报错
-- [ ] Hermes：`~/.hermes/config.yaml` 的 `plugins.enabled` 含 `agent-notice`，hook 无异常
+- [ ] OpenClaw：`openclaw agent-notice url` 能打印本机 loopback 地址，Gateway 日志没有插件加载报错
+- [ ] Hermes：`~/.hermes/config.yaml`（或 Windows 数据根）的 `plugins.enabled` 含 `agent-notice`，hook 无异常；`/agent-notice setup` 能返回配网页地址
 - [ ] Codex：发起真实会话后 `~/.codex/agent-notice/state.json` 已生成并更新
-- [ ] Codex：`${CODEX_HOME}/agent-notice/config.json` 已写入，或设置了 `AGENT_NOTICE_DEVICE_URL`
+- [ ] Codex：共享配置中有当前设备，或设置了完整 URL+token 环境变量
 - [ ] Codex：设备显示 `Codex/项目`
 
 ### 10.1 自测命令
@@ -639,7 +681,13 @@ yield end 保持 `running`，避免长会话反复出现 done → running → do
 改动共享实现或插件后，在仓库根目录跑：
 
 ```bash
-node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.test.mjs
+node --test packages/shared/test/protocol.test.mjs packages/shared/test/golden.test.mjs \
+  packages/shared/test/device-config.test.mjs packages/shared/test/setup-server.test.mjs
+node --test dsh-plugin/test/setup-service.test.mjs kimi-code-plugin/test/core.test.mjs \
+  claude-code-plugin/test/core.test.mjs codex-plugin/test/core.test.mjs \
+  openclaw-plugin/test/board.test.mjs openclaw-plugin/test/discover.test.mjs \
+  openclaw-plugin/test/setup-route.test.mjs
+(cd hermes-plugin && PYTHONPATH=. python -m unittest discover -s test)
 python packages/conformance/run_hermes.py --strict
 node packages/shared/build.mjs --check
 ```
@@ -655,7 +703,11 @@ node packages/shared/build.mjs --check
 | --- | --- | --- |
 | 配网页显示 “Web Serial 需要在本机地址打开” | 是否在 DSH 内置浏览器 | 改用系统 Chrome/Edge |
 | DSH 端口上的 `/passport` 打开是 401 或打不开 | 是否用了 DSH Web 地址而不是插件配网服务 | DSH 插件必须加载；用 `passport_setup` 或设置页按钮，并打开工具返回的 `127.0.0.1:<setup-port>` URL。工具不出现时重载 `@local/passport-dsh` |
-| `/passport` 打开却是 OpenClaw 的 Control UI | 插件没装或被禁用：Gateway 对未知路径有 SPA 兜底，装没装都回 200 | 检查 `plugins.entries.agent-notice.enabled`，运行 `openclaw plugins enable agent-notice`；响应里应有 `passport-host`，`<title>` 为「AI Passport · 配网」 |
+| `/passport` 打开却是 OpenClaw 的 Control UI | 仍在访问 Gateway 路由；插件已不再注册该路由 | 用 `openclaw agent-notice url` 打印本机 loopback setup-server 地址并完整打开（保留 `#cap=`）；检查 `plugins.entries.agent-notice.enabled` |
+| 配网页 API 返回 401 `CAPABILITY_REQUIRED` | 是否直接打开基础 URL、截掉了 `#cap=...` 或复制的是旧描述符 | 从宿主设置/命令重新打开；不要从日志手拼地址 |
+| 页面提示“本机共享配网不支持当前环境” | 是否在 WSL2 / SSH / 容器 / Termux / 远端 Gateway | 在宿主、USB 和浏览器同一登录环境中运行；不要把共享文件写到 WSL/容器内当作已就绪 |
+| token 不一致（401）| 设备 `deviceId` 相同但本地 token 被拒绝 | 在配网页重新输入正确 token，或通过 USB 重新生成/清除；不要删除共享文件后重试 |
+| 设备开放但本地仍有 token | `tokenRequired=false` | 页面确认“接受开放模式并清空本地 token”，或通过 USB 重新启用 token |
 | 看板没有内容 | 是否只推了 `idle` | 推 `running` / `done` / `error` |
 | 看板 20 秒后消失 | source 是否停止推送 | 保持 5 秒心跳 |
 | 401 invalid token | 请求是否带 `X-Passport-Token` | 加 header 或清空设备 token |
@@ -663,7 +715,7 @@ node packages/shared/build.mjs --check
 | Kimi 重装报 `EBUSY` | daemon 是否占用插件目录 | 先 `daemon.mjs --stop` 再重装 |
 | Kimi hook 5 秒超时 | 插件版本是否过旧 | 更新插件；推送由 daemon 负责 |
 | Codex 插件 hook 装了但没反应 | `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:…"]` 是否带 `trusted_hash`；安装后是否重启过 ChatGPT 桌面版 | 未信任的 hook 会被 Codex 静默丢弃；重新运行 `node codex-plugin/install.mjs` 授予信任，再重启应用 |
-| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | Kimi/Claude/Codex 的后台 setup 服务在 30 分钟无请求、插件文件被删除后 ≤5 秒或进程结束时退出；DSH 的 setup 服务由 DSH 插件托管，随插件卸载或 DSH 退出释放。都不是就先怀疑旧版本 |
+| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | 各 JS 宿主的 setup 服务在 30 分钟无请求、插件文件被删除后 ≤5 秒或进程结束时退出；Hermes Python setup 服务同样 30 分钟空闲退出；都不是就先怀疑旧版本 |
 | 配网页关掉后串口仍被占用 | 配置页是否还开着、后端是否已经停了 | 配置页在连续 3 次健康检查失败后会主动断开串口；否则先关页面或结束 setup 进程，再重连 |
 | `/agent-notice:setup` 很慢 | Kimi 模型首 token 延迟 | 看 Kimi 日志；插件脚本只占约 1 秒 |
 | 设备离线 | `health` 是否可达 | 检查 Wi-Fi、IP、防火墙 |
@@ -675,7 +727,7 @@ node packages/shared/build.mjs --check
 ### 安装完成后
 
 ```text
-插件已安装。配网页地址：<setup-url>（如果该宿主没有配网页，删掉这一行）。
+插件已安装。配网页地址：<setup-url>（包含 #cap= 时不要删掉）。
 请用 USB-C 数据线连接设备，然后在系统 Chrome/Edge 中完成 Wi-Fi 配网。
 Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 ```
@@ -686,8 +738,9 @@ Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 插件正常，但设备还没有保存地址。请打开 DSH 设置 → AI Passport，
 在 Kimi Code / Claude Code 中执行 /agent-notice:setup，
 或在 OpenClaw 中运行 openclaw agent-notice url 后打开那个地址。
-Hermes 没有配网页：设置 AGENT_NOTICE_DEVICE_URL，或让它自动发现。
-Codex 的配置页会在安装后的第一条消息自动打开；也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs 直接写设备地址。
+Hermes 中执行 /agent-notice setup（或终端 hermes agent-notice setup）打开配网页。
+Codex 的配置页会在未配置时安装后的第一条消息按全机器级 marker 自动打开；
+也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs --url ... 做显式网络配对。
 ```
 
 ### 验证完成
@@ -706,11 +759,11 @@ AGENTS.md             各宿主 AI Agent 的安装提示词
 dsh-plugin/           DSH Host 插件、配网页、工具
 kimi-code-plugin/     Kimi Code 插件、hooks、setup 服务、daemon
 claude-code-plugin/   Claude Code 插件、hooks、setup 服务、daemon（实验性）
-openclaw-plugin/      OpenClaw 插件、Gateway 上的 /passport 路由（实验性）
-hermes-plugin/        Hermes 插件、hooks（实验性，无配网页）
+openclaw-plugin/      OpenClaw 插件、按需本机 setup 服务（不注册 Gateway /passport 路由）
+hermes-plugin/        Hermes Python 插件、hooks、协议兼容 setup-server 与生成的配网页
 codex-plugin/         Codex 插件包：hooks、安装/信任、配置页、设备配置
 .agents/plugins/marketplace.json 本地 Codex marketplace 索引（插件路径 ./codex-plugin）
-packages/shared/      看板、协议、配置、发现、设置服务器、daemon 的共享实现
+packages/shared/      看板、协议、共享设备配置/迁移/配对内核、设置服务器、daemon 的共享实现
 packages/conformance/ 宿主无关的看板用例（Hermes 一侧由 Python runner 复跑）
 .github/workflows/    CI
 firmware/             固件补丁与构建说明

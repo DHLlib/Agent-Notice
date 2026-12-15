@@ -46,7 +46,8 @@ setup/
 ```
 
 `index.html` / `app.js` / `style.css` 由 `node packages/shared/build.mjs` 从
-`packages/shared/src/web` 生成，与 DSH / Kimi / Claude / OpenClaw 的设置页同一份源码。
+`packages/shared/src/web` 生成，与 DSH / Kimi / Claude / OpenClaw / Codex / Hermes 的设置页同一份源码。
+独立 `setup/` 页面没有后端，只保留刷机/串口配网能力；设备配对和 token 管理在宿主配网页完成。
 
 整个 `flasher/` 目录还会被同一个脚本镜像到 `dsh-plugin/flasher/`：DSH 插件要能读到自己包内的刷机页，否则插件被复制安装到 profile 的 `node_modules` 后就找不到仓库根目录的这张页面了。改刷机页请改 `setup/flasher/`，然后重新生成。
 改这里不会被保留，请改共享源后重新生成；CI 会校验产物是否最新。
@@ -60,7 +61,7 @@ setup/
 2. 打开刷机页，选择 USB JTAG/串口，刷入固件。
 3. 回到设置页，连接设备，填写 2.4 GHz SSID 和密码。
 4. 设备返回 IP。
-5. 安装任意 Agent 插件，插件自动发现设备。
+5. 安装任意 Agent 插件，通过宿主配网页的【识别 COM】/【网络扫描】完成配对（六个宿主共享 `~/.ai-passport.json`）。
 
 刷机不会擦除 NVS，所以已有 Wi-Fi 设置会保留。
 
@@ -69,7 +70,7 @@ setup/
 - Wi-Fi 密码只从浏览器通过 USB 串口发给设备。
 - 不经过 Agent、模型或任何远程服务。
 - `@PASSPORT` 串口协议只在本机浏览器和 USB 设备之间使用。
-- 设备 token 不由 setup 页面生成；设备设置 token 后，在 Agent 插件配置中补。
+- 独立 `setup/` 页面不生成或改写设备 token；宿主的 USB 配网页可以按用户显式选择生成、保留、重新生成或清除 token，网络配对对设备 token 只读。
 
 ## 固件版本
 

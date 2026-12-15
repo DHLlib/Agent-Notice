@@ -17,7 +17,8 @@
 - 不要提交、推送本仓库，不要刷固件，不要修改与安装无关的配置。
 - 命令返回成功不等于插件已经加载。必须完成各小节的验证；失败时原样返回报错，不要只回复“安装成功”。
 - 如果该宿主有配网页，把配网页 URL 返回给用户；没有配网页的宿主也要明确说明。
-- 设备地址、token 属于用户本地配置，不要写进仓库或聊天。
+- 设备地址、token 属于用户本地配置，不要写进仓库或聊天。六个宿主共享
+  `%USERPROFILE%\.ai-passport.json`（macOS/Linux 为 `~/.ai-passport.json`），不要在宿主私有文件里新写设备配置。
 
 ## 确认宿主
 
@@ -47,6 +48,7 @@
 
    把其中的 URL 返回给用户。
    这个 URL 由插件独立的本地 setup 服务提供，不需要 DSH 会话；不要把端口换成 DSH Web 端口后访问 `/passport`，那会得到 401。
+   如果返回的 URL 带 `#cap=...` 片段，这是本次 setup 服务的一次性会话能力，必须原样交给用户，不要截掉。
 4. 告诉用户必须使用系统 Chrome/Edge 完成 USB 配网；DSH 内置浏览器不能使用 Web Serial。不要代用户填写 Wi-Fi 密码。
 
 ## 2. Kimi Code
@@ -68,6 +70,7 @@
    ```
 
    把其中的 `url` 字段返回给用户。
+   `url` 可能带有 `#cap=...` 片段，必须完整返回（包含 fragment），否则 API 会拒绝。
 4. 不要代用户填写 Wi-Fi 密码；设备配网必须在系统 Chrome/Edge 的配网页里完成。
 
 ## 3. Claude Code（实验性）
@@ -99,6 +102,7 @@
    ```
 
    把 URL 返回给用户。
+   如果 URL 带 `#cap=...` 片段，必须完整返回。
 4. 这是实验性宿主。如果 hook 没有加载或 `state.json` 不更新，返回错误并按 `claude-code-plugin/README.md` 检查。
 
 ## 4. OpenClaw
@@ -116,11 +120,13 @@
    ```bash
    openclaw agent-notice url
    ```
+   该命令会按需启动插件自己的 loopback setup-server 并打印带一次性会话能力的地址；配网页不再由 Gateway 路由提供。
 
 3. 请求该 URL，确认返回的是 Agent Notice 配网页而不是 OpenClaw Control UI 兜底页：
    - 响应中包含 `name="passport-host"`；
    - 页面 `<title>` 是 `AI Passport · 配网`；
-   - 如果 `<title>` 是 `OpenClaw Control` 或响应中没有 `passport-host`，说明插件未加载，不要报成功。
+   - 如果命令失败或页面不是 Agent Notice，说明插件未加载、或在容器/远端 Gateway 中无法使用共享本机流程，不要报成功。
+   - 不要再使用 `http://127.0.0.1:<gateway-port>/passport`：插件已不再在 Gateway 上注册该路由，以免把会话能力泄露给本机未经认证的调用方。
 
 4. 把 URL 原样返回给用户，并说明需要在系统浏览器里完成 USB 配网。
 
@@ -133,8 +139,8 @@
    ```
 
    如果 CLI 不可用，把 `<repo>/hermes-plugin` 复制为 `~/.hermes/plugins/agent-notice/`，并确认 `~/.hermes/config.yaml` 的 `plugins.enabled` 包含 `agent-notice`，然后重启 Hermes。
-2. Hermes **没有配网页**，不要给用户 `/passport` 地址。设备地址来自环境变量、自动发现或 `~/.hermes/agent-notice.json`。
-3. 确认插件已启用并重启 Hermes；报告安装结果和设备是否已配置。如果还没有设备地址，让用户提供设备 IP，或使用独立配网页完成 USB 配网；不要询问 Wi-Fi 密码。
+2. Hermes 现在通过 Python setup-server 提供同一份 `/passport` 配网页（原生 Windows 使用 `%LOCALAPPDATA%\hermes` 数据根）。让用户在 Hermes 会话里执行 `/agent-notice setup`，或运行 `hermes agent-notice setup`；会返回带 `#cap=...` 的本地地址，需要完整交给用户。
+3. 确认插件已启用并重启 Hermes；报告安装结果和设备是否已配置。首会话 hook 会按全机器级 marker 做一次首次引导；没有配网时不要询问 Wi-Fi 密码。WSL2、Docker、Termux 和远端 Gateway 不支持本机共享配网，要明确告诉用户。
 
 ## 6. Codex
 
@@ -148,19 +154,19 @@
 
    ChatGPT 桌面版也可以完全在界面里安装：**插件** → **添加** → **添加插件市场**，来源填 `<repo>` 的绝对路径；添加市场后在列表里点 **Agent Notice** 右侧的 **+**；进入插件详情页点**全部信任**；然后打开任意会话（新建或已有）发送消息。截图见 `codex-plugin/README.md` 的「手动安装」。
 
-2. 在任意 Codex 会话（新建或已有）里发送一条消息；安装后的第一条 hook 事件会自动在系统浏览器打开 `/passport` 配置页，让用户用 USB-C 数据线连接设备配网或保存地址。之后想重新打开：
+2. 在任意 Codex 会话（新建或已有）里发送一条消息；未配置时安装后的首条 hook 事件会按全机器级 marker 自动在系统浏览器打开 `/passport` 配置页，让用户用 USB-C 数据线连接设备配网或保存地址。之后想重新打开：
 
    ```bash
    node codex-plugin/setup-web.mjs --open
    ```
 
-   也可以不用页面，直接写配置：
+   也可以不用页面，做显式网络配对（只验证/保存已有 token，不修改设备端 token）：
 
    ```bash
    node codex-plugin/setup.mjs --url http://<device-ip>:8080
    ```
 
-3. 如果扫描不到设备而进入交互输入，不要卡住，让用户提供设备 IP，然后运行上一条命令。
+3. 配对不会自动写入宿主私有配置；写入的是共享 `~/.ai-passport.json`。`setup.mjs --clear` 只清除当前设备选择，保留已保存设备和 token。
 4. 验证：真实 Codex 会话后，`~/.codex/agent-notice/state.json` 应存在并更新；如果没有更新，检查 `~/.codex/config.toml` 中 `[hooks.state."agent-notice@agent-notice:hooks/hooks.json:…"]` 是否带 `trusted_hash`（未信任的 hook 会被静默丢弃），并确认安装后重启过 ChatGPT。
 5. 返回插件安装结果、设备配置结果和仍需用户完成的步骤。
 
