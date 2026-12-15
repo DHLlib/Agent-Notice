@@ -9,24 +9,22 @@ import {
   projectLabel,
   pruneBoard,
 } from '../shared/board.mjs'
-import { createFileConfigStore } from '../shared/config.mjs'
+import { loadActiveDeviceConfig } from '../shared/host-config.mjs'
+import { hostMigrationReported, runMigration } from '../shared/migration.mjs'
 import { createBoardPusher, normalizeDeviceUrl } from '../shared/protocol.mjs'
 import { launchBackground } from './background.mjs'
 
 export const pluginRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const codexHome = process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
 export const dataDir = process.env.AGENT_NOTICE_HOME || path.join(codexHome, 'agent-notice')
+// 旧版宿主私有配置路径；只作为迁移输入保留，不再由新版写入。
 export const configPath = path.join(dataDir, 'config.json')
-
-// 配置读写统一走 shared：环境变量优先、原子写、兼容旧字段。
-const configStore = createFileConfigStore({ file: configPath })
 export const statePath = path.join(dataDir, 'state.json')
 export const lockPath = path.join(dataDir, 'state.lock')
 export const daemonLockPath = path.join(dataDir, 'daemon.lock')
 export const daemonPidPath = path.join(dataDir, 'daemon.pid')
 export const daemonVersionPath = path.join(dataDir, 'daemon.version')
 export const daemonPath = path.join(pluginRoot, 'daemon.mjs')
-export const discoverPath = path.join(pluginRoot, 'discover.mjs')
 export const onboardingMarkerPath = path.join(dataDir, 'onboarding.json')
 
 const LOCK_STALE_MS = 10 * 1000
@@ -38,10 +36,48 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 
 // 后台子进程需要的环境：Codex 的 WMI 启动方式不会继承 hook 的环境变量，必须显式传入。
+// 只允许必要项，避免把任意环境变量写进临时 wrapper；token 会在 wrapper 启动后立即删除。
+const BACKGROUND_ENV_KEYS = [
+  'CODEX_HOME',
+  'AGENT_NOTICE_HOME',
+  'AGENT_NOTICE_CONFIG',
+  'AGENT_NOTICE_STATE_DIR',
+  'AGENT_NOTICE_DEVICE_URL',
+  'AGENT_NOTICE_TOKEN',
+  'AGENT_NOTICE_NO_OPEN',
+  'HOME',
+  'USERPROFILE',
+  'HOMEDRIVE',
+  'HOMEPATH',
+  'APPDATA',
+  'LOCALAPPDATA',
+  'PATH',
+  'TEMP',
+  'TMP',
+  'SYSTEMROOT',
+  'COMSPEC',
+  'PATHEXT',
+  'PROGRAMFILES',
+  'PROGRAMFILES(X86)',
+  'PROGRAMDATA',
+  'USERNAME',
+  'USERDOMAIN',
+  'OS',
+  'PROCESSOR_ARCHITECTURE',
+  'KIMI_CODE_HOME',
+  'CLAUDE_CONFIG_DIR',
+  'CLAUDE_PLUGIN_DATA',
+  'OPENCLAW_HOME',
+  'HERMES_HOME',
+  'XDG_CONFIG_HOME',
+]
+
 export function pluginEnv() {
   const env = { CODEX_HOME: codexHome, AGENT_NOTICE_HOME: dataDir }
+  const wanted = new Set(BACKGROUND_ENV_KEYS)
   for (const [key, value] of Object.entries(process.env)) {
-    if (key.startsWith('AGENT_NOTICE_') && value !== undefined) env[key] = value
+    if (value === undefined) continue
+    if (wanted.has(key) || wanted.has(key.toUpperCase())) env[key] = value
   }
   return env
 }
@@ -105,16 +141,14 @@ function sessionId(payload) {
 
 export { normalizeDeviceUrl }
 
+// 每次调用都重新读取共享配置（~/.ai-passport.json 的 active 设备或完整 env 覆盖）。
 export function loadConfig() {
-  return configStore.load()
+  return loadActiveDeviceConfig()
 }
 
-export function saveConfig(config) {
-  return configStore.save(config)
-}
-
-export function clearConfig() {
-  configStore.clear()
+export async function migrateHostConfigs({ retry = false } = {}) {
+  if (!retry && hostMigrationReported('codex')) return { status: 'skipped' }
+  return runMigration({ host: 'codex', retry })
 }
 
 export function loadState() {
@@ -236,7 +270,6 @@ function isAlive(pid) {
 }
 
 export function ensureDaemon() {
-  if (!loadConfig()) return false
   const identity = daemonIdentity()
   let oldPid = 0
   try {
@@ -303,22 +336,6 @@ export function ensureDaemon() {
     return false
   } finally {
     try { fs.closeSync(lockFd) } catch {}
-  }
-}
-
-// 第一次没有配置时后台扫一遍 /24，找到设备就把地址写进 config.json。
-export function maybeStartDiscovery() {
-  if (loadConfig()) return false
-  try {
-    ensureDataDir()
-    return launchBackground({
-      name: 'discover',
-      scriptPath: discoverPath,
-      directory: dataDir,
-      env: pluginEnv(),
-    }) !== 0
-  } catch {
-    return false
   }
 }
 

@@ -2,7 +2,7 @@
 import {
   applyHook,
   ensureDaemon,
-  maybeStartDiscovery,
+  migrateHostConfigs,
   readStdin,
   withState,
 } from '../lib/core.mjs'
@@ -15,15 +15,15 @@ async function main() {
   if (!payload || typeof payload !== 'object') return
   if (typeof payload.session_id !== 'string' || !payload.session_id) return
 
+  await migrateHostConfigs()
   const state = await withState((next) => applyHook(next, payload))
   const hasSessions = Object.keys(state.sessions).length > 0
   if (hasSessions) {
-    maybeStartDiscovery()
     ensureDaemon()
   }
   // 安装/更新后的第一次事件就打开配置页：继续一个旧会话时不会触发 SessionStart，
   // 只挂在 SessionStart 上会漏掉 onboarding（marker 保证每个安装身份只弹一次）。
-  maybeOpenSetup()
+  await maybeOpenSetup()
 }
 
 main().then(() => {

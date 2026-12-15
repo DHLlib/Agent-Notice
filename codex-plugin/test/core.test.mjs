@@ -6,8 +6,10 @@ import path from 'node:path'
 
 process.env.AGENT_NOTICE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-codex-data-'))
 process.env.CODEX_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-codex-home-'))
-const { applyHook, buildSessions, daemonIdentity, normalizeDeviceUrl, pluginStillInstalled } = await import('../lib/core.mjs')
+const { applyHook, buildSessions, daemonIdentity, loadConfig, normalizeDeviceUrl, pluginStillInstalled } = await import('../lib/core.mjs')
 const { stripAgentNoticeSections, removeLegacyAgentNoticeHandlers } = await import('../lib/cleanup.mjs')
+const { pluginEnv } = await import('../lib/core.mjs')
+const { launchBackground } = await import('../lib/background.mjs')
 
 function blank() {
   return { version: 1, updatedAt: 0, sessions: {} }
@@ -141,4 +143,138 @@ test('uninstall removes only agent-notice handlers from legacy hooks.json', () =
   const parsed = JSON.parse(text)
   assert.equal(parsed.hooks.Stop.length, 1)
   assert.match(parsed.hooks.Stop[0].hooks[0].command, /other/)
+})
+
+test('loadConfig reads the shared active device and never mixes a URL-only env override with the file token', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-codex-shared-'))
+  const previous = {
+    AGENT_NOTICE_CONFIG: process.env.AGENT_NOTICE_CONFIG,
+    AGENT_NOTICE_STATE_DIR: process.env.AGENT_NOTICE_STATE_DIR,
+    AGENT_NOTICE_DEVICE_URL: process.env.AGENT_NOTICE_DEVICE_URL,
+    AGENT_NOTICE_TOKEN: process.env.AGENT_NOTICE_TOKEN,
+  }
+  try {
+    process.env.AGENT_NOTICE_CONFIG = path.join(dir, '.ai-passport.json')
+    process.env.AGENT_NOTICE_STATE_DIR = path.join(dir, '.ai-passport')
+    delete process.env.AGENT_NOTICE_DEVICE_URL
+    delete process.env.AGENT_NOTICE_TOKEN
+    fs.writeFileSync(process.env.AGENT_NOTICE_CONFIG, JSON.stringify({
+      version: 1,
+      activeDeviceId: '98:c3:77:f6:dd:a8',
+      devices: {
+        '98:c3:77:f6:dd:a8': { deviceUrl: 'http://10.0.0.5:8080', token: 'shared-token' },
+      },
+    }), 'utf8')
+    assert.equal(loadConfig().token, 'shared-token')
+    assert.equal(loadConfig().deviceId, '98:c3:77:f6:dd:a8')
+    process.env.AGENT_NOTICE_DEVICE_URL = 'http://10.9.9.9:8080'
+    assert.equal(loadConfig(), null)
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('pluginEnv carries shared paths and browser/PATH environment for WMI-launched processes', () => {
+  const previous = {
+    AGENT_NOTICE_CONFIG: process.env.AGENT_NOTICE_CONFIG,
+    AGENT_NOTICE_STATE_DIR: process.env.AGENT_NOTICE_STATE_DIR,
+    AGENT_NOTICE_TOKEN: process.env.AGENT_NOTICE_TOKEN,
+    AGENT_NOTICE_DEVICE_URL: process.env.AGENT_NOTICE_DEVICE_URL,
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    PATH: process.env.PATH,
+  }
+  try {
+    process.env.AGENT_NOTICE_CONFIG = 'C:\\tmp\\shared.json'
+    process.env.AGENT_NOTICE_STATE_DIR = 'C:\\tmp\\shared-state'
+    process.env.AGENT_NOTICE_TOKEN = 'env-token'
+    process.env.AGENT_NOTICE_DEVICE_URL = 'http://10.0.0.5:8080'
+    process.env.HOME = 'C:\\Users\\tester'
+    process.env.USERPROFILE = 'C:\\Users\\tester'
+    process.env.PATH = 'C:\\Windows\\System32'
+    const env = pluginEnv()
+    assert.equal(env.AGENT_NOTICE_CONFIG, 'C:\\tmp\\shared.json')
+    assert.equal(env.AGENT_NOTICE_STATE_DIR, 'C:\\tmp\\shared-state')
+    assert.equal(env.AGENT_NOTICE_TOKEN, 'env-token')
+    assert.equal(env.AGENT_NOTICE_DEVICE_URL, 'http://10.0.0.5:8080')
+    assert.equal(env.USERPROFILE, 'C:\\Users\\tester')
+    assert.equal(env.HOME, 'C:\\Users\\tester')
+    assert.equal(env.PATH ?? env.Path, 'C:\\Windows\\System32')
+    assert.equal(env.CODEX_HOME, process.env.CODEX_HOME)
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+})
+
+test('Windows background launch passes explicit env and removes the token-bearing wrapper', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notice-bg-'))
+  try {
+    let capturedWrapper = ''
+    let capturedScript = ''
+    const fakeSpawnSync = (_command, args) => {
+      const cmdFiles = fs.readdirSync(tmp).filter((name) => name.endsWith('.cmd'))
+      assert.equal(cmdFiles.length, 1)
+      capturedWrapper = fs.readFileSync(path.join(tmp, cmdFiles[0]), 'utf8')
+      capturedScript = args[3]
+      return { status: 0, stdout: '4242\r\n', stderr: '' }
+    }
+    const pid = launchBackground({
+      name: 'daemon',
+      scriptPath: 'C:\\plugin\\daemon.mjs',
+      args: [],
+      env: {
+        AGENT_NOTICE_CONFIG: 'C:\\tmp\\shared.json',
+        AGENT_NOTICE_STATE_DIR: 'C:\\tmp\\shared-state',
+        AGENT_NOTICE_TOKEN: 'super-secret-token',
+        PATH: 'C:\\Windows\\System32',
+      },
+      directory: tmp,
+      platform: 'win32',
+      nodePath: 'C:\\Program Files\\nodejs\\node.exe',
+      spawnSyncImpl: fakeSpawnSync,
+    })
+    assert.equal(pid, 4242)
+    assert.match(capturedWrapper, /set "AGENT_NOTICE_CONFIG=C:\\tmp\\shared\.json"/)
+    assert.match(capturedWrapper, /set "AGENT_NOTICE_STATE_DIR=C:\\tmp\\shared-state"/)
+    assert.match(capturedWrapper, /set "PATH=C:\\Windows\\System32"/)
+    assert.match(capturedWrapper, /start "" \/b "C:\\Program Files\\nodejs\\node\.exe" "C:\\plugin\\daemon\.mjs"/)
+    assert.match(capturedWrapper, /AGENT_NOTICE_TOKEN=super-secret-token/)
+    assert.equal(capturedScript.includes('super-secret-token'), false)
+    assert.equal(fs.readdirSync(tmp).filter((name) => name.endsWith('.cmd')).length, 0)
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('POSIX background launch receives explicit environment', () => {
+  let seen = null
+  const pid = launchBackground({
+    name: 'setup-web',
+    scriptPath: '/plugin/setup-web.mjs',
+    env: {
+      AGENT_NOTICE_CONFIG: '/tmp/shared.json',
+      AGENT_NOTICE_STATE_DIR: '/tmp/shared-state',
+      PATH: '/usr/bin',
+    },
+    directory: '/tmp',
+    platform: 'linux',
+    nodePath: '/usr/bin/node',
+    spawnImpl: (_command, _args, options) => {
+      seen = options
+      return { pid: 321, unref() {} }
+    },
+    processEnv: { HOME: '/home/tester', PATH: '/usr/bin' },
+  })
+  assert.equal(pid, 321)
+  assert.equal(seen.env.AGENT_NOTICE_CONFIG, '/tmp/shared.json')
+  assert.equal(seen.env.AGENT_NOTICE_STATE_DIR, '/tmp/shared-state')
+  assert.equal(seen.env.HOME, '/home/tester')
+  assert.equal(seen.detached, true)
 })

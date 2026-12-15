@@ -12,7 +12,6 @@
     "shared",
     "setup-page",
     "daemon.mjs",
-    "discover.mjs",
     "setup.mjs",
     "setup-web.mjs",
     "install.mjs",

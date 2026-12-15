@@ -21,7 +21,7 @@ Codex 插件 hooks
 
 - ChatGPT 桌面版（自带 Codex）或 Codex CLI 0.177+
 - Node.js 18+（hook 命令用 `node`，必须能在 `PATH` 里找到）
-- 已刷入固件 0.4.4+ 的 AI Passport，与电脑在同一 2.4 GHz 局域网（0.4.5+ 支持 8 个来源 / 16 个会话）
+- 已刷入固件 0.4.6+ 的 AI Passport，与电脑在同一 2.4 GHz 局域网（0.4.5+ 支持 8 个来源 / 16 个会话）
 
 ## 安装
 
@@ -82,16 +82,18 @@ node codex-plugin/uninstall.mjs
 
 插件自带 `/passport` 配置页（`setup-web.mjs` + 生成到 `setup-page/` 的静态页面，页面与其它宿主的设置页同一份源）。
 
-- **安装/更新后的第一条消息**（新会话或旧会话里发都行）会自动在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
+- **未配置时安装/更新后的第一条消息**（新会话或旧会话里发都行）会按全机器级 marker 在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
-- 也可以不用页面，直接写地址：
+- 也可以不用页面，做显式网络配对（只读验证 + 保存已有 token，不改写设备 token）：
 
 ```bash
 node codex-plugin/setup.mjs --url http://<device-ip>:8080 [--token <token>]
 node codex-plugin/setup.mjs --clear
 ```
 
-配置保存在 `~/.codex/agent-notice/config.json`。没有配置时，第一次触发的 hook 还会在后台扫描 `/24` 并自动写入（只负责 IP，不猜 token）。环境变量优先于配置文件：
+设备配置保存在共享的 `~/.ai-passport.json`。插件不再在后台扫描 `/24` 或写
+`~/.codex/agent-notice/config.json`；旧文件会被迁移并保留。`--clear` 只清除当前设备选择，
+保留已保存设备和 token。环境变量必须成对使用；只设 URL 或只设非空 token 都视为半截覆盖/未配置并显示警告：
 
 ```text
 AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
@@ -100,6 +102,7 @@ AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 ```
 
 `CODEX_HOME` 覆盖 `~/.codex`，`AGENT_NOTICE_HOME` 覆盖数据目录 `~/.codex/agent-notice/`。
+首次引导 marker 现在是全机器级的 `~/.ai-passport/onboarding.json`，避免同一台机器上的多个宿主各弹一次。
 
 ## 事件映射
 
@@ -117,11 +120,12 @@ AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 ## 数据位置
 
 ```text
-~/.codex/agent-notice/config.json     # deviceUrl / token
+~/.codex/agent-notice/config.json     # 旧版 deviceUrl / token，只作迁移输入保留
 ~/.codex/agent-notice/state.json      # 会话状态
-~/.codex/agent-notice/onboarding.json # 配置页自动打开记录
+~/.codex/agent-notice/onboarding.json # 旧版宿主级记录（新引导用全机器级 marker）
 ~/.codex/agent-notice/daemon.pid      # 5 秒心跳进程
 ~/.codex/agent-notice/setup-web.json  # 配置页服务（运行时）
+~/.ai-passport.json                   # 共享当前设备、已保存设备和 token
 ~/.codex/config.toml                  # [marketplaces.agent-notice]、[plugins."agent-notice@agent-notice"]、[hooks.state."…"] trusted_hash
 ~/.codex/hooks.json                   # 不再写入；旧版 handler 会被 install.mjs 清理
 ```
@@ -155,14 +159,13 @@ hooks/hooks.json            4 个事件 → node ${PLUGIN_ROOT}/hooks/agent-noti
 hooks/agent-notice.mjs      hook 入口；读 stdin，写状态，必要时拉起 daemon，首次自动打开配置页
 lib/core.mjs                payload → 统一事件；状态、配置、daemon 管理
 lib/background.mjs          后台进程启动（Windows 走 WMI，POSIX 走 detached spawn）
-lib/onboarding.mjs          首次事件自动打开配置页（按安装身份记录，不重复弹）
+lib/onboarding.mjs          未配置时首次事件按全机器级 marker 自动打开配置页
 setup-web.mjs               /passport 配置页服务（shared/setup-server）
 setup-page/                 配置页生成产物（build.mjs，勿手改）
-setup.mjs                   设备地址/token 配置（--url / --token / --clear，或自动发现）
+setup.mjs                   显式网络配对 CLI（--url / --token / --clear / --status；不自动发现）
 install.mjs                 marketplace 注册 + 插件安装 + hook 信任 + 旧版用户级 hooks 迁移
 uninstall.mjs               卸载插件，并清理 marketplace、信任记录、缓存与插件数据
 daemon.mjs                  thin launcher；5 秒循环在 shared/daemon.mjs
-discover.mjs                后台 /24 发现，找到就写 config.json
 shared/                     由 build.mjs 从 packages/shared 复制（勿手改）
 test/core.test.mjs          事件映射与标签/项目名规则
 assets/install/             手动安装步骤截图（ChatGPT 桌面版）
