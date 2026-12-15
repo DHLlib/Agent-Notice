@@ -218,7 +218,12 @@ class HermesRuntimeConfigTest(unittest.TestCase):
                 json.dumps({"deviceUrl": "http://10.0.0.2:8080"}), encoding="utf-8"
             )
             with mock.patch.dict(
-                os.environ, {"AGENT_NOTICE_DEVICE_URL": "http://192.168.3.78:8080/"}, clear=False
+                os.environ, {
+                    "AGENT_NOTICE_DEVICE_URL": "http://192.168.3.78:8080/",
+                    "AGENT_NOTICE_TOKEN": "",
+                    "AGENT_NOTICE_CONFIG": str(Path(tmp) / ".ai-passport.json"),
+                    "AGENT_NOTICE_STATE_DIR": str(Path(tmp) / ".ai-passport"),
+                }, clear=False
             ):
                 self.assertEqual(
                     runtime._config(), {"url": "http://192.168.3.78:8080", "token": ""}
@@ -227,8 +232,38 @@ class HermesRuntimeConfigTest(unittest.TestCase):
     def test_missing_config_returns_none(self):
         with temp_dir() as tmp:
             runtime = self._runtime(tmp)
-            with mock.patch.dict(os.environ, {"AGENT_NOTICE_DEVICE_URL": ""}, clear=False):
+            with mock.patch.dict(os.environ, {
+                "AGENT_NOTICE_DEVICE_URL": "",
+                "AGENT_NOTICE_TOKEN": "",
+                "AGENT_NOTICE_CONFIG": str(Path(tmp) / ".ai-passport.json"),
+                "AGENT_NOTICE_STATE_DIR": str(Path(tmp) / ".ai-passport"),
+            }, clear=False):
                 self.assertIsNone(runtime._config())
+
+    def test_shared_active_device_is_read_on_every_heartbeat(self):
+        with temp_dir() as tmp:
+            runtime = self._runtime(tmp)
+            config_path = Path(tmp) / ".ai-passport.json"
+            config_path.write_text(json.dumps({
+                "version": 1,
+                "activeDeviceId": "98:c3:77:f6:dd:a8",
+                "devices": {
+                    "98:c3:77:f6:dd:a8": {
+                        "deviceUrl": "http://10.0.0.5:8080",
+                        "token": "shared-token",
+                    },
+                },
+            }), encoding="utf-8")
+            with mock.patch.dict(os.environ, {
+                "AGENT_NOTICE_CONFIG": str(config_path),
+                "AGENT_NOTICE_STATE_DIR": str(Path(tmp) / ".ai-passport"),
+                "AGENT_NOTICE_DEVICE_URL": "",
+                "AGENT_NOTICE_TOKEN": "",
+            }, clear=False):
+                self.assertEqual(runtime._config(), {
+                    "url": "http://10.0.0.5:8080",
+                    "token": "shared-token",
+                })
 
 
 if __name__ == "__main__":
