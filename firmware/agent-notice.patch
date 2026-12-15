@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index d803bce..593f15d 100644
+index d803bce..675e0a5 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -1,4 +1,9 @@
@@ -9,7 +9,7 @@ index d803bce..593f15d 100644
 +# Single source of truth for the firmware version. PROJECT_VER lands in the app
 +# descriptor, so runtime code reports it through esp_app_get_description()
 +# instead of hardcoding the string in each protocol handler.
-+set(PROJECT_VER "0.4.5")
++set(PROJECT_VER "0.4.6")
 +
  project(FoloToy-AI-Passport)
 diff --git a/assets/fonts/NOTICE.txt b/assets/fonts/NOTICE.txt
@@ -443483,15 +443483,16 @@ index 0000000..b672bf5
 + !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~¤§¨°±·×àáèéêìíòó÷ùúüāēěīōūǎǐǒǔǖǘǚǜˇˉΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψωЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё—―‖‘’“”…‰′″※℃№ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫ←↑→↓∈∏∑√∝∞∠∥∧∨∩∪∫∮∴∵∶∷∽≈≌≠≡≤≥≮≯⊙⊥⌒①②③④⑤⑥⑦⑧⑨⑩⑴⑵⑶⑷⑸⑹⑺⑻⑼⑽⑾⑿⒀⒁⒂⒃⒄⒅⒆⒇⒈⒉⒊⒋⒌⒍⒎⒏⒐⒑⒒⒓⒔⒕⒖⒗⒘⒙⒚⒛─━│┃┄┅┆┇┈┉┊┋┌┍┎┏┐┑┒┓└┕┖┗┘┙┚┛├┝┞┟┠┡┢┣┤┥┦┧┨┩┪┫┬┭┮┯┰┱┲┳┴┵┶┷┸┹┺┻┼┽┾┿╀╁╂╃╄╅╆╇╈╉╊╋■□▲△◆◇○◎●★☆♀♂　、。〃々〈〉《》「」『』【】〓〔〕〖〗ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ・ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ㈠㈡㈢㈣㈤㈥㈦㈧㈨㈩一丁七万丈三上下丌不与丐丑专且丕世丘丙业丛东丝丞丢两严丧丨个丫丬中丰串临丶丸丹为主丽举丿乃久乇么义之乌乍乎乏乐乒乓乔乖乘乙乜九乞也习乡书乩买乱乳乾了予争事二亍于亏云互亓五井亘亚些亟亠亡亢交亥亦产亨亩享京亭亮亲亳亵人亻亿什仁仂仃仄仅仆仇仉今介仍从仑仓仔仕他仗付仙仝仞仟仡代令以仨仪仫们仰仲仳仵件价任份仿企伉伊伍伎伏伐休众优伙会伛伞伟传伢伤伥伦伧伪伫伯估伲伴伶伸伺似伽佃但位低住佐佑体何佗佘余佚佛作佝佞佟你佣佤佥佧佩佬佯佰佳佴佶佻佼佾使侃侄侈侉例侍侏侑侔侗供依侠侣侥侦侧侨侩侪侬侮侯侵便促俄俅俊俎俏俐俑俗俘俚俜保俞俟信俣俦俨俩俪俭修俯俱俳俸俺俾倌倍倏倒倔倘候倚倜借倡倥倦倨倩倪倬倭倮债值倾偃假偈偌偎偏偕做停健偬偶偷偻偾偿傀傅傈傍傣傥傧储傩催傲傺傻像僖僚僦僧僬僭僮僳僵僻儆儇儋儒儡儿兀允元兄充兆先光克免兑兔兕兖党兜兢入全八公六兮兰共关兴兵其具典兹养兼兽冀冁冂内冈冉册再冒冕冖冗写军农冠冢冤冥冫冬冯冰冱冲决况冶冷冻冼冽净凄准凇凉凋凌减凑凛凝几凡凤凫凭凯凰凳凵凶凸凹出击凼函凿刀刁刂刃分切刈刊刍刎刑划刖列刘则刚创初删判刨利别刭刮到刳制刷券刹刺刻刽刿剀剁剂剃削剌前剐剑剔剖剜剞剡剥剧剩剪副割剽剿劁劂劈劐劓力劝办功加务劢劣动助努劫劬劭励劲劳劾势勃勇勉勋勐勒勖勘募勤勰勹勺勾勿匀包匆匈匍匏匐匕化北匙匚匝匠匡匣匦匪匮匹区医匾匿十千卅升午卉半华协卑卒卓单卖南博卜卞卟占卡卢卣卤卦卧卩卫卮卯印危即却卵卷卸卺卿厂厄厅历厉压厌厍厕厘厚厝原厢厣厥厦厨厩厮厶去县叁参又叉及友双反发叔取受变叙叛叟叠口古句另叨叩只叫召叭叮可台叱史右叵叶号司叹叻叼叽吁吃各吆合吉吊同名后吏吐向吒吓吕吖吗君吝吞吟吠吡吣否吧吨吩含听吭吮启吱吲吴吵吸吹吻吼吾呀呃呆呈告呋呐呒呓呔呕呖呗员呙呛呜呢呤呦周呱呲味呵呶呷呸呻呼命咀咂咄咆咋和咎咏咐咒咔咕咖咙咚咛咝咣咤咦咧咨咩咪咫咬咭咯咱咳咴咸咻咽咿哀品哂哄哆哇哈哉哌响哎哏哐哑哒哓哔哕哗哙哚哜哝哞哟哥哦哧哨哩哪哭哮哲哳哺哼哽哿唁唆唇唉唏唐唑唔唛唠唢唣唤唧唪唬售唯唰唱唳唷唼唾唿啁啃啄商啉啊啐啕啖啜啡啤啥啦啧啪啬啭啮啵啶啷啸啻啼啾喀喁喂喃善喇喈喉喊喋喏喑喔喘喙喜喝喟喧喱喳喵喷喹喻喽喾嗄嗅嗉嗌嗍嗑嗒嗓嗔嗖嗜嗝嗟嗡嗣嗤嗥嗦嗨嗪嗫嗬嗯嗲嗳嗵嗷嗽嗾嘀嘁嘈嘉嘌嘎嘏嘘嘛嘞嘟嘣嘤嘧嘬嘭嘱嘲嘴嘶嘹嘻嘿噌噍噎噔噗噘噙噜噢噤器噩噪噫噬噱噶噻噼嚅嚆嚎嚏嚓嚣嚯嚷嚼囊囔囗囚四囝回囟因囡团囤囫园困囱围囵囹固国图囿圃圄圆圈圉圊圜土圣在圩圪圬圭圮圯地圳圹场圻圾址坂均坊坌坍坎坏坐坑块坚坛坜坝坞坟坠坡坤坦坨坩坪坫坭坯坳坶坷坻坼垂垃垄垅垆型垌垒垓垛垠垡垢垣垤垦垧垩垫垭垮垲垴垸埂埃埋城埏埒埔埕埘埙埚埝域埠埤埭埯埴埸培基埽堀堂堆堇堋堍堑堕堙堞堠堡堤堪堰堵塄塌塍塑塔塘塞塥填塬塾墀墁境墅墉墒墓墙墚增墟墨墩墼壁壅壑壕壤士壬壮声壳壶壹夂处备复夏夔夕外夙多夜够夤夥大天太夫夭央夯失头夷夸夹夺夼奁奂奄奇奈奉奋奎奏契奔奕奖套奘奚奠奢奥女奴奶奸她好妁如妃妄妆妇妈妊妍妒妓妖妗妙妞妣妤妥妨妩妪妫妮妯妲妹妻妾姆姊始姐姑姒姓委姗姘姚姜姝姣姥姨姬姹姻姿威娃娄娅娆娇娈娉娌娑娓娘娜娟娠娣娥娩娱娲娴娶娼婀婆婉婊婕婚婢婧婪婴婵婶婷婺婿媒媚媛媪媲媳媵媸媾嫁嫂嫉嫌嫒嫔嫖嫘嫜嫠嫡嫣嫦嫩嫫嫱嬉嬖嬗嬲嬴嬷孀子孑孓孔孕字存孙孚孛孜孝孟孢季孤孥学孩孪孬孰孱孳孵孺孽宀宁它宄宅宇守安宋完宏宓宕宗官宙定宛宜宝实宠审客宣室宥宦宪宫宰害宴宵家宸容宽宾宿寂寄寅密寇富寐寒寓寝寞察寡寤寥寨寮寰寸对寺寻导寿封射将尉尊小少尔尕尖尘尚尜尝尢尤尥尧尬就尴尸尹尺尻尼尽尾尿局屁层居屈屉届屋屎屏屐屑展屙属屠屡屣履屦屮屯山屹屺屿岁岂岈岌岍岐岑岔岖岗岘岙岚岛岜岢岣岩岫岬岭岱岳岵岷岸岽岿峁峄峋峒峙峡峤峥峦峨峪峭峰峻崂崃崆崇崎崔崖崛崞崤崦崧崩崭崮崴崽崾嵇嵊嵋嵌嵘嵛嵝嵩嵫嵬嵯嵴嶂嶙嶝嶷巅巍巛川州巡巢工左巧巨巩巫差巯己已巳巴巷巽巾币市布帅帆师希帏帐帑帔帕帖帘帙帚帛帜帝带帧席帮帱帷常帻帼帽幂幄幅幌幔幕幛幞幡幢干平年并幸幺幻幼幽广庀庄庆庇床庋序庐庑库应底庖店庙庚府庞废庠庥度座庭庳庵庶康庸庹庾廉廊廑廒廓廖廛廨廪廴延廷建廾廿开弁异弃弄弈弊弋式弑弓引弗弘弛弟张弥弦弧弩弪弭弯弱弹强弼彀彐归当录彖彗彘彝彡形彤彦彩彪彬彭彰影彳彷役彻彼往征徂径待徇很徉徊律後徐徒徕得徘徙徜御徨循徭微徵德徼徽心忄必忆忉忌忍忏忐忑忒忖志忘忙忝忠忡忤忧忪快忭忮忱念忸忻忽忾忿怀态怂怃怄怅怆怊怍怎怏怒怔怕怖怙怛怜思怠怡急怦性怨怩怪怫怯怵总怼怿恁恂恃恋恍恐恒恕恙恚恝恢恣恤恧恨恩恪恫恬恭息恰恳恶恸恹恺恻恼恽恿悃悄悉悌悍悒悔悖悚悛悝悟悠患悦您悫悬悭悯悱悲悴悸悻悼情惆惊惋惑惕惘惚惜惝惟惠惦惧惨惩惫惬惭惮惯惰想惴惶惹惺愀愁愆愈愉愍愎意愕愚感愠愣愤愦愧愫愿慈慊慌慎慑慕慝慢慧慨慰慵慷憋憎憔憝憧憨憩憬憷憾懂懈懊懋懑懒懔懦懵懿戆戈戊戋戌戍戎戏成我戒戕或戗战戚戛戟戡戢戤戥截戬戮戳戴户戽戾房所扁扃扇扈扉手扌才扎扑扒打扔托扛扣扦执扩扪扫扬扭扮扯扰扳扶批扼找承技抄抉把抑抒抓投抖抗折抚抛抟抠抡抢护报抨披抬抱抵抹抻押抽抿拂拄担拆拇拈拉拊拌拍拎拐拒拓拔拖拗拘拙拚招拜拟拢拣拥拦拧拨择括拭拮拯拱拳拴拶拷拼拽拾拿持挂指挈按挎挑挖挚挛挝挞挟挠挡挢挣挤挥挨挪挫振挲挹挺挽捂捃捅捆捉捋捌捍捎捏捐捕捞损捡换捣捧捩捭据捱捶捷捺捻掀掂掇授掉掊掌掎掏掐排掖掘掠探掣接控推掩措掬掭掮掰掳掴掷掸掺掼掾揄揆揉揍揎描提插揖揞揠握揣揩揪揭揲援揶揸揽揿搀搁搂搅搋搌搏搐搓搔搛搜搞搠搡搦搪搬搭搴携搽搿摁摄摅摆摇摈摊摒摔摘摞摧摩摭摸摹摺撂撄撅撇撑撒撕撖撙撞撤撩撬播撮撰撵撷撸撺撼擀擂擅操擎擐擒擗擘擞擢擤擦攀攉攒攘攥攫攮支攴攵收攸改攻放政故效敉敌敏救敕敖教敛敝敞敢散敦敫敬数敲整敷文斋斌斐斑斓斗料斛斜斟斡斤斥斧斩斫断斯新方於施旁旃旄旅旆旋旌旎族旒旖旗无既日旦旧旨早旬旭旮旯旰旱时旷旺昀昂昃昆昊昌明昏易昔昕昙昝星映春昧昨昭是昱昴昵昶昼显晁晃晋晌晏晒晓晔晕晖晗晚晟晡晤晦晨普景晰晴晶晷智晾暂暄暇暌暑暖暗暝暧暨暮暴暹暾曙曛曜曝曦曩曰曲曳更曷曹曼曾替最月有朊朋服朐朔朕朗望朝期朦木未末本札术朱朴朵机朽杀杂权杆杈杉杌李杏材村杓杖杜杞束杠条来杨杩杪杭杯杰杲杳杵杷杼松板极构枇枉枋析枕林枘枚果枝枞枢枣枥枧枨枪枫枭枯枰枳枵架枷枸柁柃柄柏某柑柒染柔柘柙柚柜柝柞柠柢查柩柬柯柰柱柳柴柽柿栀栅标栈栉栊栋栌栎栏树栓栖栗栝校栩株栲栳样核根格栽栾桀桁桂桃桄桅框案桉桊桌桎桐桑桓桔桕桠桡桢档桤桥桦桧桨桩桫桴桶桷梁梃梅梆梏梓梗梢梦梧梨梭梯械梳梵检棂棉棋棍棒棕棘棚棠棣森棰棱棵棹棺棼椁椅椋植椎椐椒椟椠椤椭椰椴椹椽椿楂楔楗楚楝楞楠楣楦楫楮楱楷楸楹楼榀概榄榆榇榈榉榍榔榕榘榛榜榧榨榫榭榱榴榷榻槁槊槌槎槐槔槛槟槠槭槲槽槿樊樗樘樟模樨横樯樱樵樽樾橄橇橐橘橙橛橡橥橱橹橼檀檄檎檐檑檗檠檩檫檬欠次欢欣欤欧欲欷欹欺款歃歆歇歉歌歙止正此步武歧歪歹死歼殁殂殃殄殆殇殉殊残殍殒殓殖殚殛殡殪殳殴段殷殿毁毂毅毋母每毒毓比毕毖毗毙毛毡毪毫毯毳毵毹毽氅氆氇氍氏氐民氓气氕氖氘氙氚氛氟氡氢氤氦氧氨氩氪氮氯氰氲水氵永氽汀汁求汆汇汉汊汐汔汕汗汛汜汝汞江池污汤汨汩汪汰汲汴汶汹汽汾沁沂沃沅沆沈沉沌沏沐沓沔沙沛沟没沣沤沥沦沧沩沪沫沭沮沱沲河沸油治沼沽沾沿泄泅泉泊泌泐泓泔法泖泗泛泞泠泡波泣泥注泪泫泮泯泰泱泳泵泶泷泸泺泻泼泽泾洁洄洇洋洌洎洒洗洙洚洛洞津洧洪洫洮洱洲洳洵洹活洼洽派流浃浅浆浇浈浊测浍济浏浑浒浓浔浙浚浜浞浠浣浦浩浪浮浯浴海浸浼涂涅消涉涌涎涑涓涔涕涛涝涞涟涠涡涣涤润涧涨涩涪涫涮涯液涵涸涿淀淄淅淆淇淋淌淑淖淘淙淝淞淠淡淤淦淫淬淮深淳混淹添淼清渊渌渍渎渐渑渔渖渗渚渝渠渡渣渤渥温渫渭港渲渴游渺湃湄湍湎湓湔湖湘湛湟湫湮湾湿溃溅溆溉溏源溘溜溟溢溥溧溪溯溱溲溴溶溷溺溻溽滁滂滇滋滏滑滓滔滕滗滚滞滟滠满滢滤滥滦滨滩滴滹漂漆漉漏漓演漕漠漤漩漪漫漭漯漱漳漶漾潆潇潋潍潘潜潞潢潦潭潮潲潴潸潺潼澄澈澉澌澍澎澜澡澧澳澶澹激濂濉濑濒濞濠濡濮濯瀑瀚瀛瀣瀵瀹灌灏灞火灬灭灯灰灵灶灸灼灾灿炀炅炉炊炎炒炔炕炖炙炜炝炫炬炭炮炯炱炳炷炸点炻炼炽烀烁烂烃烈烊烘烙烛烟烤烦烧烨烩烫烬热烯烷烹烽焉焊焐焓焕焖焘焙焚焦焯焰焱然煅煊煌煎煜煞煤煦照煨煮煲煳煸煺煽熄熊熏熔熘熙熟熠熨熬熳熵熹燃燎燔燕燠燥燧燮燹爆爝爨爪爬爰爱爵父爷爸爹爻爽爿片版牌牍牒牖牙牛牝牟牡牢牦牧物牮牯牲牵特牺牾牿犀犁犄犊犋犍犏犒犟犬犭犯犰犴状犷犸犹狁狂狃狄狈狍狎狐狒狗狙狞狠狡狨狩独狭狮狯狰狱狲狳狴狷狸狺狻狼猁猃猊猎猓猕猖猗猛猜猝猞猡猢猥猩猪猫猬献猱猴猷猸猹猾猿獍獐獒獗獠獬獭獯獾玄率玉王玎玑玖玛玟玢玩玫玮环现玲玳玷玺玻珀珂珈珉珊珍珏珐珑珙珞珠珥珧珩班珲球琅理琉琊琏琐琚琛琢琥琦琨琪琬琮琰琳琴琵琶琼瑁瑕瑗瑙瑚瑛瑜瑞瑟瑭瑰瑶瑷瑾璀璁璃璇璋璎璐璜璞璧璨璩璺瓒瓜瓞瓠瓢瓣瓤瓦瓮瓯瓴瓶瓷瓿甄甍甏甑甓甘甙甚甜生甥用甩甫甬甭甯田由甲申电男甸町画甾畀畅畈畋界畎畏畔留畚畛畜略畦番畲畴畸畹畿疃疆疋疏疑疒疔疖疗疙疚疝疟疠疡疣疤疥疫疬疮疯疰疱疲疳疴疵疸疹疼疽疾痂痃痄病症痈痉痊痍痒痔痕痖痘痛痞痢痣痤痦痧痨痪痫痰痱痴痹痼痿瘀瘁瘃瘅瘊瘌瘐瘕瘗瘘瘙瘛瘟瘠瘢瘤瘥瘦瘩瘪瘫瘭瘰瘳瘴瘵瘸瘼瘾瘿癀癃癌癍癔癖癜癞癣癫癯癸登白百皂的皆皇皈皋皎皑皓皖皙皤皮皱皲皴皿盂盅盆盈益盍盎盏盐监盒盔盖盗盘盛盟盥目盯盱盲直相盹盼盾省眄眇眈眉看眍眙眚真眠眢眦眨眩眭眯眵眶眷眸眺眼着睁睃睇睐睑睚睛睡睢督睥睦睨睫睬睹睽睾睿瞀瞄瞅瞌瞍瞎瞑瞒瞟瞠瞢瞥瞧瞩瞪瞬瞰瞳瞵瞻瞽瞿矍矗矛矜矢矣知矧矩矫矬短矮石矶矸矽矾矿砀码砂砉砌砍砑砒研砖砗砘砚砜砝砟砣砥砦砧砩砬砭砰破砷砸砹砺砻砼砾础硅硇硌硎硐硒硕硖硗硝硪硫硬硭确硷硼碇碉碌碍碎碑碓碗碘碚碛碜碟碡碣碥碧碰碱碲碳碴碹碾磁磅磉磊磋磐磔磕磙磨磬磲磴磷磺礁礅礓礞礤礴示礻礼社祀祁祆祈祉祓祖祗祚祛祜祝神祟祠祢祥祧票祭祯祷祸祺禀禁禄禅禊福禚禧禳禹禺离禽禾秀私秃秆秉秋种科秒秕秘租秣秤秦秧秩秫秭积称秸移秽稀稂稃稆程稍税稔稗稚稞稠稣稳稷稹稻稼稽稿穆穑穗穰穴究穷穸穹空穿窀突窃窄窆窈窍窑窒窕窖窗窘窜窝窟窠窥窦窨窬窭窳窿立竖站竞竟章竣童竦竭端竹竺竽竿笃笄笆笈笊笋笏笑笔笕笙笛笞笠笤笥符笨笪笫第笮笱笳笸笺笼笾筅筇等筋筌筏筐筑筒答策筘筚筛筝筠筢筮筱筲筵筷筹筻签简箅箍箐箔箕算箜箝管箢箦箧箨箩箪箫箬箭箱箴箸篁篆篇篌篑篓篙篚篝篡篥篦篪篮篱篷篼篾簇簋簌簏簖簟簦簧簪簸簿籀籁籍米籴类籼籽粉粑粒粕粗粘粜粝粞粟粢粤粥粪粮粱粲粳粹粼粽精糁糅糇糈糊糌糍糕糖糗糙糜糟糠糨糯糸系紊素索紧紫累絮絷綦綮縻繁繇纂纛纟纠纡红纣纤纥约级纨纩纪纫纬纭纯纰纱纲纳纵纶纷纸纹纺纽纾线绀绁绂练组绅细织终绉绊绋绌绍绎经绐绑绒结绔绕绗绘给绚绛络绝绞统绠绡绢绣绥绦继绨绩绪绫续绮绯绰绱绲绳维绵绶绷绸绺绻综绽绾绿缀缁缂缃缄缅缆缇缈缉缋缌缍缎缏缑缒缓缔缕编缗缘缙缚缛缜缝缟缠缡缢缣缤缥缦缧缨缩缪缫缬缭缮缯缰缱缲缳缴缵缶缸缺罂罄罅罐网罔罕罗罘罚罟罡罢罨罩罪置罱署罴罹罾羁羊羌美羔羚羝羞羟羡群羧羯羰羲羸羹羼羽羿翁翅翊翌翎翔翕翘翟翠翡翥翦翩翮翰翱翳翻翼耀老考耄者耆耋而耍耐耒耔耕耖耗耘耙耜耠耢耥耦耧耨耩耪耱耳耵耶耷耸耻耽耿聂聃聆聊聋职聍聒联聘聚聩聪聱聿肀肃肄肆肇肉肋肌肓肖肘肚肛肜肝肟肠股肢肤肥肩肪肫肭肮肯肱育肴肷肺肼肽肾肿胀胁胂胃胄胆背胍胎胖胗胙胚胛胜胝胞胡胤胥胧胨胩胪胫胬胭胯胰胱胲胳胴胶胸胺胼能脂脆脉脊脍脎脏脐脑脒脓脔脖脘脚脞脬脯脱脲脶脸脾腆腈腊腋腌腐腑腓腔腕腙腚腠腥腧腩腭腮腰腱腴腹腺腻腼腽腾腿膀膂膈膊膏膑膘膛膜膝膣膦膨膪膳膺膻臀臁臂臃臆臊臌臣臧自臬臭至致臻臼臾舀舁舂舄舅舆舌舍舐舒舔舛舜舞舟舡舢舣舨航舫般舭舯舰舱舳舴舵舶舷舸船舻舾艄艇艉艋艏艘艚艟艨艮良艰色艳艴艹艺艽艾艿节芄芈芊芋芍芎芏芑芒芗芘芙芜芝芟芡芤芥芦芨芩芪芫芬芭芮芯芰花芳芴芷芸芹芽芾苁苄苇苈苊苋苌苍苎苏苑苒苓苔苕苗苘苛苜苞苟苠苡苣苤若苦苫苯英苴苷苹苻茁茂范茄茅茆茇茈茉茌茎茏茑茔茕茗茚茛茜茧茨茫茬茭茯茱茳茴茵茶茸茹茺茼荀荃荆荇草荏荐荑荒荔荚荛荜荞荟荠荡荣荤荥荦荧荨荩荪荫荬荭荮药荷荸荻荼荽莅莆莉莎莒莓莘莛莜莞莠莨莩莪莫莰莱莲莳莴莶获莸莹莺莼莽菀菁菅菇菊菌菏菔菖菘菜菝菟菠菡菥菩菪菰菱菲菸菹菽萁萃萄萆萋萌萍萎萏萑萘萜萝萤营萦萧萨萱萸萼落葆葑著葙葚葛葜葡董葩葫葬葭葱葳葵葶葸葺蒂蒇蒈蒉蒋蒌蒎蒗蒙蒜蒡蒯蒲蒴蒸蒹蒺蒽蒿蓁蓄蓉蓊蓍蓐蓑蓓蓖蓝蓟蓠蓣蓥蓦蓬蓰蓼蓿蔌蔑蔓蔗蔚蔟蔡蔫蔬蔷蔸蔹蔺蔻蔼蔽蕃蕈蕉蕊蕖蕙蕞蕤蕨蕲蕴蕹蕺蕻蕾薄薅薇薏薛薜薤薨薪薮薯薰薷薹藁藉藏藐藓藕藜藤藩藻藿蘅蘑蘖蘧蘩蘸蘼虍虎虏虐虑虔虚虞虢虫虬虮虱虹虺虻虼虽虾虿蚀蚁蚂蚊蚋蚌蚍蚓蚕蚜蚝蚣蚤蚧蚨蚩蚪蚬蚯蚰蚱蚴蚵蚶蚺蛀蛄蛆蛇蛉蛊蛋蛎蛏蛐蛑蛔蛘蛙蛛蛞蛟蛤蛩蛭蛮蛰蛱蛲蛳蛴蛸蛹蛾蜀蜂蜃蜇蜈蜉蜊蜍蜒蜓蜕蜗蜘蜚蜜蜞蜡蜢蜣蜥蜩蜮蜱蜴蜷蜻蜾蜿蝇蝈蝉蝌蝎蝓蝗蝙蝠蝣蝤蝥蝮蝰蝴蝶蝻蝼蝽蝾螂螃螅螈螋融螓螗螟螨螫螬螭螯螳螵螺螽蟀蟆蟊蟋蟑蟒蟓蟛蟠蟥蟪蟮蟹蟾蠃蠊蠓蠕蠖蠛蠡蠢蠲蠹蠼血衄衅行衍衔街衙衡衢衣衤补表衩衫衬衮衰衲衷衽衾衿袁袂袄袅袈袋袍袒袖袜袢袤被袭袱袷袼裁裂装裆裉裎裒裔裕裘裙裟裢裣裤裥裨裰裱裳裴裸裹裼裾褂褊褐褒褓褙褚褛褡褥褪褫褰褴褶襁襄襞襟襦襻西要覃覆见观规觅视觇览觉觊觋觌觎觏觐觑角觖觚觜觞解觥触觫觯觳言訇訾詈詹誉誊誓謇謦警譬讠计订讣认讥讦讧讨让讪讫训议讯记讲讳讴讵讶讷许讹论讼讽设访诀证诂诃评诅识诈诉诊诋诌词诎诏译诒诓诔试诖诗诘诙诚诛诜话诞诟诠诡询诣诤该详诧诨诩诫诬语诮误诰诱诲诳说诵诶请诸诹诺读诼诽课诿谀谁谂调谄谅谆谇谈谊谋谌谍谎谏谐谑谒谓谔谕谖谗谘谙谚谛谜谝谟谠谡谢谣谤谥谦谧谨谩谪谫谬谭谮谯谰谱谲谳谴谵谶谷豁豆豇豉豌豕豚象豢豪豫豳豸豹豺貂貅貉貊貌貔貘贝贞负贡财责贤败账货质贩贪贫贬购贮贯贰贱贲贳贴贵贶贷贸费贺贻贼贽贾贿赀赁赂赃资赅赆赇赈赉赊赋赌赍赎赏赐赓赔赕赖赘赙赚赛赜赝赞赠赡赢赣赤赦赧赫赭走赳赴赵赶起趁趄超越趋趑趔趟趣趱足趴趵趸趺趼趾趿跃跄跆跋跌跎跏跑跖跗跚跛距跞跟跣跤跨跪跫跬路跳践跷跸跹跺跻跽踅踉踊踌踏踔踝踞踟踢踣踩踪踬踮踯踱踵踹踺踽蹀蹁蹂蹄蹇蹈蹉蹊蹋蹑蹒蹙蹦蹩蹬蹭蹯蹰蹲蹴蹶蹼蹿躁躅躇躏躐躔躜躞身躬躯躲躺軎车轧轨轩轫转轭轮软轰轱轲轳轴轵轶轷轸轹轺轻轼载轾轿辁辂较辄辅辆辇辈辉辊辋辍辎辏辐辑输辔辕辖辗辘辙辚辛辜辞辟辣辨辩辫辰辱辶边辽达迁迂迄迅过迈迎运近迓返迕还这进远违连迟迢迤迥迦迨迩迪迫迭迮述迳迷迸迹追退送适逃逄逅逆选逊逋逍透逐逑递途逖逗通逛逝逞速造逡逢逦逭逮逯逵逶逸逻逼逾遁遂遄遇遍遏遐遑遒道遗遘遛遢遣遥遨遭遮遴遵遽避邀邂邃邈邋邑邓邕邗邙邛邝邡邢那邦邪邬邮邯邰邱邳邴邵邶邸邹邺邻邾郁郄郅郇郊郎郏郐郑郓郗郛郜郝郡郢郦郧部郫郭郯郴郸都郾鄂鄄鄙鄞鄢鄣鄯鄱鄹酃酆酉酊酋酌配酎酏酐酒酗酚酝酞酡酢酣酤酥酩酪酬酮酯酰酱酲酴酵酶酷酸酹酽酾酿醅醇醉醋醌醍醐醑醒醚醛醢醣醪醭醮醯醴醵醺采釉释里重野量金釜鉴銎銮鋈錾鍪鎏鏊鏖鐾鑫钅钆钇针钉钊钋钌钍钎钏钐钒钓钔钕钗钙钚钛钜钝钞钟钠钡钢钣钤钥钦钧钨钩钪钫钬钭钮钯钰钱钲钳钴钵钶钷钸钹钺钻钼钽钾钿铀铁铂铃铄铅铆铈铉铊铋铌铍铎铐铑铒铕铖铗铘铙铛铜铝铞铟铠铡铢铣铤铥铧铨铩铪铫铬铭铮铯铰铱铲铳铴铵银铷铸铹铺铼铽链铿销锁锂锃锄锅锆锇锈锉锊锋锌锍锎锏锐锑锒锓锔锕锖锗锘错锚锛锝锞锟锡锢锣锤锥锦锨锩锪锫锬锭键锯锰锱锲锴锵锶锷锸锹锺锻锼锾锿镀镁镂镄镅镆镇镉镊镌镍镎镏镐镑镒镓镔镖镗镘镙镛镜镝镞镟镡镢镣镤镥镦镧镨镩镪镫镬镭镯镰镱镲镳镶长门闩闪闫闭问闯闰闱闲闳间闵闶闷闸闹闺闻闼闽闾阀阁阂阃阄阅阆阈阉阊阋阌阍阎阏阐阑阒阔阕阖阗阙阚阜阝队阡阢阪阮阱防阳阴阵阶阻阼阽阿陀陂附际陆陇陈陉陋陌降限陔陕陛陟陡院除陧陨险陪陬陲陴陵陶陷隅隆隈隋隍随隐隔隗隘隙障隧隰隳隶隹隼隽难雀雁雄雅集雇雉雌雍雎雏雒雕雠雨雩雪雯雳零雷雹雾需霁霄霆震霈霉霍霎霏霓霖霜霞霪霭霰露霸霹霾青靓靖静靛非靠靡面靥革靳靴靶靼鞅鞋鞍鞑鞒鞔鞘鞠鞣鞫鞭鞯鞲鞴韦韧韩韪韫韬韭音韵韶页顶顷顸项顺须顼顽顾顿颀颁颂颃预颅领颇颈颉颊颌颍颏颐频颓颔颖颗题颚颛颜额颞颟颠颡颢颤颥颦颧风飑飒飓飕飘飙飚飞食飧飨餍餐餮饔饕饣饥饧饨饩饪饫饬饭饮饯饰饱饲饴饵饶饷饺饼饽饿馀馁馄馅馆馇馈馊馋馍馏馐馑馒馓馔馕首馗馘香馥馨马驭驮驯驰驱驳驴驵驶驷驸驹驺驻驼驽驾驿骀骁骂骄骅骆骇骈骊骋验骏骐骑骒骓骖骗骘骚骛骜骝骞骟骠骡骢骣骤骥骧骨骰骱骶骷骸骺骼髀髁髂髅髋髌髑髓高髟髡髦髫髭髯髹髻鬃鬈鬏鬓鬟鬣鬯鬲鬻鬼魁魂魃魄魅魇魈魉魍魏魑魔鱼鱿鲁鲂鲅鲆鲇鲈鲋鲍鲎鲐鲑鲒鲔鲕鲚鲛鲜鲞鲟鲠鲡鲢鲣鲤鲥鲦鲧鲨鲩鲫鲭鲮鲰鲱鲲鲳鲴鲵鲶鲷鲸鲺鲻鲼鲽鳃鳄鳅鳆鳇鳊鳋鳌鳍鳎鳏鳐鳓鳔鳕鳖鳗鳘鳙鳜鳝鳞鳟鳢鸟鸠鸡鸢鸣鸥鸦鸨鸩鸪鸫鸬鸭鸯鸱鸲鸳鸵鸶鸷鸸鸹鸺鸽鸾鸿鹁鹂鹃鹄鹅鹆鹇鹈鹉鹊鹋鹌鹎鹏鹑鹕鹗鹘鹚鹛鹜鹞鹣鹤鹦鹧鹨鹩鹪鹫鹬鹭鹰鹱鹳鹾鹿麂麇麈麋麒麓麝麟麦麴麸麻麽麾黄黉黍黎黏黑黔默黛黜黝黟黠黢黥黧黩黪黯黹黻黼黾鼋鼍鼎鼐鼓鼗鼙鼠鼢鼬鼯鼷鼹鼻鼽鼾齄齐齑齿龀龃龄龅龆龇龈龉龊龋龌龙龚龛龟龠！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～￠￡￣￥
 \ No newline at end of file
 diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
-index d39c848..912ea43 100644
+index d39c848..2eda7ad 100644
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
-@@ -11,6 +11,17 @@ idf_component_register(
+@@ -11,6 +11,18 @@ idf_component_register(
           "demo_wifi.c"
           "demo_ble.c"
           "demo_low_power.c"
 +         "agent_notify.c"
 +         "agent_board.c"
++         "agent_protocol.c"
 +         "agent_sfx.c"
 +         "demo_agent_notify.c"
      INCLUDE_DIRS "."
@@ -443507,37 +443508,50 @@ index d39c848..912ea43 100644
  )
 diff --git a/main/agent_board.c b/main/agent_board.c
 new file mode 100644
-index 0000000..c3235f6
+index 0000000..90198f4
 --- /dev/null
 +++ b/main/agent_board.c
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,228 @@
 +// main/agent_board.c —— 多来源会话看板的纯逻辑实现，可在宿主机上测试。
 +//
 +// 这里不调用任何 ESP-IDF API，也不持锁：调用方负责串行化对 sources 的访问。
 +#include "agent_board.h"
 +
-+#include <stdio.h>
 +#include <string.h>
 +
 +#define AGENT_BOARD_MAX_MERGED (AGENT_NOTIFY_SOURCE_MAX * AGENT_NOTIFY_SOURCE_SESSIONS)
 +
++// 重建与排序用的静态暂存区。调用方保证同一时刻只有一次 rebuild，
++// 因此用紧凑候选代替整条会话副本，避免每次重建都复制 64 × 164 字节。
 +typedef struct {
-+    char source[AGENT_NOTIFY_SOURCE_NAME_MAX];
-+    char name[AGENT_NOTIFY_PROJECT_MAX];
-+    int rank;
-+} agent_project_rank_t;
++    uint8_t source;
++    uint8_t session;
++    uint8_t group;
++    uint8_t rank;
++} board_candidate_t;
 +
-+// 合并与排序用的静态暂存区。放在 .bss 而不是栈上：最大约 32 条会话，
-+// 单条超过 150 字节，整块放栈会撑爆 httpd/UI 任务的栈。
-+static agent_notify_session_t s_merged[AGENT_BOARD_MAX_MERGED];
-+static agent_project_rank_t s_projects[AGENT_BOARD_MAX_MERGED];
-+static int s_project_count;
++typedef struct {
++    const char *source;
++    const char *project;
++    uint8_t rank;
++} board_group_t;
++
++static board_candidate_t s_candidates[AGENT_BOARD_MAX_MERGED];
++static board_group_t s_groups[AGENT_BOARD_MAX_MERGED];
++static int s_group_count;
++
++_Static_assert(AGENT_BOARD_MAX_MERGED <= UINT8_MAX, "candidate and group indices must fit in uint8_t");
 +
 +static void board_copy_text(char *dst, size_t dst_size, const char *src)
 +{
 +    if (dst_size == 0) return;
 +    if (!src) src = "";
-+    snprintf(dst, dst_size, "%s", src);
++    size_t length = 0;
++    while (length + 1 < dst_size && src[length] != '\0') {
++        ++length;
++    }
++    memcpy(dst, src, length);
++    dst[length] = '\0';
 +}
 +
 +agent_notify_session_state_t agent_board_parse_state(const char *state)
@@ -443575,14 +443589,17 @@ index 0000000..c3235f6
 +    return true;
 +}
 +
-+void agent_board_prune(agent_source_t *sources, int source_max, int64_t now_us, int64_t ttl_us)
++bool agent_board_prune(agent_source_t *sources, int source_max, int64_t now_us, int64_t ttl_us)
 +{
-+    if (!sources) return;
++    if (!sources) return false;
++    bool changed = false;
 +    for (int i = 0; i < source_max; ++i) {
 +        if (sources[i].last_seen_us == 0) continue;
 +        if (now_us - sources[i].last_seen_us <= ttl_us) continue;
 +        memset(&sources[i], 0, sizeof(sources[i]));
++        changed = true;
 +    }
++    return changed;
 +}
 +
 +int agent_board_find_source(const agent_source_t *sources, int source_max, const char *name)
@@ -443608,60 +443625,79 @@ index 0000000..c3235f6
 +    return -1;
 +}
 +
-+static int project_rank(const char *source, const char *project)
++static const agent_notify_session_t *candidate_session(const agent_source_t *sources,
++                                                       const board_candidate_t *candidate)
 +{
-+    for (int i = 0; i < s_project_count; ++i) {
-+        if (strcmp(s_projects[i].source, source) == 0 &&
-+            strcmp(s_projects[i].name, project) == 0) return s_projects[i].rank;
-+    }
-+    return 3;
++    return &sources[candidate->source].sessions[candidate->session];
 +}
 +
-+static void build_project_ranks(int total)
++static void build_project_ranks(const agent_source_t *sources, int total)
 +{
-+    s_project_count = 0;
++    s_group_count = 0;
 +    for (int i = 0; i < total; ++i) {
++        board_candidate_t *candidate = &s_candidates[i];
++        const agent_notify_session_t *session = candidate_session(sources, candidate);
++        const char *source_name = sources[candidate->source].name;
 +        int slot = -1;
-+        for (int j = 0; j < s_project_count; ++j) {
-+            if (strcmp(s_projects[j].source, s_merged[i].source) == 0 &&
-+                strcmp(s_projects[j].name, s_merged[i].project) == 0) {
++        for (int j = 0; j < s_group_count; ++j) {
++            if (strcmp(s_groups[j].source, source_name) == 0 &&
++                strcmp(s_groups[j].project, session->project) == 0) {
 +                slot = j;
 +                break;
 +            }
 +        }
-+        if (slot < 0 && s_project_count < AGENT_BOARD_MAX_MERGED) {
-+            slot = s_project_count++;
-+            board_copy_text(s_projects[slot].source, sizeof(s_projects[slot].source), s_merged[i].source);
-+            board_copy_text(s_projects[slot].name, sizeof(s_projects[slot].name), s_merged[i].project);
-+            s_projects[slot].rank = 3;
++        int rank = agent_board_state_rank(session->state);
++        if (slot < 0) {
++            slot = s_group_count++;
++            s_groups[slot].source = source_name;
++            s_groups[slot].project = session->project;
++            s_groups[slot].rank = (uint8_t)rank;
++        } else if (rank < s_groups[slot].rank) {
++            s_groups[slot].rank = (uint8_t)rank;
 +        }
-+        if (slot >= 0) {
-+            int rank = agent_board_state_rank(s_merged[i].state);
-+            if (rank < s_projects[slot].rank) s_projects[slot].rank = rank;
-+        }
++        candidate->group = (uint8_t)slot;
++    }
++    for (int i = 0; i < total; ++i) {
++        s_candidates[i].rank = s_groups[s_candidates[i].group].rank;
 +    }
 +}
 +
-+static int session_cmp(const agent_notify_session_t *left, const agent_notify_session_t *right)
++static int candidate_cmp(const agent_source_t *sources, const board_candidate_t *left,
++                         const board_candidate_t *right)
 +{
-+    int left_project = project_rank(left->source, left->project);
-+    int right_project = project_rank(right->source, right->project);
-+    if (left_project != right_project) return left_project - right_project;
++    if (left->rank != right->rank) return (int)left->rank - (int)right->rank;
 +
-+    int source_cmp = strcmp(left->source, right->source);
-+    if (source_cmp != 0) return source_cmp;
++    const char *left_source = sources[left->source].name;
++    const char *right_source = sources[right->source].name;
++    int cmp = strcmp(left_source, right_source);
++    if (cmp != 0) return cmp;
 +
-+    int project_cmp = strcmp(left->project, right->project);
-+    if (project_cmp != 0) return project_cmp;
++    const agent_notify_session_t *left_session = candidate_session(sources, left);
++    const agent_notify_session_t *right_session = candidate_session(sources, right);
++    cmp = strcmp(left_session->project, right_session->project);
++    if (cmp != 0) return cmp;
 +
-+    int left_state = agent_board_state_rank(left->state);
-+    int right_state = agent_board_state_rank(right->state);
++    int left_state = agent_board_state_rank(left_session->state);
++    int right_state = agent_board_state_rank(right_session->state);
 +    if (left_state != right_state) return left_state - right_state;
 +
-+    int session_cmp = strcmp(left->session, right->session);
-+    if (session_cmp != 0) return session_cmp;
++    cmp = strcmp(left_session->session, right_session->session);
++    if (cmp != 0) return cmp;
 +
-+    return strcmp(left->id, right->id);
++    return strcmp(left_session->id, right_session->id);
++}
++
++static void sort_candidates(const agent_source_t *sources, int total)
++{
++    for (int i = 1; i < total; ++i) {
++        board_candidate_t key = s_candidates[i];
++        int j = i - 1;
++        while (j >= 0 && candidate_cmp(sources, &s_candidates[j], &key) > 0) {
++            s_candidates[j + 1] = s_candidates[j];
++            --j;
++        }
++        s_candidates[j + 1] = key;
++    }
 +}
 +
 +void agent_board_rebuild(const agent_source_t *sources, int source_max, agent_notify_board_t *board)
@@ -443674,28 +443710,23 @@ index 0000000..c3235f6
 +            if (total >= AGENT_BOARD_MAX_MERGED) break;
 +            // Idle 表示“没有任务可展示”，不上屏。
 +            if (sources[source].sessions[i].state == AGENT_SESSION_IDLE) continue;
-+            s_merged[total] = sources[source].sessions[i];
-+            board_copy_text(s_merged[total].source, sizeof(s_merged[total].source), sources[source].name);
++            s_candidates[total].source = (uint8_t)source;
++            s_candidates[total].session = (uint8_t)i;
 +            ++total;
 +        }
 +    }
 +
 +    // 稳定的项目顺序，避免来源快照交替到达时看板来回跳。
-+    build_project_ranks(total);
-+    for (int i = 1; i < total; ++i) {
-+        agent_notify_session_t key = s_merged[i];
-+        int j = i - 1;
-+        while (j >= 0 && session_cmp(&s_merged[j], &key) > 0) {
-+            s_merged[j + 1] = s_merged[j];
-+            --j;
-+        }
-+        s_merged[j + 1] = key;
-+    }
++    build_project_ranks(sources, total);
++    sort_candidates(sources, total);
 +
 +    agent_notify_board_t next = { 0 };
 +    next.count = total > AGENT_NOTIFY_SESSION_MAX ? AGENT_NOTIFY_SESSION_MAX : total;
 +    for (int i = 0; i < next.count; ++i) {
-+        next.sessions[i] = s_merged[i];
++        const board_candidate_t *candidate = &s_candidates[i];
++        const agent_source_t *source = &sources[candidate->source];
++        next.sessions[i] = source->sessions[candidate->session];
++        board_copy_text(next.sessions[i].source, sizeof(next.sessions[i].source), source->name);
 +        switch (next.sessions[i].state) {
 +        case AGENT_SESSION_RUNNING: next.running++; break;
 +        case AGENT_SESSION_DONE: next.done++; break;
@@ -443711,10 +443742,10 @@ index 0000000..c3235f6
 +}
 diff --git a/main/agent_board.h b/main/agent_board.h
 new file mode 100644
-index 0000000..738f668
+index 0000000..fa9ba3b
 --- /dev/null
 +++ b/main/agent_board.h
-@@ -0,0 +1,89 @@
+@@ -0,0 +1,90 @@
 +// main/agent_board.h —— 多来源会话看板的纯逻辑：解析、排序、TTL、合并。
 +//
 +// 这一层刻意不包含 ESP-IDF、FreeRTOS、LVGL 头文件，只依赖 C 标准库，
@@ -443791,8 +443822,9 @@ index 0000000..738f668
 +// 两份看板在内容上是否等价（忽略 revision）。
 +bool agent_board_equal(const agent_notify_board_t *left, const agent_notify_board_t *right);
 +
-+// 清空超过 ttl_us 未上报的来源；now_us 由调用方注入，便于测试。
-+void agent_board_prune(agent_source_t *sources, int source_max, int64_t now_us, int64_t ttl_us);
++// 清空超过 ttl_us 未上报的来源；返回是否清理了至少一个来源。
++// now_us 由调用方注入，便于测试。
++bool agent_board_prune(agent_source_t *sources, int source_max, int64_t now_us, int64_t ttl_us);
 +
 +// 按名字查找来源，返回下标，未找到返回 -1。
 +int agent_board_find_source(const agent_source_t *sources, int source_max, const char *name);
@@ -443806,10 +443838,10 @@ index 0000000..738f668
 +void agent_board_rebuild(const agent_source_t *sources, int source_max, agent_notify_board_t *board);
 diff --git a/main/agent_notify.c b/main/agent_notify.c
 new file mode 100644
-index 0000000..5676b23
+index 0000000..b404d18
 --- /dev/null
 +++ b/main/agent_notify.c
-@@ -0,0 +1,890 @@
+@@ -0,0 +1,1080 @@
 +// main/agent_notify.c —— Agent 通知服务：Wi-Fi STA + HTTP server + USB 串口命令 + 通知队列。
 +#include "agent_notify.h"
 +
@@ -443822,12 +443854,12 @@ index 0000000..5676b23
 +#include "esp_event.h"
 +#include "esp_http_server.h"
 +#include "esp_log.h"
++#include "esp_mac.h"
 +#include "esp_netif.h"
 +#include "esp_system.h"
 +#include "esp_timer.h"
 +#include "esp_wifi.h"
 +#include "esp_wifi_default.h"
-+#include "freertos/queue.h"
 +#include "freertos/semphr.h"
 +#include "freertos/task.h"
 +#include "lwip/ip4_addr.h"
@@ -443835,6 +443867,7 @@ index 0000000..5676b23
 +#include "nvs_flash.h"
 +
 +#include <stdio.h>
++#include <stdlib.h>
 +#include <string.h>
 +
 +static const char *TAG = "agent_notify";
@@ -443849,15 +443882,17 @@ index 0000000..5676b23
 +
 +#define AGENT_NVS_NAMESPACE "passport"
 +#define AGENT_HTTP_PORT 8080
-+#define AGENT_QUEUE_DEPTH 8
 +#define AGENT_SERIAL_LINE 640
 +
 +#define AGENT_SOURCE_MAX AGENT_NOTIFY_SOURCE_MAX
 +#define AGENT_SOURCE_SESSIONS AGENT_NOTIFY_SOURCE_SESSIONS
 +#define AGENT_SOURCE_TTL_US (20LL * 1000 * 1000)
 +
-+static QueueHandle_t s_queue;
++static agent_notify_queue_t *s_queue;
++static SemaphoreHandle_t s_queue_lock;
++static SemaphoreHandle_t s_queue_ready;
 +static SemaphoreHandle_t s_board_lock;
++static SemaphoreHandle_t s_token_lock;
 +static agent_notify_board_t s_board;
 +static agent_source_t s_sources[AGENT_SOURCE_MAX];
 +static httpd_handle_t s_httpd;
@@ -443873,7 +443908,9 @@ index 0000000..5676b23
 +static volatile bool s_serial_run;
 +static volatile bool s_wifi_connected;
 +static char s_ip[16];
-+static char s_token[80];
++static char s_token[AGENT_TOKEN_STORAGE_SIZE];
++static agent_token_state_t s_token_state = AGENT_TOKEN_STATE_ERROR;
++static char s_device_id[AGENT_DEVICE_ID_SIZE] = "00:00:00:00:00:00";
 +
 +static esp_err_t wifi_start(void);
 +static void wifi_stop(void);
@@ -443886,20 +443923,18 @@ index 0000000..5676b23
 +    snprintf(dst, dst_size, "%s", src);
 +}
 +
-+static bool nvs_load_str(const char *key, char *out, size_t out_size)
++static esp_err_t nvs_load_str(const char *key, char *out, size_t out_size)
 +{
++    if (!out || out_size == 0) return ESP_ERR_INVALID_ARG;
++
 +    nvs_handle_t handle;
 +    esp_err_t err = nvs_open(AGENT_NVS_NAMESPACE, NVS_READONLY, &handle);
-+    if (err != ESP_OK) return false;
++    if (err != ESP_OK) return err;
 +
 +    size_t length = out_size;
 +    err = nvs_get_str(handle, key, out, &length);
 +    nvs_close(handle);
-+    if (err != ESP_OK) {
-+        out[0] = '\0';
-+        return false;
-+    }
-+    return true;
++    return err;
 +}
 +
 +static esp_err_t nvs_save_str(const char *key, const char *value)
@@ -443913,20 +443948,97 @@ index 0000000..5676b23
 +    return err;
 +}
 +
-+static void load_token(void)
++static void token_cache_store(const char *token, agent_token_state_t state)
 +{
-+    s_token[0] = '\0';
-+    (void)nvs_load_str("token", s_token, sizeof(s_token));
++    if (s_token_lock) xSemaphoreTake(s_token_lock, portMAX_DELAY);
++    copy_text(s_token, sizeof(s_token),
++              state == AGENT_TOKEN_STATE_SET && token ? token : "");
++    s_token_state = state;
++    if (s_token_lock) xSemaphoreGive(s_token_lock);
 +}
 +
-+static bool token_ok(httpd_req_t *req)
++// 只有 NVS 明确返回 NOT_FOUND 才是“没有 token”；其他错误和内容非法都保持
++// fail-closed，保护接口会返回 503，而不是退化成开放访问。
++static agent_token_state_t reload_token_cache(void)
 +{
-+    if (s_token[0] == '\0') return true;
-+    char header[sizeof(s_token)];
-+    if (httpd_req_get_hdr_value_str(req, "X-Passport-Token", header, sizeof(header)) != ESP_OK) {
-+        return false;
++    char token[AGENT_TOKEN_STORAGE_SIZE] = { 0 };
++    agent_token_read_result_t read_result = AGENT_TOKEN_READ_ERROR;
++    esp_err_t err = ESP_OK;
++    nvs_handle_t handle;
++
++    err = nvs_open(AGENT_NVS_NAMESPACE, NVS_READONLY, &handle);
++    if (err == ESP_OK) {
++        size_t length = sizeof(token);
++        err = nvs_get_str(handle, "token", token, &length);
++        nvs_close(handle);
++        if (err == ESP_OK) {
++            read_result = AGENT_TOKEN_READ_FOUND;
++        } else if (err == ESP_ERR_NVS_NOT_FOUND) {
++            read_result = AGENT_TOKEN_READ_NOT_FOUND;
++        }
++    } else if (err == ESP_ERR_NVS_NOT_FOUND) {
++        // READONLY 打开不存在的命名空间也返回 NOT_FOUND；此时 token 键不可能存在。
++        read_result = AGENT_TOKEN_READ_NOT_FOUND;
 +    }
-+    return strcmp(header, s_token) == 0;
++    if (read_result == AGENT_TOKEN_READ_ERROR) {
++        ESP_LOGE(TAG, "token storage read failed: %s", esp_err_to_name(err));
++    }
++
++    agent_token_state_t state = agent_token_state_from_read(read_result, token);
++    token_cache_store(token, state);
++    return state;
++}
++
++static agent_token_state_t token_state_get(void)
++{
++    if (!s_token_lock) return AGENT_TOKEN_STATE_ERROR;
++    xSemaphoreTake(s_token_lock, portMAX_DELAY);
++    agent_token_state_t state = s_token_state;
++    xSemaphoreGive(s_token_lock);
++    return state;
++}
++
++static agent_token_state_t token_snapshot(char *token, size_t token_size)
++{
++    if (!token || token_size == 0) return AGENT_TOKEN_STATE_ERROR;
++    if (!s_token_lock) {
++        token[0] = '\0';
++        return AGENT_TOKEN_STATE_ERROR;
++    }
++    xSemaphoreTake(s_token_lock, portMAX_DELAY);
++    agent_token_state_t state = s_token_state;
++    copy_text(token, token_size, state == AGENT_TOKEN_STATE_SET ? s_token : "");
++    xSemaphoreGive(s_token_lock);
++    return state;
++}
++
++static esp_err_t token_clear_nvs(void)
++{
++    nvs_handle_t handle;
++    esp_err_t err = nvs_open(AGENT_NVS_NAMESPACE, NVS_READWRITE, &handle);
++    if (err != ESP_OK) return err;
++
++    err = nvs_erase_key(handle, "token");
++    if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
++    if (err == ESP_OK) err = nvs_commit(handle);
++    nvs_close(handle);
++    return err;
++}
++
++static agent_auth_result_t request_auth(httpd_req_t *req)
++{
++    char configured[AGENT_TOKEN_STORAGE_SIZE];
++    agent_token_state_t state = token_snapshot(configured, sizeof(configured));
++    if (state != AGENT_TOKEN_STATE_SET) {
++        return agent_auth_evaluate(state, configured, NULL);
++    }
++
++    char header[AGENT_TOKEN_STORAGE_SIZE];
++    const char *provided = NULL;
++    if (httpd_req_get_hdr_value_str(req, "X-Passport-Token", header, sizeof(header)) == ESP_OK) {
++        provided = header;
++    }
++    return agent_auth_evaluate(state, configured, provided);
 +}
 +
 +static agent_notify_status_t parse_status(const char *status)
@@ -443935,6 +444047,28 @@ index 0000000..5676b23
 +    if (strcmp(status, "error") == 0) return AGENT_NOTIFY_ERROR;
 +    if (strcmp(status, "info") == 0) return AGENT_NOTIFY_INFO;
 +    return AGENT_NOTIFY_SUCCESS;
++}
++
++static void device_id_init(void)
++{
++    uint8_t mac[6] = { 0 };
++    esp_err_t err = esp_efuse_mac_get_default(mac);
++    if (err != ESP_OK) {
++        ESP_LOGE(TAG, "base MAC read failed: %s", esp_err_to_name(err));
++        return;
++    }
++    agent_format_mac(mac, s_device_id);
++}
++
++// health 无鉴权，串口 ping/wifi.status 也不需要 token；它们只暴露状态，
++// 不暴露 token 本身。tokenState=error 时 tokenRequired 仍为 true。
++static void add_identity_fields(cJSON *root)
++{
++    agent_token_state_t state = token_state_get();
++    cJSON_AddNumberToObject(root, "apiVersion", AGENT_API_VERSION);
++    cJSON_AddStringToObject(root, "deviceId", s_device_id);
++    cJSON_AddStringToObject(root, "tokenState", agent_token_state_name(state));
++    cJSON_AddBoolToObject(root, "tokenRequired", agent_token_required(state));
 +}
 +
 +// 下面四个 _locked 包装假定调用方已持有 s_board_lock；纯逻辑本体在 agent_board.c，
@@ -443946,7 +444080,10 @@ index 0000000..5676b23
 +
 +static void prune_sources_locked(void)
 +{
-+    agent_board_prune(s_sources, AGENT_SOURCE_MAX, esp_timer_get_time(), AGENT_SOURCE_TTL_US);
++    if (agent_board_prune(s_sources, AGENT_SOURCE_MAX, esp_timer_get_time(), AGENT_SOURCE_TTL_US)) {
++        // 清理掉来源可能移除可见会话，即使之后没有写入也要重建。
++        rebuild_board_locked();
++    }
 +}
 +
 +static agent_source_t *find_source_locked(const char *name)
@@ -443961,20 +444098,29 @@ index 0000000..5676b23
 +    return index < 0 ? NULL : &s_sources[index];
 +}
 +
-+static bool enqueue_notification(const char *title, const char *summary, const char *status)
++// 外部 HTTP/串口通知的入队路径：队列满时拒绝新通知并保留已有通知，绝不淘汰
++// 最旧条目。调用方据此分别返回 503 或 ok:false。
++static agent_notify_enqueue_result_t enqueue_external_notification(const char *title,
++                                                                   const char *summary,
++                                                                   const char *status)
 +{
-+    if (!s_queue) return false;
++    if (!s_queue || !s_queue_lock || !s_queue_ready) return AGENT_NOTIFY_ENQUEUE_FULL;
 +
 +    agent_notify_event_t event = { 0 };
 +    copy_text(event.title, sizeof(event.title), title && title[0] ? title : "Agent");
 +    copy_text(event.summary, sizeof(event.summary), summary ? summary : "");
 +    event.status = parse_status(status);
 +
-+    if (xQueueSend(s_queue, &event, 0) == pdTRUE) return true;
++    if (xSemaphoreTake(s_queue_lock, portMAX_DELAY) != pdTRUE) {
++        return AGENT_NOTIFY_ENQUEUE_FULL;
++    }
 +
-+    agent_notify_event_t dropped;
-+    (void)xQueueReceive(s_queue, &dropped, 0);
-+    return xQueueSend(s_queue, &event, 0) == pdTRUE;
++    agent_notify_enqueue_result_t result = agent_notify_queue_push(s_queue, &event);
++    if (result == AGENT_NOTIFY_ENQUEUE_OK) {
++        (void)xSemaphoreGive(s_queue_ready);
++    }
++    xSemaphoreGive(s_queue_lock);
++    return result;
 +}
 +
 +static esp_err_t http_reply_json(httpd_req_t *req, const char *status, cJSON *root)
@@ -444003,6 +444149,14 @@ index 0000000..5676b23
 +    return http_reply_json(req, status, root);
 +}
 +
++static esp_err_t http_send_auth_error(httpd_req_t *req, agent_auth_result_t result)
++{
++    if (result == AGENT_AUTH_UNAVAILABLE) {
++        return http_reply_error(req, "503 Service Unavailable", "token storage error");
++    }
++    return http_reply_error(req, "401 Unauthorized", "invalid token");
++}
++
 +static esp_err_t http_health(httpd_req_t *req)
 +{
 +    cJSON *root = cJSON_CreateObject();
@@ -444010,6 +444164,7 @@ index 0000000..5676b23
 +    cJSON_AddBoolToObject(root, "ok", true);
 +    cJSON_AddStringToObject(root, "device", "AI Passport");
 +    cJSON_AddStringToObject(root, "firmware", firmware_version());
++    add_identity_fields(root);
 +    cJSON_AddBoolToObject(root, "wifi", s_wifi_connected);
 +    cJSON_AddStringToObject(root, "ip", s_ip);
 +    cJSON_AddNumberToObject(root, "uptime_ms", (double)(esp_timer_get_time() / 1000));
@@ -444033,7 +444188,8 @@ index 0000000..5676b23
 +
 +static esp_err_t http_notify(httpd_req_t *req)
 +{
-+    if (!token_ok(req)) return http_reply_error(req, "401 Unauthorized", "invalid token");
++    agent_auth_result_t auth = request_auth(req);
++    if (auth != AGENT_AUTH_ALLOW) return http_send_auth_error(req, auth);
 +
 +    char body[2048];
 +    int received = httpd_req_recv(req, body, sizeof(body) - 1);
@@ -444047,24 +444203,28 @@ index 0000000..5676b23
 +    const cJSON *title = cJSON_GetObjectItemCaseSensitive(root, "title");
 +    const cJSON *summary = cJSON_GetObjectItemCaseSensitive(root, "summary");
 +    const cJSON *status = cJSON_GetObjectItemCaseSensitive(root, "status");
-+    bool queued = enqueue_notification(
++    agent_notify_enqueue_result_t queued = enqueue_external_notification(
 +        cJSON_IsString(title) ? title->valuestring : "Agent",
 +        cJSON_IsString(summary) ? summary->valuestring : "",
 +        cJSON_IsString(status) ? status->valuestring : "success");
 +    cJSON_Delete(root);
 +
-+    if (!queued) return http_reply_error(req, "503 Service Unavailable", "notification queue full");
++    if (queued != AGENT_NOTIFY_ENQUEUE_OK) {
++        return http_reply_error(req, agent_notify_enqueue_http_status(queued),
++                                 agent_notify_enqueue_http_error(queued));
++    }
 +
 +    cJSON *reply = cJSON_CreateObject();
 +    if (!reply) return ESP_ERR_NO_MEM;
 +    cJSON_AddBoolToObject(reply, "ok", true);
 +    cJSON_AddBoolToObject(reply, "queued", true);
-+    return http_reply_json(req, "202 Accepted", reply);
++    return http_reply_json(req, agent_notify_enqueue_http_status(queued), reply);
 +}
 +
 +static esp_err_t http_sessions(httpd_req_t *req)
 +{
-+    if (!token_ok(req)) return http_reply_error(req, "401 Unauthorized", "invalid token");
++    agent_auth_result_t auth = request_auth(req);
++    if (auth != AGENT_AUTH_ALLOW) return http_send_auth_error(req, auth);
 +
 +    char body[2048];
 +    int received = httpd_req_recv(req, body, sizeof(body) - 1);
@@ -444175,6 +444335,18 @@ index 0000000..5676b23
 +    return http_reply_json(req, "202 Accepted", reply);
 +}
 +
++// 只读鉴权检查：用于宿主启动/心跳判断 token 是否有效，不能产生通知等副作用。
++static esp_err_t http_auth(httpd_req_t *req)
++{
++    agent_auth_result_t auth = request_auth(req);
++    if (auth != AGENT_AUTH_ALLOW) return http_send_auth_error(req, auth);
++
++    cJSON *reply = cJSON_CreateObject();
++    if (!reply) return ESP_ERR_NO_MEM;
++    cJSON_AddBoolToObject(reply, "ok", true);
++    return http_reply_json(req, "200 OK", reply);
++}
++
 +static const httpd_uri_t s_health_uri = {
 +    .uri = "/api/v1/health",
 +    .method = HTTP_GET,
@@ -444184,6 +444356,11 @@ index 0000000..5676b23
 +    .uri = "/api/v1/status",
 +    .method = HTTP_GET,
 +    .handler = http_status,
++};
++static const httpd_uri_t s_auth_uri = {
++    .uri = "/api/v1/auth",
++    .method = HTTP_GET,
++    .handler = http_auth,
 +};
 +static const httpd_uri_t s_notify_uri = {
 +    .uri = "/api/v1/notify",
@@ -444215,6 +444392,7 @@ index 0000000..5676b23
 +
 +    err = httpd_register_uri_handler(s_httpd, &s_health_uri);
 +    if (err == ESP_OK) err = httpd_register_uri_handler(s_httpd, &s_status_uri);
++    if (err == ESP_OK) err = httpd_register_uri_handler(s_httpd, &s_auth_uri);
 +    if (err == ESP_OK) err = httpd_register_uri_handler(s_httpd, &s_notify_uri);
 +    if (err == ESP_OK) err = httpd_register_uri_handler(s_httpd, &s_sessions_uri);
 +    if (err != ESP_OK) {
@@ -444299,12 +444477,12 @@ index 0000000..5676b23
 +    if (err != ESP_OK) goto fail;
 +    s_wifi_started = true;
 +
-+    char ssid[33];
-+    char password[65];
-+    if (nvs_load_str("ssid", ssid, sizeof(ssid)) && ssid[0] != '\0') {
++    char ssid[33] = { 0 };
++    char password[65] = { 0 };
++    if (nvs_load_str("ssid", ssid, sizeof(ssid)) == ESP_OK && ssid[0] != '\0') {
 +        wifi_config_t config = { 0 };
 +        copy_text((char *)config.sta.ssid, sizeof(config.sta.ssid), ssid);
-+        if (nvs_load_str("password", password, sizeof(password))) {
++        if (nvs_load_str("password", password, sizeof(password)) == ESP_OK) {
 +            copy_text((char *)config.sta.password, sizeof(config.sta.password), password);
 +        }
 +        err = esp_wifi_set_config(WIFI_IF_STA, &config);
@@ -444422,25 +444600,27 @@ index 0000000..5676b23
 +        serial_error("missing cmd");
 +        return;
 +    }
-+    const char *cmd = command->valuestring;
++    agent_serial_command_t command_id = agent_serial_command_parse(command->valuestring);
 +
-+    if (strcmp(cmd, "ping") == 0) {
++    if (command_id == AGENT_SERIAL_CMD_PING) {
 +        cJSON *reply = cJSON_CreateObject();
 +        if (reply) {
 +            cJSON_AddBoolToObject(reply, "ok", true);
 +            cJSON_AddStringToObject(reply, "device", "AI Passport");
 +            cJSON_AddStringToObject(reply, "firmware", firmware_version());
++            add_identity_fields(reply);
 +            serial_reply(reply);
 +        }
-+    } else if (strcmp(cmd, "wifi.status") == 0) {
++    } else if (command_id == AGENT_SERIAL_CMD_WIFI_STATUS) {
 +        cJSON *reply = cJSON_CreateObject();
 +        if (reply) {
 +            cJSON_AddBoolToObject(reply, "ok", true);
 +            cJSON_AddBoolToObject(reply, "connected", s_wifi_connected);
 +            cJSON_AddStringToObject(reply, "ip", s_ip);
++            add_identity_fields(reply);
 +            serial_reply(reply);
 +        }
-+    } else if (strcmp(cmd, "wifi.set") == 0) {
++    } else if (command_id == AGENT_SERIAL_CMD_WIFI_SET) {
 +        const cJSON *ssid = cJSON_GetObjectItemCaseSensitive(root, "ssid");
 +        const cJSON *password = cJSON_GetObjectItemCaseSensitive(root, "password");
 +        if (!cJSON_IsString(ssid) || !ssid->valuestring || ssid->valuestring[0] == '\0' ||
@@ -444470,7 +444650,7 @@ index 0000000..5676b23
 +            if (!connected) cJSON_AddStringToObject(reply, "error", "connection timeout");
 +            serial_reply(reply);
 +        }
-+    } else if (strcmp(cmd, "wifi.reset") == 0) {
++    } else if (command_id == AGENT_SERIAL_CMD_WIFI_RESET) {
 +        nvs_handle_t handle;
 +        if (nvs_open(AGENT_NVS_NAMESPACE, NVS_READWRITE, &handle) == ESP_OK) {
 +            (void)nvs_erase_key(handle, "ssid");
@@ -444484,31 +444664,53 @@ index 0000000..5676b23
 +        s_wifi_connected = false;
 +        s_ip[0] = '\0';
 +        serial_ok();
-+    } else if (strcmp(cmd, "config.set") == 0) {
++    } else if (command_id == AGENT_SERIAL_CMD_CONFIG_SET) {
 +        const cJSON *token = cJSON_GetObjectItemCaseSensitive(root, "token");
 +        if (!cJSON_IsString(token) || !token->valuestring) {
 +            cJSON_Delete(root);
 +            serial_error("token required");
 +            return;
 +        }
++        agent_token_validation_t validation = agent_token_validate(token->valuestring);
++        if (validation == AGENT_TOKEN_EMPTY) {
++            cJSON_Delete(root);
++            serial_error("token is empty; use token.clear");
++            return;
++        }
++        if (validation != AGENT_TOKEN_VALID) {
++            cJSON_Delete(root);
++            serial_error("token must be 1-79 visible ASCII bytes");
++            return;
++        }
 +        esp_err_t err = nvs_save_str("token", token->valuestring);
 +        if (err != ESP_OK) {
 +            cJSON_Delete(root);
++            (void)reload_token_cache();
 +            serial_error("token save failed");
 +            return;
 +        }
-+        copy_text(s_token, sizeof(s_token), token->valuestring);
++        token_cache_store(token->valuestring, AGENT_TOKEN_STATE_SET);
 +        serial_ok();
-+    } else if (strcmp(cmd, "notify") == 0) {
++    } else if (command_id == AGENT_SERIAL_CMD_TOKEN_CLEAR) {
++        esp_err_t err = token_clear_nvs();
++        if (err != ESP_OK) {
++            cJSON_Delete(root);
++            (void)reload_token_cache();
++            serial_error("token clear failed");
++            return;
++        }
++        token_cache_store(NULL, AGENT_TOKEN_STATE_NONE);
++        serial_ok();
++    } else if (command_id == AGENT_SERIAL_CMD_NOTIFY) {
 +        const cJSON *title = cJSON_GetObjectItemCaseSensitive(root, "title");
 +        const cJSON *summary = cJSON_GetObjectItemCaseSensitive(root, "summary");
 +        const cJSON *status = cJSON_GetObjectItemCaseSensitive(root, "status");
-+        bool queued = enqueue_notification(
++        agent_notify_enqueue_result_t queued = enqueue_external_notification(
 +            cJSON_IsString(title) ? title->valuestring : "Agent",
 +            cJSON_IsString(summary) ? summary->valuestring : "",
 +            cJSON_IsString(status) ? status->valuestring : "success");
-+        if (queued) serial_ok();
-+        else serial_error("queue full");
++        if (queued == AGENT_NOTIFY_ENQUEUE_OK) serial_ok();
++        else serial_error(agent_notify_enqueue_serial_error(queued));
 +    } else {
 +        cJSON_Delete(root);
 +        serial_error("unknown cmd");
@@ -444605,18 +444807,33 @@ index 0000000..5676b23
 +    if (s_started) return ESP_OK;
 +
 +    if (!s_queue) {
-+        s_queue = xQueueCreate(AGENT_QUEUE_DEPTH, sizeof(agent_notify_event_t));
++        s_queue = calloc(1, sizeof(*s_queue));
 +        if (!s_queue) return ESP_ERR_NO_MEM;
++        agent_notify_queue_init(s_queue);
++    }
++    if (!s_queue_lock) {
++        s_queue_lock = xSemaphoreCreateMutex();
++        if (!s_queue_lock) return ESP_ERR_NO_MEM;
++    }
++    if (!s_queue_ready) {
++        s_queue_ready = xSemaphoreCreateCounting(AGENT_NOTIFY_QUEUE_DEPTH, 0);
++        if (!s_queue_ready) return ESP_ERR_NO_MEM;
 +    }
 +    if (!s_board_lock) {
 +        s_board_lock = xSemaphoreCreateMutex();
 +        if (!s_board_lock) return ESP_ERR_NO_MEM;
 +    }
++    if (!s_token_lock) {
++        s_token_lock = xSemaphoreCreateMutex();
++        if (!s_token_lock) return ESP_ERR_NO_MEM;
++    }
++
++    device_id_init();
 +
 +    esp_err_t err = demo_radio_nvs_prepare();
 +    if (err != ESP_OK) goto fail;
 +
-+    load_token();
++    (void)reload_token_cache();
 +
 +    err = wifi_start();
 +    if (err != ESP_OK) goto fail;
@@ -444651,8 +444868,13 @@ index 0000000..5676b23
 +
 +bool agent_notify_pop(agent_notify_event_t *out, TickType_t wait)
 +{
-+    if (!out || !s_queue) return false;
-+    return xQueueReceive(s_queue, out, wait) == pdTRUE;
++    if (!out || !s_queue || !s_queue_lock || !s_queue_ready) return false;
++    if (xSemaphoreTake(s_queue_ready, wait) != pdTRUE) return false;
++
++    xSemaphoreTake(s_queue_lock, portMAX_DELAY);
++    bool popped = agent_notify_queue_pop(s_queue, out);
++    xSemaphoreGive(s_queue_lock);
++    return popped;
 +}
 +
 +void agent_notify_get_state(agent_notify_state_t *out)
@@ -444673,8 +444895,8 @@ index 0000000..5676b23
 +    memset(out, 0, sizeof(*out));
 +    if (!s_board_lock) return;
 +    xSemaphoreTake(s_board_lock, portMAX_DELAY);
++    // 写入路径会自己重建；查询路径只有 prune 清理掉来源时才需要重建。
 +    prune_sources_locked();
-+    rebuild_board_locked();
 +    *out = s_board;
 +
 +    out->source_count = 0;
@@ -444702,33 +444924,23 @@ index 0000000..5676b23
 +}
 diff --git a/main/agent_notify.h b/main/agent_notify.h
 new file mode 100644
-index 0000000..60a74f4
+index 0000000..4f5bc19
 --- /dev/null
 +++ b/main/agent_notify.h
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,37 @@
 +// main/agent_notify.h —— Agent 通知服务：Wi-Fi STA + HTTP + USB 串口 + 通知队列。
 +#pragma once
 +
 +#include "esp_err.h"
 +#include "freertos/FreeRTOS.h"
 +
-+// 看板的数据结构与纯逻辑在 agent_board.h 里，那一层不依赖 ESP-IDF，可宿主测试。
++// 看板与协议的数据结构/纯逻辑分别在 agent_board.h、agent_protocol.h 里，
++// 那两层不依赖 ESP-IDF，可在宿主机上测试。
 +#include "agent_board.h"
++#include "agent_protocol.h"
 +
 +#include <stdbool.h>
 +#include <stdint.h>
-+
-+typedef enum {
-+    AGENT_NOTIFY_INFO = 0,
-+    AGENT_NOTIFY_SUCCESS,
-+    AGENT_NOTIFY_ERROR,
-+} agent_notify_status_t;
-+
-+typedef struct {
-+    char title[AGENT_NOTIFY_TITLE_MAX];
-+    char summary[AGENT_NOTIFY_SUMMARY_MAX];
-+    agent_notify_status_t status;
-+} agent_notify_event_t;
 +
 +typedef struct {
 +    bool started;
@@ -444753,6 +444965,306 @@ index 0000000..60a74f4
 +
 +// 拷贝最近一次会话看板快照，供 UI 查询。
 +void agent_notify_get_board(agent_notify_board_t *out);
+diff --git a/main/agent_protocol.c b/main/agent_protocol.c
+new file mode 100644
+index 0000000..382ef0b
+--- /dev/null
++++ b/main/agent_protocol.c
+@@ -0,0 +1,162 @@
++// main/agent_protocol.c —— 纯协议逻辑的实现，只依赖 C 标准库。
++#include "agent_protocol.h"
++
++#include <stdio.h>
++#include <string.h>
++
++agent_token_validation_t agent_token_validate(const char *token)
++{
++    if (!token || token[0] == '\0') return AGENT_TOKEN_EMPTY;
++
++    size_t length = strlen(token);
++    if (length > AGENT_TOKEN_MAX_LENGTH) return AGENT_TOKEN_TOO_LONG;
++
++    for (size_t i = 0; i < length; ++i) {
++        unsigned char ch = (unsigned char)token[i];
++        if (ch < 0x21 || ch > 0x7e) return AGENT_TOKEN_INVALID_CHAR;
++    }
++    return AGENT_TOKEN_VALID;
++}
++
++const char *agent_token_state_name(agent_token_state_t state)
++{
++    switch (state) {
++    case AGENT_TOKEN_STATE_SET: return "set";
++    case AGENT_TOKEN_STATE_ERROR: return "error";
++    case AGENT_TOKEN_STATE_NONE:
++    default: return "none";
++    }
++}
++
++bool agent_token_required(agent_token_state_t state)
++{
++    return state != AGENT_TOKEN_STATE_NONE;
++}
++
++agent_token_state_t agent_token_state_from_read(agent_token_read_result_t read_result,
++                                                const char *token)
++{
++    switch (read_result) {
++    case AGENT_TOKEN_READ_NOT_FOUND:
++        return AGENT_TOKEN_STATE_NONE;
++    case AGENT_TOKEN_READ_FOUND:
++        return agent_token_validate(token) == AGENT_TOKEN_VALID
++            ? AGENT_TOKEN_STATE_SET
++            : AGENT_TOKEN_STATE_ERROR;
++    case AGENT_TOKEN_READ_ERROR:
++    default:
++        return AGENT_TOKEN_STATE_ERROR;
++    }
++}
++
++bool agent_token_equal(const char *left, const char *right)
++{
++    if (!left || !right) return false;
++
++    size_t left_length = strlen(left);
++    size_t right_length = strlen(right);
++    unsigned int difference = (unsigned int)(left_length ^ right_length);
++    size_t count = left_length > right_length ? left_length : right_length;
++
++    for (size_t i = 0; i < count; ++i) {
++        unsigned char a = i < left_length ? (unsigned char)left[i] : 0;
++        unsigned char b = i < right_length ? (unsigned char)right[i] : 0;
++        difference |= (unsigned int)(a ^ b);
++    }
++    return difference == 0;
++}
++
++agent_auth_result_t agent_auth_evaluate(agent_token_state_t state, const char *configured,
++                                        const char *provided)
++{
++    if (state == AGENT_TOKEN_STATE_ERROR) return AGENT_AUTH_UNAVAILABLE;
++    if (state == AGENT_TOKEN_STATE_NONE) return AGENT_AUTH_ALLOW;
++    if (state != AGENT_TOKEN_STATE_SET || agent_token_validate(configured) != AGENT_TOKEN_VALID) {
++        return AGENT_AUTH_UNAVAILABLE;
++    }
++    if (!provided) return AGENT_AUTH_REJECT;
++    return agent_token_equal(configured, provided) ? AGENT_AUTH_ALLOW : AGENT_AUTH_REJECT;
++}
++
++int agent_auth_http_status(agent_auth_result_t result)
++{
++    switch (result) {
++    case AGENT_AUTH_ALLOW: return 200;
++    case AGENT_AUTH_REJECT: return 401;
++    case AGENT_AUTH_UNAVAILABLE:
++    default: return 503;
++    }
++}
++
++agent_serial_command_t agent_serial_command_parse(const char *command)
++{
++    if (!command) return AGENT_SERIAL_CMD_UNKNOWN;
++    if (strcmp(command, "ping") == 0) return AGENT_SERIAL_CMD_PING;
++    if (strcmp(command, "wifi.status") == 0) return AGENT_SERIAL_CMD_WIFI_STATUS;
++    if (strcmp(command, "wifi.set") == 0) return AGENT_SERIAL_CMD_WIFI_SET;
++    if (strcmp(command, "wifi.reset") == 0) return AGENT_SERIAL_CMD_WIFI_RESET;
++    if (strcmp(command, "config.set") == 0) return AGENT_SERIAL_CMD_CONFIG_SET;
++    if (strcmp(command, "token.clear") == 0) return AGENT_SERIAL_CMD_TOKEN_CLEAR;
++    if (strcmp(command, "notify") == 0) return AGENT_SERIAL_CMD_NOTIFY;
++    return AGENT_SERIAL_CMD_UNKNOWN;
++}
++
++void agent_format_mac(const uint8_t mac[6], char out[AGENT_DEVICE_ID_SIZE])
++{
++    if (!out) return;
++    if (!mac) {
++        snprintf(out, AGENT_DEVICE_ID_SIZE, "00:00:00:00:00:00");
++        return;
++    }
++    snprintf(out, AGENT_DEVICE_ID_SIZE, "%02x:%02x:%02x:%02x:%02x:%02x",
++             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
++}
++
++void agent_notify_queue_init(agent_notify_queue_t *queue)
++{
++    if (!queue) return;
++    memset(queue, 0, sizeof(*queue));
++    queue->head = 0;
++    queue->count = 0;
++}
++
++agent_notify_enqueue_result_t agent_notify_queue_push(agent_notify_queue_t *queue,
++                                                      const agent_notify_event_t *event)
++{
++    if (!queue || !event || queue->count >= AGENT_NOTIFY_QUEUE_DEPTH) {
++        return AGENT_NOTIFY_ENQUEUE_FULL;
++    }
++    int index = (queue->head + queue->count) % AGENT_NOTIFY_QUEUE_DEPTH;
++    queue->events[index] = *event;
++    queue->count++;
++    return AGENT_NOTIFY_ENQUEUE_OK;
++}
++
++bool agent_notify_queue_pop(agent_notify_queue_t *queue, agent_notify_event_t *out)
++{
++    if (!queue || !out || queue->count <= 0) return false;
++    *out = queue->events[queue->head];
++    queue->head = (queue->head + 1) % AGENT_NOTIFY_QUEUE_DEPTH;
++    queue->count--;
++    return true;
++}
++
++int agent_notify_queue_count(const agent_notify_queue_t *queue)
++{
++    return queue ? queue->count : 0;
++}
++
++const char *agent_notify_enqueue_http_status(agent_notify_enqueue_result_t result)
++{
++    return result == AGENT_NOTIFY_ENQUEUE_OK ? "202 Accepted" : "503 Service Unavailable";
++}
++
++const char *agent_notify_enqueue_http_error(agent_notify_enqueue_result_t result)
++{
++    return result == AGENT_NOTIFY_ENQUEUE_OK ? NULL : "notification queue full";
++}
++
++const char *agent_notify_enqueue_serial_error(agent_notify_enqueue_result_t result)
++{
++    return result == AGENT_NOTIFY_ENQUEUE_OK ? NULL : "queue full";
++}
+diff --git a/main/agent_protocol.h b/main/agent_protocol.h
+new file mode 100644
+index 0000000..a1da182
+--- /dev/null
++++ b/main/agent_protocol.h
+@@ -0,0 +1,126 @@
++// main/agent_protocol.h —— Agent Notice 固件的纯协议逻辑：token 状态、鉴权分类、
++// 串口命令名、设备 ID 格式化与通知队列。
++//
++// 这一层不依赖 ESP-IDF、FreeRTOS 或 cJSON，因此可以在宿主机上直接编译测试
++// （tests/test_agent_protocol.c）。传输层只负责 IO、锁和响应编码。
++#pragma once
++
++#include "agent_board.h"
++
++#include <stdbool.h>
++#include <stddef.h>
++#include <stdint.h>
++
++// 客户端用这个字段区分旧固件（字段缺失）和 0.4.6+ 的能力。
++#define AGENT_API_VERSION 2
++
++// 与 s_token[80] 对应：最多 79 个可见 ASCII 字节加上结尾 NUL。
++#define AGENT_TOKEN_MAX_LENGTH 79
++#define AGENT_TOKEN_STORAGE_SIZE (AGENT_TOKEN_MAX_LENGTH + 1)
++
++// 设备 ID 是 6 字节 MAC 的小写冒号分隔形式，固定 17 个字符加 NUL。
++#define AGENT_DEVICE_ID_LENGTH 17
++#define AGENT_DEVICE_ID_SIZE (AGENT_DEVICE_ID_LENGTH + 1)
++
++#define AGENT_NOTIFY_QUEUE_DEPTH 8
++
++typedef enum {
++    AGENT_NOTIFY_INFO = 0,
++    AGENT_NOTIFY_SUCCESS,
++    AGENT_NOTIFY_ERROR,
++} agent_notify_status_t;
++
++typedef struct {
++    char title[AGENT_NOTIFY_TITLE_MAX];
++    char summary[AGENT_NOTIFY_SUMMARY_MAX];
++    agent_notify_status_t status;
++} agent_notify_event_t;
++
++typedef enum {
++    AGENT_TOKEN_STATE_NONE = 0,
++    AGENT_TOKEN_STATE_SET,
++    AGENT_TOKEN_STATE_ERROR,
++} agent_token_state_t;
++
++typedef enum {
++    AGENT_TOKEN_READ_FOUND = 0,
++    AGENT_TOKEN_READ_NOT_FOUND,
++    AGENT_TOKEN_READ_ERROR,
++} agent_token_read_result_t;
++
++typedef enum {
++    AGENT_TOKEN_VALID = 0,
++    AGENT_TOKEN_EMPTY,
++    AGENT_TOKEN_TOO_LONG,
++    AGENT_TOKEN_INVALID_CHAR,
++} agent_token_validation_t;
++
++typedef enum {
++    AGENT_AUTH_ALLOW = 0,
++    AGENT_AUTH_REJECT,
++    AGENT_AUTH_UNAVAILABLE,
++} agent_auth_result_t;
++
++typedef enum {
++    AGENT_SERIAL_CMD_UNKNOWN = 0,
++    AGENT_SERIAL_CMD_PING,
++    AGENT_SERIAL_CMD_WIFI_STATUS,
++    AGENT_SERIAL_CMD_WIFI_SET,
++    AGENT_SERIAL_CMD_WIFI_RESET,
++    AGENT_SERIAL_CMD_CONFIG_SET,
++    AGENT_SERIAL_CMD_TOKEN_CLEAR,
++    AGENT_SERIAL_CMD_NOTIFY,
++} agent_serial_command_t;
++
++typedef enum {
++    AGENT_NOTIFY_ENQUEUE_OK = 0,
++    AGENT_NOTIFY_ENQUEUE_FULL,
++} agent_notify_enqueue_result_t;
++
++// 固定容量的外部通知队列；满时拒绝新通知，绝不淘汰已有条目。
++typedef struct {
++    agent_notify_event_t events[AGENT_NOTIFY_QUEUE_DEPTH];
++    int head;
++    int count;
++} agent_notify_queue_t;
++
++// token 必须是 1-79 字节的可见 ASCII（0x21-0x7E）；NULL 按空值处理。
++agent_token_validation_t agent_token_validate(const char *token);
++
++// 对外 token 状态字符串：none / set / error。
++const char *agent_token_state_name(agent_token_state_t state);
++
++// 只有 none 允许免 token 访问；set 与 error 都需要 token（error 时接口返回 503）。
++bool agent_token_required(agent_token_state_t state);
++
++// 把 NVS 读取结果映射为 fail-closed 的 token 状态。只有 NOT_FOUND 才是 none；
++// FOUND 但内容非法，以及任何读取错误，都算 error。
++agent_token_state_t agent_token_state_from_read(agent_token_read_result_t read_result,
++                                                const char *token);
++
++// 定长时间比较，避免按字节提前返回泄露 token 长度/前缀信息。
++bool agent_token_equal(const char *left, const char *right);
++
++// 仅用 token 状态、已存 token 和请求提供的 token 决定鉴权结果，不产生副作用。
++agent_auth_result_t agent_auth_evaluate(agent_token_state_t state, const char *configured,
++                                        const char *provided);
++
++// 鉴权结果对应的 HTTP 状态码：200 / 401 / 503。
++int agent_auth_http_status(agent_auth_result_t result);
++
++// 串口命令名到处理器分支的映射；大小写敏感。
++agent_serial_command_t agent_serial_command_parse(const char *command);
++
++// 把 6 字节 MAC 写成小写、冒号分隔的 17 字符字符串；out 至少 18 字节。
++void agent_format_mac(const uint8_t mac[6], char out[AGENT_DEVICE_ID_SIZE]);
++
++void agent_notify_queue_init(agent_notify_queue_t *queue);
++agent_notify_enqueue_result_t agent_notify_queue_push(agent_notify_queue_t *queue,
++                                                      const agent_notify_event_t *event);
++bool agent_notify_queue_pop(agent_notify_queue_t *queue, agent_notify_event_t *out);
++int agent_notify_queue_count(const agent_notify_queue_t *queue);
++
++// 外部通知入队结果对应的响应契约：HTTP 202/503 与串口错误文本。
++const char *agent_notify_enqueue_http_status(agent_notify_enqueue_result_t result);
++const char *agent_notify_enqueue_http_error(agent_notify_enqueue_result_t result);
++const char *agent_notify_enqueue_serial_error(agent_notify_enqueue_result_t result);
 diff --git a/main/agent_sfx.c b/main/agent_sfx.c
 new file mode 100644
 index 0000000..fe05c41
@@ -444945,10 +445457,10 @@ index a9258d9..6bdfac5 100644
 +esp_err_t demo_agent_notify_start(void); esp_err_t demo_agent_notify_stop(void);
 diff --git a/main/demo_agent_notify.c b/main/demo_agent_notify.c
 new file mode 100644
-index 0000000..6e6b0f8
+index 0000000..60f53dc
 --- /dev/null
 +++ b/main/demo_agent_notify.c
-@@ -0,0 +1,753 @@
+@@ -0,0 +1,741 @@
 +// main/demo_agent_notify.c —— Agent Link 会话看板：按项目分组显示运行/完成状态。
 +#include "demo.h"
 +
@@ -445152,14 +445664,6 @@ index 0000000..6e6b0f8
 +    row->status = NULL;
 +}
 +
-+static void destroy_board_rows(void)
-+{
-+    while (s_rows_created > 0) {
-+        --s_rows_created;
-+        destroy_board_row(s_rows_created);
-+    }
-+}
-+
 +static void build_rows(void)
 +{
 +    memset(s_rows, 0, sizeof(s_rows));
@@ -445225,6 +445729,7 @@ index 0000000..6e6b0f8
 +{
 +    agent_row_t *row = &s_agent_rows[i];
 +    int y = i * 54;
++    memset(&row->stats, 0, sizeof(row->stats));
 +
 +    row->ring = lv_obj_create(s_agents);
 +    lv_obj_set_pos(row->ring, 12, y);
@@ -445262,14 +445767,6 @@ index 0000000..6e6b0f8
 +    row->name = NULL;
 +    row->active = NULL;
 +    row->counts1 = NULL;
-+}
-+
-+static void destroy_agent_rows(void)
-+{
-+    while (s_agent_rows_created > 0) {
-+        --s_agent_rows_created;
-+        destroy_agent_row(s_agent_rows_created);
-+    }
 +}
 +
 +static void build_agents_page(void)
@@ -445455,7 +445952,6 @@ index 0000000..6e6b0f8
 +    if (s_board_snapshot.revision == s_board_rev) return;
 +    s_board_rev = s_board_snapshot.revision;
 +    if (s_page == PAGE_AGENTS) {
-+        destroy_agent_rows();
 +        apply_page_visibility(PAGE_SESSIONS);
 +    }
 +    wake_screen();
@@ -445489,7 +445985,12 @@ index 0000000..6e6b0f8
 +    for (int i = 0; i < count; ++i) {
 +        agent_row_t *row = &s_agent_rows[i];
 +
++        agent_notify_source_stats_t previous = row->stats;
 +        row->stats = s_board_snapshot.sources[i];
++        bool counts_changed = previous.total != row->stats.total ||
++                              previous.running != row->stats.running ||
++                              previous.done != row->stats.done ||
++                              previous.error != row->stats.error;
 +        if (row->stats.active) ++active;
 +
 +        char total[8];
@@ -445516,7 +446017,8 @@ index 0000000..6e6b0f8
 +        set_visible(row->name, true);
 +        set_visible(row->active, true);
 +        set_visible(row->counts1, true);
-+        lv_obj_invalidate(row->ring);
++        // 时间文本每秒变化不应触发圆弧重绘，只在计数变化时失效。
++        if (counts_changed) lv_obj_invalidate(row->ring);
 +    }
 +
 +    set_visible(s_agents_empty, count == 0);
@@ -445529,14 +446031,12 @@ index 0000000..6e6b0f8
 +static void set_page(page_t page)
 +{
 +    if (page == s_page) return;
++    // 行对象跨页保留，切页只切换容器可见性，避免每次按键重新分配 LVGL 对象。
 +    apply_page_visibility(page);
 +    if (page == PAGE_AGENTS) {
-+        destroy_board_rows();
 +        s_agents_read_at = 0;
 +        refresh_agents();
 +    } else {
-+        destroy_agent_rows();
-+        s_board_rev = UINT32_MAX;
 +        refresh_board();
 +    }
 +}
@@ -445772,10 +446272,10 @@ index 4996178..31b7225 100644
  # 饿死 IDLE 触发 TWDT 冻屏（真机已复现：圆角蒙版表分配失败）。系统堆约 130KB 可用，
 diff --git a/tests/test_agent_board.c b/tests/test_agent_board.c
 new file mode 100644
-index 0000000..4ad794d
+index 0000000..410f1a6
 --- /dev/null
 +++ b/tests/test_agent_board.c
-@@ -0,0 +1,244 @@
+@@ -0,0 +1,487 @@
 +// tests/test_agent_board.c —— agent_board.c 的宿主测试：解析、排序、TTL、槽位与合并。
 +//
 +// 这个文件只依赖 C 标准库，校验的是真正的产品逻辑，不是替身实现。
@@ -445810,6 +446310,116 @@ index 0000000..4ad794d
 +    source->last_seen_us = last_seen_us;
 +}
 +
++typedef struct {
++    char source[AGENT_NOTIFY_SOURCE_NAME_MAX];
++    char name[AGENT_NOTIFY_PROJECT_MAX];
++    int rank;
++} reference_project_t;
++
++static int reference_project_rank(const reference_project_t *projects, int count,
++                                  const char *source, const char *project)
++{
++    for (int i = 0; i < count; ++i) {
++        if (strcmp(projects[i].source, source) == 0 &&
++            strcmp(projects[i].name, project) == 0) {
++            return projects[i].rank;
++        }
++    }
++    return 3;
++}
++
++static int reference_session_cmp(const agent_notify_session_t *left,
++                                 const agent_notify_session_t *right,
++                                 const reference_project_t *projects, int project_count)
++{
++    int left_project = reference_project_rank(projects, project_count, left->source, left->project);
++    int right_project = reference_project_rank(projects, project_count, right->source, right->project);
++    if (left_project != right_project) return left_project - right_project;
++
++    int cmp = strcmp(left->source, right->source);
++    if (cmp != 0) return cmp;
++    cmp = strcmp(left->project, right->project);
++    if (cmp != 0) return cmp;
++
++    int left_state = agent_board_state_rank(left->state);
++    int right_state = agent_board_state_rank(right->state);
++    if (left_state != right_state) return left_state - right_state;
++
++    cmp = strcmp(left->session, right->session);
++    if (cmp != 0) return cmp;
++    return strcmp(left->id, right->id);
++}
++
++// 旧的整条会话合并 + 每次比较都查项目排名，保留在测试里做顺序参考。
++static void reference_rebuild(const agent_source_t *sources, agent_notify_board_t *board)
++{
++    agent_notify_session_t merged[AGENT_NOTIFY_SOURCE_MAX * AGENT_NOTIFY_SOURCE_SESSIONS];
++    reference_project_t projects[AGENT_NOTIFY_SOURCE_MAX * AGENT_NOTIFY_SOURCE_SESSIONS];
++    int project_count = 0;
++    int total = 0;
++
++    for (int source = 0; source < AGENT_NOTIFY_SOURCE_MAX; ++source) {
++        for (int i = 0; i < sources[source].count && i < AGENT_NOTIFY_SOURCE_SESSIONS; ++i) {
++            if (total >= (int)(sizeof(merged) / sizeof(merged[0]))) break;
++            if (sources[source].sessions[i].state == AGENT_SESSION_IDLE) continue;
++            merged[total] = sources[source].sessions[i];
++            snprintf(merged[total].source, sizeof(merged[total].source), "%s", sources[source].name);
++            ++total;
++        }
++    }
++
++    for (int i = 0; i < total; ++i) {
++        int slot = -1;
++        for (int j = 0; j < project_count; ++j) {
++            if (strcmp(projects[j].source, merged[i].source) == 0 &&
++                strcmp(projects[j].name, merged[i].project) == 0) {
++                slot = j;
++                break;
++            }
++        }
++        if (slot < 0) {
++            slot = project_count++;
++            snprintf(projects[slot].source, sizeof(projects[slot].source), "%s", merged[i].source);
++            snprintf(projects[slot].name, sizeof(projects[slot].name), "%s", merged[i].project);
++            projects[slot].rank = 3;
++        }
++        int rank = agent_board_state_rank(merged[i].state);
++        if (rank < projects[slot].rank) projects[slot].rank = rank;
++    }
++
++    for (int i = 1; i < total; ++i) {
++        agent_notify_session_t key = merged[i];
++        int j = i - 1;
++        while (j >= 0 && reference_session_cmp(&merged[j], &key, projects, project_count) > 0) {
++            merged[j + 1] = merged[j];
++            --j;
++        }
++        merged[j + 1] = key;
++    }
++
++    memset(board, 0, sizeof(*board));
++    board->count = total > AGENT_NOTIFY_SESSION_MAX ? AGENT_NOTIFY_SESSION_MAX : total;
++    for (int i = 0; i < board->count; ++i) {
++        board->sessions[i] = merged[i];
++        switch (board->sessions[i].state) {
++        case AGENT_SESSION_RUNNING: board->running++; break;
++        case AGENT_SESSION_DONE: board->done++; break;
++        case AGENT_SESSION_ERROR: board->error++; break;
++        default: board->idle++; break;
++        }
++    }
++}
++
++static uint32_t test_random(uint32_t *state)
++{
++    uint32_t value = *state;
++    value ^= value << 13;
++    value ^= value >> 17;
++    value ^= value << 5;
++    *state = value;
++    return value;
++}
++
 +static void test_parse_state(void)
 +{
 +    CHECK(agent_board_parse_state("running") == AGENT_SESSION_RUNNING);
@@ -445837,20 +446447,22 @@ index 0000000..4ad794d
 +    sources[0].count = 1;
 +
 +    // 刚好等于 TTL 仍算存活；超过一个微秒才清空。
-+    agent_board_prune(sources, 2, 1000000 + ttl, ttl);
++    CHECK(!agent_board_prune(sources, 2, 1000000 + ttl, ttl));
 +    CHECK(sources[0].name[0] != '\0');
 +    CHECK(sources[1].name[0] != '\0');
 +
-+    agent_board_prune(sources, 2, 1000000 + ttl + 1, ttl);
++    CHECK(agent_board_prune(sources, 2, 1000000 + ttl + 1, ttl));
 +    CHECK(sources[0].name[0] == '\0');
 +    CHECK(sources[1].name[0] == '\0');
 +    CHECK(sources[0].count == 0);
++    CHECK(!agent_board_prune(sources, 2, 1000000 + ttl + 1, ttl));
 +
 +    // 从未上报的槽位（last_seen_us == 0）不参与淘汰，也不会被“复活”。
 +    agent_source_t idle[1];
 +    memset(idle, 0, sizeof(idle));
-+    agent_board_prune(idle, 1, 999999999LL, ttl);
++    CHECK(!agent_board_prune(idle, 1, 999999999LL, ttl));
 +    CHECK(idle[0].last_seen_us == 0);
++    CHECK(!agent_board_prune(NULL, 1, 0, ttl));
 +}
 +
 +static void test_find_and_pick(void)
@@ -445979,6 +446591,134 @@ index 0000000..4ad794d
 +    CHECK(board.count == 1);
 +}
 +
++static void test_rebuild_ordering_keys(void)
++{
++    agent_source_t sources[3];
++    memset(sources, 0, sizeof(sources));
++    agent_notify_board_t board;
++    memset(&board, 0, sizeof(board));
++
++    // gamma/p: error -> group rank 1.
++    fill_source(&sources[0], "gamma", 1000);
++    sources[0].count = 1;
++    fill_session(&sources[0].sessions[0], "g1", "p", "x", AGENT_SESSION_ERROR);
++
++    // beta/p: error then running -> the group rank must become 0.
++    fill_source(&sources[1], "beta", 1000);
++    sources[1].count = 2;
++    fill_session(&sources[1].sessions[0], "b2", "p", "b", AGENT_SESSION_ERROR);
++    fill_session(&sources[1].sessions[1], "b1", "p", "a", AGENT_SESSION_RUNNING);
++
++    // alpha/q: error -> rank 1. alpha/p and alpha/r: done -> rank 2.
++    fill_source(&sources[2], "alpha", 1000);
++    sources[2].count = 5;
++    fill_session(&sources[2].sessions[0], "a1", "q", "q", AGENT_SESSION_ERROR);
++    fill_session(&sources[2].sessions[1], "a3", "p", "x", AGENT_SESSION_DONE);
++    fill_session(&sources[2].sessions[2], "a2", "p", "x", AGENT_SESSION_DONE);
++    fill_session(&sources[2].sessions[3], "a4", "p", "y", AGENT_SESSION_DONE);
++    fill_session(&sources[2].sessions[4], "r1", "r", "x", AGENT_SESSION_DONE);
++
++    agent_board_rebuild(sources, 3, &board);
++    CHECK(board.count == 8);
++    CHECK(board.running == 1);
++    CHECK(board.error == 3);
++    CHECK(board.done == 4);
++    CHECK(board.idle == 0);
++
++    static const char *expected[] = { "b1", "b2", "a1", "g1", "a2", "a3", "a4", "r1" };
++    for (int i = 0; i < (int)(sizeof(expected) / sizeof(expected[0])); ++i) {
++        CHECK(strcmp(board.sessions[i].id, expected[i]) == 0);
++    }
++}
++
++static void test_rebuild_reference_parity(void)
++{
++    agent_source_t sources[AGENT_NOTIFY_SOURCE_MAX];
++    uint32_t rng = 0x13579BDFu;
++
++    for (int seed = 0; seed < 4; ++seed) {
++        memset(sources, 0, sizeof(sources));
++        for (int source = 0; source < AGENT_NOTIFY_SOURCE_MAX; ++source) {
++            char name[AGENT_NOTIFY_SOURCE_NAME_MAX];
++            snprintf(name, sizeof(name), "src%d-%d", seed, AGENT_NOTIFY_SOURCE_MAX - source);
++            fill_source(&sources[source], name, 1000);
++            for (int i = 0; i < AGENT_NOTIFY_SOURCE_SESSIONS; ++i) {
++                char id[AGENT_NOTIFY_SESSION_ID_MAX];
++                char project[AGENT_NOTIFY_PROJECT_MAX];
++                char label[AGENT_NOTIFY_SESSION_LABEL_MAX];
++                // Seeds 0 and 1 use 8 distinct projects per source, so the
++                // producer sees all 64 project groups and a full 16-row board.
++                int project_index = seed < 2 ? i : (int)(test_random(&rng) % 8);
++                snprintf(id, sizeof(id), "id-%d-%d-%d", seed, source, i);
++                snprintf(project, sizeof(project), "proj%d", project_index);
++                snprintf(label, sizeof(label), "task%u", (unsigned)(test_random(&rng) % 4));
++                agent_notify_session_state_t state;
++                if (seed < 2) {
++                    static const agent_notify_session_state_t states[] = {
++                        AGENT_SESSION_RUNNING, AGENT_SESSION_ERROR, AGENT_SESSION_DONE,
++                    };
++                    state = states[test_random(&rng) % 3];
++                } else {
++                    static const agent_notify_session_state_t states[] = {
++                        AGENT_SESSION_RUNNING, AGENT_SESSION_ERROR, AGENT_SESSION_DONE,
++                        AGENT_SESSION_IDLE,
++                    };
++                    state = states[test_random(&rng) % 4];
++                }
++                fill_session(&sources[source].sessions[i], id, project, label, state);
++            }
++            sources[source].count = AGENT_NOTIFY_SOURCE_SESSIONS;
++        }
++
++        agent_notify_board_t actual;
++        agent_notify_board_t expected;
++        memset(&actual, 0, sizeof(actual));
++        agent_board_rebuild(sources, AGENT_NOTIFY_SOURCE_MAX, &actual);
++        reference_rebuild(sources, &expected);
++
++        CHECK(actual.count == expected.count);
++        CHECK(actual.running == expected.running);
++        CHECK(actual.done == expected.done);
++        CHECK(actual.error == expected.error);
++        CHECK(actual.idle == expected.idle);
++        if (seed < 2) CHECK(actual.count == AGENT_NOTIFY_SESSION_MAX);
++        for (int i = 0; i < actual.count; ++i) {
++            CHECK(actual.sessions[i].state == expected.sessions[i].state);
++            CHECK(strcmp(actual.sessions[i].id, expected.sessions[i].id) == 0);
++            CHECK(strcmp(actual.sessions[i].source, expected.sessions[i].source) == 0);
++            CHECK(strcmp(actual.sessions[i].project, expected.sessions[i].project) == 0);
++            CHECK(strcmp(actual.sessions[i].session, expected.sessions[i].session) == 0);
++        }
++    }
++}
++
++static void test_prune_then_rebuild_removes_sessions(void)
++{
++    agent_source_t sources[2];
++    agent_notify_board_t board;
++    memset(sources, 0, sizeof(sources));
++    memset(&board, 0, sizeof(board));
++    const int64_t ttl = 20LL * 1000 * 1000;
++
++    fill_source(&sources[0], "alpha", 1000);
++    sources[0].count = 1;
++    fill_session(&sources[0].sessions[0], "s1", "app", "task", AGENT_SESSION_RUNNING);
++    fill_source(&sources[1], "beta", 1000);
++    sources[1].count = 1;
++    fill_session(&sources[1].sessions[0], "s2", "app", "task", AGENT_SESSION_DONE);
++
++    agent_board_rebuild(sources, 2, &board);
++    CHECK(board.count == 2);
++    const uint32_t revision = board.revision;
++
++    CHECK(agent_board_prune(sources, 2, 1000 + ttl + 1, ttl));
++    agent_board_rebuild(sources, 2, &board);
++    CHECK(board.count == 0);
++    CHECK(board.running == 0);
++    CHECK(board.done == 0);
++    CHECK(board.revision == revision + 1);
++}
++
 +static void test_equal_ignores_revision(void)
 +{
 +    agent_notify_board_t left;
@@ -446011,6 +446751,9 @@ index 0000000..4ad794d
 +    test_rebuild_ordering();
 +    test_rebuild_truncates_to_board_max();
 +    test_rebuild_ignores_out_of_range_count();
++    test_rebuild_ordering_keys();
++    test_rebuild_reference_parity();
++    test_prune_then_rebuild_removes_sessions();
 +    test_equal_ignores_revision();
 +
 +    if (s_failures) {
@@ -446020,11 +446763,245 @@ index 0000000..4ad794d
 +    printf("agent_board: all checks passed\n");
 +    return 0;
 +}
+diff --git a/tests/test_agent_protocol.c b/tests/test_agent_protocol.c
+new file mode 100644
+index 0000000..890185c
+--- /dev/null
++++ b/tests/test_agent_protocol.c
+@@ -0,0 +1,228 @@
++// tests/test_agent_protocol.c —— agent_protocol.c 的宿主测试：
++// token 校验边界、fail-closed 状态映射、鉴权分类、串口命令名、设备 ID 与通知队列。
++//
++// 这个文件只依赖 C 标准库，测试的是固件实际使用的纯逻辑实现。
++#include "agent_protocol.h"
++
++#include <stdio.h>
++#include <string.h>
++
++static int s_failures;
++
++#define CHECK(cond) do { \
++    if (!(cond)) { \
++        printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); \
++        ++s_failures; \
++    } \
++} while (0)
++
++static void test_token_validation(void)
++{
++    char token[AGENT_TOKEN_STORAGE_SIZE + 1];
++
++    CHECK(agent_token_validate(NULL) == AGENT_TOKEN_EMPTY);
++    CHECK(agent_token_validate("") == AGENT_TOKEN_EMPTY);
++    CHECK(agent_token_validate("a") == AGENT_TOKEN_VALID);
++    CHECK(agent_token_validate("!") == AGENT_TOKEN_VALID);
++    CHECK(agent_token_validate("~") == AGENT_TOKEN_VALID);
++    CHECK(agent_token_validate("abc-DEF_012.~") == AGENT_TOKEN_VALID);
++
++    memset(token, 'a', AGENT_TOKEN_MAX_LENGTH);
++    token[AGENT_TOKEN_MAX_LENGTH] = '\0';
++    CHECK(agent_token_validate(token) == AGENT_TOKEN_VALID);
++
++    memset(token, 'a', AGENT_TOKEN_MAX_LENGTH + 1);
++    token[AGENT_TOKEN_MAX_LENGTH + 1] = '\0';
++    CHECK(agent_token_validate(token) == AGENT_TOKEN_TOO_LONG);
++
++    CHECK(agent_token_validate("abc def") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate(" abc") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc ") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\tdef") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\ndef") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\rdef") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\x01""def") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\x7f""def") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("abc\x80""def") == AGENT_TOKEN_INVALID_CHAR);
++    CHECK(agent_token_validate("caf\xc3\xa9") == AGENT_TOKEN_INVALID_CHAR);
++}
++
++static void test_token_state_mapping(void)
++{
++    char oversized[AGENT_TOKEN_STORAGE_SIZE + 1];
++    memset(oversized, 'a', AGENT_TOKEN_STORAGE_SIZE);
++    oversized[AGENT_TOKEN_STORAGE_SIZE] = '\0';
++
++    CHECK(strcmp(agent_token_state_name(AGENT_TOKEN_STATE_NONE), "none") == 0);
++    CHECK(strcmp(agent_token_state_name(AGENT_TOKEN_STATE_SET), "set") == 0);
++    CHECK(strcmp(agent_token_state_name(AGENT_TOKEN_STATE_ERROR), "error") == 0);
++
++    CHECK(!agent_token_required(AGENT_TOKEN_STATE_NONE));
++    CHECK(agent_token_required(AGENT_TOKEN_STATE_SET));
++    CHECK(agent_token_required(AGENT_TOKEN_STATE_ERROR));
++
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_NOT_FOUND, NULL) ==
++          AGENT_TOKEN_STATE_NONE);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_FOUND, "abc") ==
++          AGENT_TOKEN_STATE_SET);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_FOUND, "") ==
++          AGENT_TOKEN_STATE_ERROR);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_FOUND, "bad token") ==
++          AGENT_TOKEN_STATE_ERROR);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_FOUND, oversized) ==
++          AGENT_TOKEN_STATE_ERROR);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_ERROR, "abc") ==
++          AGENT_TOKEN_STATE_ERROR);
++    CHECK(agent_token_state_from_read(AGENT_TOKEN_READ_ERROR, NULL) ==
++          AGENT_TOKEN_STATE_ERROR);
++}
++
++static void test_auth_classification(void)
++{
++    CHECK(agent_auth_http_status(AGENT_AUTH_ALLOW) == 200);
++    CHECK(agent_auth_http_status(AGENT_AUTH_REJECT) == 401);
++    CHECK(agent_auth_http_status(AGENT_AUTH_UNAVAILABLE) == 503);
++
++    CHECK(agent_token_equal("abc", "abc"));
++    CHECK(!agent_token_equal("abc", "abd"));
++    CHECK(!agent_token_equal("abc", "abcd"));
++    CHECK(!agent_token_equal("abc", ""));
++    CHECK(!agent_token_equal(NULL, "abc"));
++    CHECK(!agent_token_equal("abc", NULL));
++
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_NONE, "", NULL) == AGENT_AUTH_ALLOW);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_NONE, "ignored", "wrong") ==
++          AGENT_AUTH_ALLOW);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "secret", "secret") ==
++          AGENT_AUTH_ALLOW);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "secret", "wrong") ==
++          AGENT_AUTH_REJECT);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "secret", NULL) ==
++          AGENT_AUTH_REJECT);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "secret", "") ==
++          AGENT_AUTH_REJECT);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_ERROR, "secret", "secret") ==
++          AGENT_AUTH_UNAVAILABLE);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_ERROR, "", NULL) ==
++          AGENT_AUTH_UNAVAILABLE);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "", NULL) ==
++          AGENT_AUTH_UNAVAILABLE);
++    CHECK(agent_auth_evaluate(AGENT_TOKEN_STATE_SET, "bad token", "bad token") ==
++          AGENT_AUTH_UNAVAILABLE);
++}
++
++static void test_serial_command_parsing(void)
++{
++    CHECK(agent_serial_command_parse("ping") == AGENT_SERIAL_CMD_PING);
++    CHECK(agent_serial_command_parse("wifi.status") == AGENT_SERIAL_CMD_WIFI_STATUS);
++    CHECK(agent_serial_command_parse("wifi.set") == AGENT_SERIAL_CMD_WIFI_SET);
++    CHECK(agent_serial_command_parse("wifi.reset") == AGENT_SERIAL_CMD_WIFI_RESET);
++    CHECK(agent_serial_command_parse("config.set") == AGENT_SERIAL_CMD_CONFIG_SET);
++    CHECK(agent_serial_command_parse("token.clear") == AGENT_SERIAL_CMD_TOKEN_CLEAR);
++    CHECK(agent_serial_command_parse("notify") == AGENT_SERIAL_CMD_NOTIFY);
++    CHECK(agent_serial_command_parse("token.clear ") == AGENT_SERIAL_CMD_UNKNOWN);
++    CHECK(agent_serial_command_parse("TOKEN.CLEAR") == AGENT_SERIAL_CMD_UNKNOWN);
++    CHECK(agent_serial_command_parse("config.clear") == AGENT_SERIAL_CMD_UNKNOWN);
++    CHECK(agent_serial_command_parse("") == AGENT_SERIAL_CMD_UNKNOWN);
++    CHECK(agent_serial_command_parse(NULL) == AGENT_SERIAL_CMD_UNKNOWN);
++}
++
++static void test_mac_formatting(void)
++{
++    const uint8_t mac[6] = { 0x98, 0xc3, 0x77, 0xf6, 0xdd, 0xa8 };
++    const uint8_t zero[6] = { 0 };
++    char out[AGENT_DEVICE_ID_SIZE];
++
++    agent_format_mac(mac, out);
++    CHECK(strcmp(out, "98:c3:77:f6:dd:a8") == 0);
++    CHECK(strlen(out) == AGENT_DEVICE_ID_LENGTH);
++    agent_format_mac(zero, out);
++    CHECK(strcmp(out, "00:00:00:00:00:00") == 0);
++    memset(out, 'x', sizeof(out));
++    agent_format_mac(NULL, out);
++    CHECK(strcmp(out, "00:00:00:00:00:00") == 0);
++}
++
++static agent_notify_event_t make_event(int index)
++{
++    agent_notify_event_t event = { 0 };
++    snprintf(event.title, sizeof(event.title), "event-%d", index);
++    snprintf(event.summary, sizeof(event.summary), "summary-%d", index);
++    event.status = index % 2 ? AGENT_NOTIFY_ERROR : AGENT_NOTIFY_SUCCESS;
++    return event;
++}
++
++static void test_notification_queue_full(void)
++{
++    agent_notify_queue_t queue;
++    agent_notify_event_t event;
++    agent_notify_event_t out;
++
++    agent_notify_queue_init(&queue);
++    CHECK(agent_notify_queue_count(&queue) == 0);
++    CHECK(!agent_notify_queue_pop(&queue, &out));
++
++    for (int i = 0; i < AGENT_NOTIFY_QUEUE_DEPTH; ++i) {
++        event = make_event(i);
++        CHECK(agent_notify_queue_push(&queue, &event) == AGENT_NOTIFY_ENQUEUE_OK);
++        CHECK(agent_notify_queue_count(&queue) == i + 1);
++    }
++
++    // 第 9 条必须被拒绝，不能淘汰 event-0。
++    event = make_event(AGENT_NOTIFY_QUEUE_DEPTH);
++    CHECK(agent_notify_queue_push(&queue, &event) == AGENT_NOTIFY_ENQUEUE_FULL);
++    CHECK(agent_notify_queue_count(&queue) == AGENT_NOTIFY_QUEUE_DEPTH);
++
++    for (int i = 0; i < AGENT_NOTIFY_QUEUE_DEPTH; ++i) {
++        CHECK(agent_notify_queue_pop(&queue, &out));
++        char expected[32];
++        snprintf(expected, sizeof(expected), "event-%d", i);
++        CHECK(strcmp(out.title, expected) == 0);
++        CHECK(out.status == (i % 2 ? AGENT_NOTIFY_ERROR : AGENT_NOTIFY_SUCCESS));
++    }
++    CHECK(!agent_notify_queue_pop(&queue, &out));
++    CHECK(agent_notify_queue_count(&queue) == 0);
++
++    // 弹出后空位可以重新使用，队列顺序继续前进。
++    event = make_event(42);
++    CHECK(agent_notify_queue_push(&queue, &event) == AGENT_NOTIFY_ENQUEUE_OK);
++    CHECK(agent_notify_queue_pop(&queue, &out));
++    CHECK(strcmp(out.title, "event-42") == 0);
++    CHECK(agent_notify_queue_count(&queue) == 0);
++
++    CHECK(agent_notify_queue_push(NULL, &event) == AGENT_NOTIFY_ENQUEUE_FULL);
++    CHECK(agent_notify_queue_push(&queue, NULL) == AGENT_NOTIFY_ENQUEUE_FULL);
++    CHECK(!agent_notify_queue_pop(NULL, &out));
++}
++
++static void test_notify_response_contract(void)
++{
++    CHECK(strcmp(agent_notify_enqueue_http_status(AGENT_NOTIFY_ENQUEUE_OK),
++                 "202 Accepted") == 0);
++    CHECK(strcmp(agent_notify_enqueue_http_status(AGENT_NOTIFY_ENQUEUE_FULL),
++                 "503 Service Unavailable") == 0);
++    CHECK(agent_notify_enqueue_http_error(AGENT_NOTIFY_ENQUEUE_OK) == NULL);
++    CHECK(strcmp(agent_notify_enqueue_http_error(AGENT_NOTIFY_ENQUEUE_FULL),
++                 "notification queue full") == 0);
++    CHECK(agent_notify_enqueue_serial_error(AGENT_NOTIFY_ENQUEUE_OK) == NULL);
++    CHECK(strcmp(agent_notify_enqueue_serial_error(AGENT_NOTIFY_ENQUEUE_FULL),
++                 "queue full") == 0);
++}
++
++int main(void)
++{
++    test_token_validation();
++    test_token_state_mapping();
++    test_auth_classification();
++    test_serial_command_parsing();
++    test_mac_formatting();
++    test_notification_queue_full();
++    test_notify_response_contract();
++
++    if (s_failures) {
++        printf("agent_protocol tests: %d failure(s)\n", s_failures);
++        return 1;
++    }
++    printf("agent_protocol tests: PASS\n");
++    return 0;
++}
 diff --git a/tools/validate.sh b/tools/validate.sh
-index 209dfa0..55c28cc 100755
+index 209dfa0..54be7d3 100755
 --- a/tools/validate.sh
 +++ b/tools/validate.sh
-@@ -83,6 +83,10 @@ run_static_checks() {
+@@ -83,6 +83,14 @@ run_static_checks() {
          tests/test_demo_navigation.c main/demo_navigation.c \
          -o "${test_dir}/test_demo_navigation"
      "${test_dir}/test_demo_navigation"
@@ -446032,6 +447009,10 @@ index 209dfa0..55c28cc 100755
 +        tests/test_agent_board.c main/agent_board.c \
 +        -o "${test_dir}/test_agent_board"
 +    "${test_dir}/test_agent_board"
++    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
++        tests/test_agent_protocol.c main/agent_protocol.c \
++        -o "${test_dir}/test_agent_protocol"
++    "${test_dir}/test_agent_protocol"
      "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -Imain \
          tests/test_key_guard.c -o "${test_dir}/test_key_guard"
      "${test_dir}/test_key_guard"
