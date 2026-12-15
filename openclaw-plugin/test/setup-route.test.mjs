@@ -49,3 +49,12 @@ test('missing or broken config still yields the default gateway port', () => {
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('Gateway does not expose a /passport redirect that would leak the setup capability', () => {
+  const indexSource = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8')
+  assert.equal(indexSource.includes('registerHttpRoute'), false)
+  assert.equal(indexSource.includes("path: '/passport'"), false)
+  const routeSource = fs.readFileSync(new URL('../lib/setup-route.mjs', import.meta.url), 'utf8')
+  assert.equal(routeSource.includes('createSetupRedirectRoute'), false)
+  assert.equal(routeSource.includes('cap='), false)
+})

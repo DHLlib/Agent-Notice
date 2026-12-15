@@ -15,7 +15,7 @@
   "cliCommands": [
     {
       "name": "agent-notice",
-      "description": "AI Passport 配置页地址",
+      "description": "AI Passport 配置页地址与状态",
       "hasSubcommands": true
     }
   ],

@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="/passport/style.css">
   <!-- 由 packages/shared/build.mjs 注入：每个宿主的标签、默认文案与可选能力。
        用 meta 而不是内联 script：页面的 CSP 是 script-src 'self'，内联脚本会被拦掉。 -->
-  <meta name="passport-host" content='{"label":"OpenClaw","title":"AI Passport · OpenClaw 配网","eyebrow":"AI PASSPORT / OPENCLAW","lede":"用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 OpenClaw 或模型。","notifyTitle":"来自 OpenClaw 的测试","flasher":false,"deviceStatus":true}'>
+  <meta name="passport-host" content='{"label":"OpenClaw","title":"AI Passport · OpenClaw 配网","eyebrow":"AI PASSPORT / OPENCLAW","lede":"用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递，不经过 OpenClaw 或模型。","notifyTitle":"来自 OpenClaw 的测试","flasher":false,"backend":true,"deviceStatus":true}'>
+  <!-- setup-server 在返回 HTML 时把占位符替换成每次启动生成的 CSRF token。 -->
+  <meta name="passport-csrf" content="__CSRF_TOKEN__">
   <script type="module" src="/passport/app.js"></script>
 </head>
 <body>
@@ -29,28 +31,77 @@
         <h1>连接你的通行证</h1>
         <p class="lede" id="lede">用 USB-C 数据线连接设备，在浏览器里完成配网。Wi‑Fi 密码只在本页和 USB 串口之间传递。</p>
       </div>
-      <span id="plugin-state" class="pill" data-state="pending">检查插件…</span>
+      <span id="plugin-state" class="pill" data-state="pending">检查服务…</span>
     </header>
 
-    <section class="card" aria-labelledby="connect-title">
+    <p id="session-hint" class="hint hint-warn" hidden></p>
+
+    <section class="card" id="com-card" aria-labelledby="connect-title">
       <div class="card-head">
-        <h2 id="connect-title"><span class="step">01</span>连接设备</h2>
+        <h2 id="connect-title"><span class="step">01</span>识别 COM</h2>
         <span id="serial-state" class="state">未连接</span>
       </div>
-      <p id="device-status" class="hint" hidden></p>
-      <p class="muted">需要 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页。先在设备上进入 <strong>Agent Link</strong> 页面，再连接；请先关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
+      <p class="muted">点击【识别 COM】后，由浏览器弹出串口选择器；页面无法自动列出 COM 口。先在设备上进入 <strong>Agent Link</strong> 页面，并关闭 <code>idf.py monitor</code> 等占用串口的程序。</p>
       <div class="row">
-        <button id="connect" class="primary" type="button">连接设备</button>
+        <button id="connect" class="primary" type="button">识别 COM</button>
         <button id="disconnect" type="button" disabled>断开</button>
       </div>
+      <p id="serial-summary" class="hint" hidden></p>
       <p id="browser-hint" class="hint hint-warn" hidden></p>
-      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a id="flasher-link" href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。</p>
+      <p class="hint">需要桌面 Chrome 或 Edge，并用 <code>http://127.0.0.1</code> 打开本页；DSH 内置浏览器不能使用 Web Serial。</p>
+      <p class="hint" id="flasher-hint" hidden>还没有 Agent Notice 固件？<a id="flasher-link" href="/passport/flasher/" target="_blank" rel="noreferrer">打开本地刷机页</a>。旧固件（缺少 <code>apiVersion</code>/<code>deviceId</code>/<code>tokenState</code>）不支持新的配对协议，需要先升级。</p>
     </section>
 
-    <section class="card" aria-labelledby="wifi-title">
+    <section class="card" id="network-card" aria-labelledby="scan-title">
       <div class="card-head">
-        <h2 id="wifi-title"><span class="step">02</span>连接 Wi‑Fi</h2>
+        <h2 id="scan-title"><span class="step">02</span>网络配对</h2>
+        <span id="scan-state" class="state">未扫描</span>
       </div>
+      <p class="muted">点击后由服务端扫描本机各物理网卡所在的 IPv4 <code>/24</code>（排除虚拟/VPN 网卡），列出全部 AI Passport，不会自动选择。网络配对只使用设备已有 token，不会生成、改写或清除设备 token；需要修改 token 请连接 USB。</p>
+      <div class="row">
+        <button id="scan" class="primary" type="button">网络扫描</button>
+      </div>
+      <label class="check"><input id="make-active" type="checkbox"> 配对成功后把该设备设为当前设备（否则只加入已保存设备，不会自动切换）</label>
+      <p id="scan-warning" class="hint hint-warn" hidden></p>
+      <p id="scan-result" class="result" role="status"></p>
+      <div id="scan-list" class="device-list"></div>
+    </section>
+
+    <section class="card" id="device-card" aria-labelledby="device-title">
+      <div class="card-head">
+        <h2 id="device-title"><span class="step">03</span>当前设备</h2>
+        <span id="pairing-state" class="state">读取中…</span>
+      </div>
+      <p id="pairing-detail" class="hint">所有宿主共享同一份 <code>~/.ai-passport.json</code>；每次推送都会重新读取当前设备。</p>
+      <div id="config-summary" class="summary"></div>
+      <div id="saved-devices" class="device-list"></div>
+    </section>
+
+    <section class="card" id="migration-card" aria-labelledby="migration-title" hidden>
+      <div class="card-head">
+        <h2 id="migration-title"><span class="step">04</span>旧配置迁移</h2>
+        <span id="migration-state" class="state">待确认</span>
+      </div>
+      <p class="muted">发现旧宿主配置。只有身份和 token 都能验证时才会自动导入；其余候选需要你确认。旧文件会保留用于回滚。</p>
+      <p id="migration-result" class="result" role="status"></p>
+      <div id="migration-list" class="device-list"></div>
+    </section>
+
+    <section class="card" id="pending-card" aria-labelledby="pending-title" hidden>
+      <div class="card-head">
+        <h2 id="pending-title"><span class="step">05</span>待完成配网</h2>
+        <span id="pending-state" class="state">处理中</span>
+      </div>
+      <p class="muted">上次 USB 配网没有完成。设备端 token 可能已经写入；请先核对设备状态，再决定重新验证提交或通过 USB 重新操作。页面不会自动重新生成或清除 token。</p>
+      <p id="pending-result" class="result" role="status"></p>
+      <div id="pending-list" class="device-list"></div>
+    </section>
+
+    <section class="card" id="wifi-card" aria-labelledby="wifi-title">
+      <div class="card-head">
+        <h2 id="wifi-title"><span class="step">06</span>连接 Wi‑Fi 与 token</h2>
+      </div>
+      <p class="muted">必须先完成【识别 COM】并通过串口校验，才能提交 Wi‑Fi 与 token 操作。Wi‑Fi 密码只通过 USB 串口发给设备，不发给宿主服务。</p>
       <form id="wifi-form" novalidate>
         <label class="field">
           <span>SSID</span>
@@ -63,35 +114,51 @@
             <button id="toggle-password" class="ghost small" type="button" aria-label="显示密码">显示</button>
           </span>
         </label>
-        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz；密码不会发送给 <span class="host-label">Agent</span> 或模型。</p>
+        <p class="hint">直接填路由器上的中文 SSID 即可，最多 32 字节（中文约 10 个字）。ESP32-C3 只支持 2.4 GHz。</p>
+        <div id="token-section" hidden>
+          <h3 class="subhead">设备 token</h3>
+          <div id="token-none" class="token-choice" hidden>
+            <label class="check"><input id="token-generate" type="checkbox"> 为设备生成配对 token（不勾选 = 保持开放访问，同局域网内无需 token 即可访问）</label>
+          </div>
+          <div id="token-set" class="token-choice" hidden>
+            <p class="hint hint-warn">设备当前已有 token。必须显式选择以下动作之一；不能省略、也不会把默认值当成“保留”。</p>
+            <label class="check"><input type="radio" name="token-action" value="keep"> 保留现有 token（需要输入当前 token 供服务端验证）</label>
+            <label class="check"><input type="radio" name="token-action" value="regenerate"> 重新生成 token（其他机器上的旧 token 会失效）</label>
+            <label class="check"><input type="radio" name="token-action" value="clear"> 清除 token（设备变成开放访问，这是安全降级）</label>
+            <label class="field" id="current-token-field" hidden>
+              <span>当前 token</span>
+              <input id="current-token" type="password" autocomplete="off" spellcheck="false" placeholder="输入设备当前 token">
+            </label>
+          </div>
+          <div id="token-error" class="token-choice" hidden>
+            <p class="hint hint-warn">设备报告 token 存储读取失败（NVS 错误）。不能当成“免 token”；请选择重新生成或清除，通过 USB 修复。</p>
+            <label class="check"><input type="radio" name="token-action" value="regenerate"> 重新生成 token</label>
+            <label class="check"><input type="radio" name="token-action" value="clear"> 清除 token（设备变成开放访问）</label>
+          </div>
+          <p id="token-note" class="hint"></p>
+        </div>
+        <p id="serial-required-hint" class="hint hint-warn" hidden>请先点击【识别 COM】并通过串口校验；在此之前不能提交 Wi‑Fi 或 token 操作。</p>
         <button id="wifi-submit" class="primary" type="submit" disabled>保存并连接</button>
       </form>
       <p id="wifi-result" class="result" role="status"></p>
     </section>
 
-    <section class="card" id="device-card" aria-labelledby="device-title">
+    <section class="card" id="generated-token-card" aria-labelledby="generated-token-title" hidden>
       <div class="card-head">
-        <h2 id="device-title"><span class="step">03</span>设备地址</h2>
-        <span id="device-state" class="state">未保存</span>
+        <h2 id="generated-token-title">新 token</h2>
+        <span class="state">只显示一次</span>
       </div>
-      <p class="muted">连上 USB 后插件会自动从设备读取地址，一般不用手填。只有设备没插在本机、或要改指到另一台设备时才需要手动填写。</p>
-      <form id="device-form" novalidate>
-        <label class="field">
-          <span>设备地址</span>
-          <input id="device-url" type="text" autocomplete="off" spellcheck="false" placeholder="http://192.168.3.78:8080">
-        </label>
-        <p class="hint">手填时只写 IP 也可以，端口默认 8080。没有保存地址时插件不会推送会话状态，测试通知也不可用。</p>
-        <div class="row">
-          <button id="device-submit" class="primary" type="submit">保存地址</button>
-          <button id="device-clear" class="ghost" type="button">清除地址</button>
-        </div>
-      </form>
-      <p id="device-result" class="result" role="status"></p>
+      <p class="hint hint-warn">这是设备的新 token，只在本页内存中显示，不写入 localStorage。请立即复制保存；其他机器需要重新输入它才能配对。</p>
+      <div class="token-box">
+        <code id="generated-token" class="token-value"></code>
+        <button id="generated-token-copy" class="ghost small" type="button">复制</button>
+        <button id="generated-token-hide" class="ghost small" type="button">隐藏</button>
+      </div>
     </section>
 
-    <section class="card" aria-labelledby="notify-heading">
+    <section class="card" id="test-card" aria-labelledby="notify-heading">
       <div class="card-head">
-        <h2 id="notify-heading"><span class="step">04</span>测试通知</h2>
+        <h2 id="notify-heading"><span class="step">07</span>测试通知</h2>
       </div>
       <form id="notify-form" novalidate>
         <label class="field">
@@ -102,7 +169,7 @@
           <span>内容</span>
           <textarea id="notify-summary" rows="2" maxlength="512">配网页面已就绪。</textarea>
         </label>
-        <button id="notify-submit" class="primary" type="submit" disabled>发送测试通知</button>
+        <button id="notify-submit" class="primary" type="submit">发送测试通知</button>
       </form>
       <p id="notify-result" class="result" role="status"></p>
     </section>
@@ -112,12 +179,13 @@
         <h2 id="log-title">串口日志</h2>
         <button id="clear-log" class="ghost small" type="button">清空</button>
       </div>
+      <p class="hint">日志会自动隐藏 token、密码与串口数据中的敏感字段。</p>
       <pre id="log" class="log" aria-live="polite"></pre>
     </section>
 
     <footer class="foot">
-      <span>AI Passport · Web Serial setup</span>
-      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a><span id="back-sep"> · </span>设备固件需实现 <code>@PASSPORT</code> 串口协议</span>
+      <span>AI Passport · 共享设备配置 setup-server</span>
+      <span><a id="back-to-dsh" href="#">← 返回 <span class="host-label">Agent</span></a><span id="back-sep"> · </span>设备固件需实现 <code>@PASSPORT</code> 串口协议与 <code>apiVersion: 2</code></span>
     </footer>
   </main>
 </body>

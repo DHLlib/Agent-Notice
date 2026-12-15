@@ -26,44 +26,34 @@ package.json        openclaw.extensions → ./index.js
 index.js            definePluginEntry + api.on
 lib/board.mjs       会话状态与快照
 lib/discover.mjs    局域网设备发现
+lib/onboarding.mjs  按需启动本机 setup-server
+setup-web.mjs       共享 setup-server 启动包装器（协议/内核来自 shared）
 ```
 
 ## 配置
 
-首次启动时如果没有配置文件，插件会自动扫描本机 `/24` 网段：
+插件不再自动扫描 `/24`，也不再把设备写入 `~/.openclaw/agent-notice.json`。
+设备和按设备保存的 token 使用与其他宿主共享的：
 
 ```text
-GET http://<ip>:8080/api/v1/health
-找到 device = "AI Passport"
-→ 自动创建 ~/.openclaw/agent-notice.json
+~/.ai-passport.json
 ```
 
-如果第一次没找到，插件会每 30 秒重试。也可以手动创建：
-
-```text
-~/.openclaw/agent-notice.json
-```
-
-```json
-{
-  "deviceUrl": "http://192.168.3.78:8080",
-  "token": ""
-}
-```
-
-自动发现只负责 IP，不会猜 token。设备设置了 token 时，需要手动补上。
-`deviceUrl` 必须可被 OpenClaw Gateway 访问。
+旧版 `~/.openclaw/agent-notice.json` 会在启动/迁移时作为输入读取，文件保留用于回滚。
+配对、token 验证和测试通知全部由 setup-server/配对内核完成；旧的 `lib/discover.mjs`
+只作为共享发现函数的兼容再导出保留，插件运行路径不再调用它。
 
 ### 环境变量覆盖（优先级最高）
 
-不想让插件写配置文件、或所在网段无法扫描时，直接给环境变量：
+需要临时覆盖时使用完整 URL+token 绑定：
 
 ```bash
 AGENT_NOTICE_DEVICE_URL=http://192.168.3.78:8080
 AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 ```
 
-设置了 `AGENT_NOTICE_DEVICE_URL` 后，插件不再读配置文件、也不再自动发现。
+只设 URL 或只设非空 token 都是半截覆盖，会被视为未配置并在设置页/CLI 的 `status`/日志中显示警告，
+绝不会借用共享文件里另一台设备的 token；请同时设置或同时取消两个环境变量。
 
 ## 事件映射
 
@@ -90,26 +80,25 @@ OpenClaw 的 `before_agent_run` / `agent_end` 是 attempt 级 hook：一次执�
 
 ## 配置页
 
-插件在 Gateway 上注册了 `/passport` 路由，用插件级鉴权并提供本机回环校验，因此不需要 Gateway token：
-
-```
-http://127.0.0.1:18789/passport
-```
-
-端口跟随 Gateway，不是插件固定的。想知道地址，直接问插件：
+插件按需启动自己的 loopback setup-server。不要猜端口，直接运行：
 
 ```bash
 openclaw agent-notice url
-# http://127.0.0.1:18789/passport
+# http://127.0.0.1:<setup-port>/passport#cap=<一次性会话能力>
 ```
 
-命令会出现在 `openclaw --help` 里（`agent-notice *  AI Passport 配置页地址`）。插件启动时也会把地址打到 Gateway 日志，但 Gateway 通常以后台服务运行，日志要自己去翻，所以优先用上面的命令。
+命令会按需启动本机 setup-server 并输出描述符里的完整 URL（含 `#cap=`）。插件不在
+Gateway 进程内提供页面/API，也**不再注册 `/passport` 路由**：向未经会话能力认证的本机调用方
+重定向带 `#cap` 的地址会绕过 setup-server 的能力保护。页面和 API 只来自共享
+`packages/shared` 的 loopback setup-server；`/passport` 在 Gateway 上回到未注册状态。
 
-端口来源依次是宿主传入的 `gateway.port`、`OPENCLAW_GATEWAY_PORT` 环境变量、`~/.openclaw/openclaw.json` 的 `gateway.port`、默认 `18789`。
+⚠️ 不要再用 `http://127.0.0.1:<gateway-port>/passport`；它不再由本插件提供。请使用
+`openclaw agent-notice url` 返回的本机地址，并保留 `#cap=...`。
 
-⚠️ **装了、被禁用或没装都返回 200**：Gateway 对未知路径有 SPA 兜底，访问 `/passport` 可能得到 OpenClaw Control UI 的骨架页而不是 404。判断是不是本插件的页面，看响应里有没有 `passport-host`：真正的页面 `<title>` 是「AI Passport · 配网」，不是「OpenClaw Control」。
-
-页面复用 `packages/shared/src/web`（与 DSH / Kimi / Claude 同一份），可以完成：串口取设备地址、查看设备是否在线与固件版本、手动填写或清除设备地址。所有写操作都落在 `~/.openclaw/agent-notice.json`。
+页面复用 `packages/shared/src/web`（与 DSH / Kimi / Claude / Codex / Hermes 同一份），
+提供【识别 COM】和【网络扫描】、设备 token 状态、显式 token 动作、服务端代配对与
+短时 token 查看。网络配对对设备 token 只读；只有 USB 串口配网能生成/清除/改写 token。
+所有设备配置写操作都落在共享 `~/.ai-passport.json`。
 
 ## 心跳
 
@@ -122,7 +111,7 @@ openclaw agent-notice url
 
 ## 限制
 
-- 自动发现只扫描本机接口所在的 `/24` 网段。
+- 远端或容器中的 Gateway 不共享本机用户目录、USB 与系统浏览器；本机共享流程会失败/提示不支持，需要让 OpenClaw 与设备、浏览器运行在同一登录环境。
 - 子 Agent / 后台 trigger 目前按普通会话处理。
 
 ## 测试

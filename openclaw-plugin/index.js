@@ -1,51 +1,21 @@
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry'
 import {
   isAgentLifecycleYieldedWaiting,
   resolveAgentRunLifecycleTerminalFacts,
 } from 'openclaw/plugin-sdk/agent-lifecycle'
 import { applyEvent, buildSnapshot, createBoard, pruneBoard, settledLifecycleState } from './lib/board.mjs'
-import { discoverDevice, writeDeviceConfig } from './lib/discover.mjs'
-import { createSetupRoute, resolveSetupUrl } from './lib/setup-route.mjs'
-import { createFileConfigStore } from './shared/config.mjs'
+import { ensureSetupServer, maybeOpenSetup } from './lib/onboarding.mjs'
+import { describeSharedConfig, loadActiveDeviceConfig } from './shared/host-config.mjs'
+import { formatDeviceIssue, handlePushResult, readDeviceIssue } from './shared/issues.mjs'
+import { hostMigrationReported, runMigration } from './shared/migration.mjs'
 import { createBoardPusher } from './shared/protocol.mjs'
-import { readPluginVersion } from './shared/version.mjs'
-
-const pluginDir = path.dirname(fileURLToPath(import.meta.url))
-const packageVersion = readPluginVersion(pluginDir, ['package.json'])
 
 const HEARTBEAT_MS = 5000
-const DISCOVERY_RETRY_MS = 30000
-const DISCOVERY_START_DELAY_MS = 2000
-const home = process.env.OPENCLAW_HOME || path.join(os.homedir(), '.openclaw')
-const configPath = path.join(home, 'agent-notice.json')
-// 环境变量优先；显式配置会关闭自动发现，保证受限网络下仍能工作。
-const envConfigured = String(process.env.AGENT_NOTICE_DEVICE_URL || '').trim() !== ''
-const configStore = createFileConfigStore({ file: configPath })
 const pushSnapshotBoard = createBoardPusher({ source: 'OpenClaw' })
-let discovering = false
 
+// 每次推送都重新读取共享配置的当前设备；宿主不再自动发现或写入设备配置。
 function loadConfig() {
-  return configStore.load()
-}
-
-async function autoDiscover(board) {
-  if (envConfigured || discovering || fs.existsSync(configPath)) return
-  discovering = true
-  try {
-    const device = await discoverDevice()
-    if (!device) return
-    writeDeviceConfig(configPath, device.url)
-    console.log(`[agent-notice] discovered ${device.url}`)
-    await pushSnapshot(board)
-  } catch (error) {
-    console.error(`[agent-notice] discovery failed: ${error?.message || error}`)
-  } finally {
-    discovering = false
-  }
+  return loadActiveDeviceConfig()
 }
 
 async function pushSnapshot(board) {
@@ -55,6 +25,7 @@ async function pushSnapshot(board) {
   const snapshot = buildSnapshot(board)
   try {
     const result = await pushSnapshotBoard(config, snapshot.sessions)
+    await handlePushResult(config, result, { host: 'openclaw' }).catch(() => {})
     if (!result.ok && result.status) console.error(`[agent-notice] device HTTP ${result.status}`)
     else if (!result.ok) console.error(`[agent-notice] ${result.error}`)
   } catch (error) {
@@ -70,15 +41,23 @@ export default definePluginEntry({
     const board = createBoard()
     const timer = setInterval(() => { void pushSnapshot(board) }, HEARTBEAT_MS)
     timer.unref?.()
-    const discoveryTimer = setInterval(() => { void autoDiscover(board) }, DISCOVERY_RETRY_MS)
-    discoveryTimer.unref?.()
-    const discoveryStart = setTimeout(() => { void autoDiscover(board) }, DISCOVERY_START_DELAY_MS)
-    discoveryStart.unref?.()
     api.lifecycle?.onDispose?.(() => {
       clearInterval(timer)
-      clearInterval(discoveryTimer)
-      clearTimeout(discoveryStart)
     })
+
+    // 最早可用时机：迁移旧配置，未配置时按全机器级 marker 启动一次 setup 流程。
+    void (async () => {
+      try {
+        if (!hostMigrationReported('openclaw')) await runMigration({ host: 'openclaw' })
+      } catch (error) {
+        console.error(`[agent-notice] migration skipped: ${error?.message || error}`)
+      }
+      try {
+        await maybeOpenSetup()
+      } catch (error) {
+        console.error(`[agent-notice] onboarding skipped: ${error?.message || error}`)
+      }
+    })()
 
     // OpenClaw 的 typed hook 是 attempt 级：一次执行重试/回退/等待子任务时
     // 会反复触发 before_agent_run 与 agent_end。若把每个 agent_end 当 done，
@@ -114,36 +93,51 @@ export default definePluginEntry({
     })
     api.on('session_end', (event, ctx) => applyEvent(board, 'End', event, ctx))
 
-    // 配置页挂在 Gateway 自己的 HTTP 服务上，用 plugin 级鉴权 + 回环校验。
-    const handleSetupRoute = createSetupRoute({
-      pageRoot: path.join(pluginDir, 'web'),
-      version: packageVersion,
-      store: configStore,
-    })
-    const gatewayUrl = resolveSetupUrl({ configFile: path.join(home, 'openclaw.json') })
-    api.registerHttpRoute?.({
-      path: '/passport',
-      auth: 'plugin',
-      match: 'prefix',
-      handler: handleSetupRoute,
-    })
-    // Gateway 对未知路径有 SPA 兜底，装没装都返回 200，用户看不出入口在哪；
-    // 启动时把地址打出来，至少能在日志里找到。
-    console.log(`[agent-notice] setup page: ${gatewayUrl}`)
+    // 配网页由按需启动的共享 loopback setup-server 提供。不要在 Gateway 上注册
+    // /passport：把带 #cap 的 URL 返回给未经能力认证的本机调用方会绕过会话能力保护。
+    console.log('[agent-notice] setup page: run `openclaw agent-notice url` (local loopback setup-server)')
 
     // Gateway 常常是后台服务，日志不一定会被用户看到；给它一个能主动问的命令。
     // 命令必须在清单的 cliCommands 里声明，否则 root CLI 在加载插件前就拒绝这个名字。
     api.registerCli?.(({ program, config }) => {
-      program
+      const agentNotice = program
         .command('agent-notice')
-        .description('AI Passport 配置页地址')
+        .description('AI Passport 配置页地址与状态')
+      agentNotice
         .command('url')
-        .description('打印本机配置页地址')
+        .description('启动/读取本机 setup-server 并打印配网页地址')
+        .action(async () => {
+          const info = await ensureSetupServer({ open: false })
+          if (info?.url) {
+            console.log(info.url)
+          } else {
+            console.error('AI Passport setup service could not be started on this host. Run OpenClaw on the same Windows/macOS/Linux login session as the device and browser.')
+            process.exitCode = 1
+          }
+        })
+      agentNotice
+        .command('status')
+        .description('打印共享设备配置与认证问题摘要（不含 token）')
         .action(() => {
-          console.log(resolveSetupUrl({ config }))
+          const shared = describeSharedConfig()
+          if (shared.override?.mode === 'complete') {
+            console.log(`Environment override (complete URL+token): ${shared.override.deviceUrl} (token ${shared.override.hasToken ? 'provided' : 'empty'})`)
+          } else if (shared.override?.mode === 'incomplete') {
+            console.log(`WARNING: incomplete environment override (${shared.override.kind}): ${shared.override.reason}`)
+          }
+          if (shared.status !== 'ok') {
+            console.log(`Shared device config: ${shared.status}${shared.error ? ` (${shared.error})` : ''}`)
+          } else if (shared.active) {
+            console.log(`Active device (${shared.active.source === 'env' ? 'env override' : 'shared config'}): ${shared.active.deviceId || '(env override)'} -> ${shared.active.deviceUrl}`)
+            console.log(`Token: ${shared.active.hasToken ? 'saved' : 'not set'}`)
+          } else {
+            console.log('Active device: (none)')
+          }
+          const issue = readDeviceIssue()
+          if (issue) console.log(formatDeviceIssue(issue))
         })
     }, {
-      descriptors: [{ name: 'agent-notice', description: 'AI Passport 配置页地址', hasSubcommands: true }],
+      descriptors: [{ name: 'agent-notice', description: 'AI Passport 配置页地址与状态', hasSubcommands: true }],
     })
   },
 })
