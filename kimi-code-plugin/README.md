@@ -21,7 +21,7 @@ session id as the final fallback.
 
 - Kimi Code CLI 2.7 or newer with plugin hooks support.
 - Node.js 18+ on `PATH` (the hooks and daemon run on Node).
-- A FoloToy AI Passport flashed with Agent Notice firmware, on the same LAN.
+- A FoloToy AI Passport flashed with Agent Notice firmware **0.4.6+**, on the same LAN.
 - Device reachable at `http://<device-ip>:8080`.
 
 The device must already be connected to Wi-Fi (or be provisioned over USB in the page). This plugin ships its own `/passport` setup page (`setup-web.mjs`) using the shared setup-server. Device config is shared across hosts in `~/.ai-passport.json`; old `~/.kimi-code/agent-notice/config.json` is migrated and retained.
@@ -38,10 +38,11 @@ From this directory:
 
 Or use the `/plugins` UI in Kimi Code and select this directory.
 
-Start a Kimi Code session after enabling. When no device is configured, the
-first session starts the setup page and opens it once using a machine-wide
-marker shared by all hosts. Reinstalling or updating while a device is already
-configured does not pop the page again; use `/agent-notice:setup` when needed.
+Start a Kimi Code session after enabling. Only when no device is configured and the
+machine-wide onboarding marker is still unused does the first session open the setup
+page once. Reinstalling or updating while a device is already configured, or after
+another host has already used the marker, does not pop the page again; use
+`/agent-notice:setup` when needed.
 
 ### Windows upgrade note
 
@@ -63,8 +64,8 @@ The plugin manifest is [`kimi.plugin.json`](kimi.plugin.json); its hooks run wit
 
 ## Configure the device
 
-The first Kimi Code session opens the setup page once when no device is
-configured. Later sessions stay silent.
+The first Kimi Code session opens the setup page once when no device is configured and
+the machine-wide marker is unused. Later sessions stay silent.
 
 To open it again, use the plugin command:
 

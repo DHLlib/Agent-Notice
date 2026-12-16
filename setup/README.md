@@ -1,6 +1,6 @@
 # AI Passport device setup
 
-独立设备设置页。刷机、Wi-Fi 配网都不依赖 DSH、OpenClaw、Kimi、Claude 或 Hermes。
+独立设备设置页。刷机、Wi-Fi 配网都不依赖 DSH、OpenClaw、Kimi、Claude、Hermes 或 Codex。
 
 ## 本地运行
 

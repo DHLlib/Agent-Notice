@@ -6,6 +6,8 @@
 > 尚未在真实 Hermes 安装中加载验证；board 状态机、共享设备配置/配对、Python
 > setup-server 与协议一致性由 Python 单测覆盖。
 
+使用前确认 AI Passport 已刷入 Agent Notice **0.4.6+** 固件，并与宿主处于同一 2.4 GHz 局域网；配网页需要系统 Chrome/Edge。
+
 ## 安装
 
 Hermes 的插件目录：
@@ -14,13 +16,14 @@ Hermes 的插件目录：
 hermes plugins install <Agent-Notice 绝对路径>/hermes-plugin
 ```
 
-也可以复制到：
+如果 CLI 不可用，也可以复制到 Hermes 用户插件目录下的 `agent-notice/`：
 
 ```text
-~/.hermes/plugins/agent-notice/
+%LOCALAPPDATA%\hermes\plugins\agent-notice\    # Windows 默认
+~/.hermes/plugins/agent-notice/                # POSIX 默认
 ```
 
-把本目录内容放进去，然后在 `~/.hermes/config.yaml` 启用：
+如设置了 `HERMES_HOME`，使用 `%HERMES_HOME%\plugins\agent-notice\`（POSIX 为 `$HERMES_HOME/plugins/agent-notice/`）。把本目录内容放进去，然后在对应数据根的 `config.yaml`（Windows 默认 `%LOCALAPPDATA%\hermes\config.yaml`）启用：
 
 ```yaml
 plugins:
@@ -63,10 +66,10 @@ hermes agent-notice setup  # 终端 CLI 子命令
 /agent-notice migrate      # 重试旧配置迁移
 ```
 
-命令按需启动本机 loopback setup-server，并返回带 `#cap=...` 一次性会话能力的地址。
+命令按需启动本机 loopback setup-server，并返回带 `#cap=...` 本次 setup 服务会话凭据的地址。
 页面提供【识别 COM】/【网络扫描】、设备 token 状态、显式 token 选择、服务端代配对和短时 token 查看。
 网络配对对设备 token 只读；生成/改写/清除设备 token 只能通过 USB 配网。
-首个会话 hook 会按全机器级 marker 做一次首次引导；`register(ctx)` 不阻塞启动。
+仅当未配置设备且全机级首次引导 marker 尚未被占用时，首个会话 hook 才会尝试自动打开配网页；否则用上面的命令手动打开。`register(ctx)` 不阻塞启动。
 
 原生 Windows（`%LOCALAPPDATA%\hermes`，可用 `HERMES_HOME` 覆盖）是支持环境；
 WSL2、Docker、Termux、SSH 远端和远端 Gateway 不共享用户目录、USB 与系统浏览器，

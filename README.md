@@ -70,11 +70,13 @@ It runs on the open-source **[FoloToy AI Passport](https://github.com/FoloToy/ai
 | **DeepSeek Harness (DSH)** | ✅ Verified | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ Verified | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ Experimental | [`claude-code-plugin/`](claude-code-plugin) |
-| **OpenClaw** | ✅ Verified | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenClaw** | ⚠️ Experimental | [`openclaw-plugin/`](openclaw-plugin) |
 | **OpenAI Codex** | ✅ Verified | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ Experimental | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness, Kimi Code, OpenClaw, and Codex are verified end-to-end with firmware **0.4.4**:
+Status labels describe host support maturity; the verification note below explains what was validated before the shared setup rework.
+
+Before the shared setup rework, DeepSeek Harness, Kimi Code, OpenClaw, and Codex were verified end-to-end with firmware **0.4.4**:
 session tracking, `Agent/Project` grouping, running/done/error colors, the `/passport`
 setup page where the host provides one, and multi-agent board merging. OpenClaw was
 installed in a real OpenClaw and verified end-to-end: plugin install, LAN auto-discovery,
@@ -193,9 +195,9 @@ The same `setup/` directory can be published as a static HTTPS site; Web Serial 
 
 The flasher writes the bootloader, partition table, and application; it does not erase NVS, so Wi-Fi settings survive firmware updates. ESP Web Tools is vendored into `setup/flasher/esp-web-tools/`, so the page does not depend on a CDN. Wi-Fi credentials travel only from the browser to the device over USB; they never pass through an Agent or model.
 
-### 3. Install any Agent adapter
+### 3. Shared device configuration and pairing
 
-Install the adapter for the host you actually use. All six hosts now share one local device config, `%USERPROFILE%\.ai-passport.json` (`~/.ai-passport.json` on macOS/Linux), and one pairing policy. Hosts no longer auto-scan `/24` or write their own device config. Each host starts its own loopback setup-server on demand and serves the same generated `/passport` page (Hermes uses a protocol-compatible Python setup-server, with page assets from the same source). The page offers **识别 COM** and **网络扫描**: USB provisioning is user-clicked (the browser serial picker cannot be opened programmatically), and network pairing only verifies/saves a token the device already has. Old firmware without `apiVersion`/`deviceId`/`tokenState` must be upgraded. The shared config/pairing flow is covered by automated tests but has not yet been end-to-end validated on real hosts and hardware.
+All six hosts now share one local device config, `%USERPROFILE%\.ai-passport.json` (`~/.ai-passport.json` on macOS/Linux), and one pairing policy. Hosts no longer auto-scan `/24` or write their own device config. Each host starts its own loopback setup-server on demand and serves the same generated `/passport` page (Hermes uses a protocol-compatible Python setup-server, with page assets from the same source). The page offers **识别 COM** and **网络扫描**: USB provisioning is user-clicked (the browser serial picker cannot be opened programmatically), and network pairing only verifies/saves a token the device already has. Old firmware without `apiVersion`/`deviceId`/`tokenState` must be upgraded. The shared config/pairing flow is covered by automated tests but has not yet been end-to-end validated on real hosts and hardware.
 
 <details>
 <summary>Build the firmware from source instead</summary>
@@ -243,7 +245,7 @@ Kimi Code 2.7+ with Node.js 18+ on `PATH`:
 /reload
 ```
 
-Start a Kimi Code session. When no device is configured, the first session after plugin install/update starts the `/passport` setup page once using a machine-wide marker, so installing several hosts on one machine does not open one page per host. Later sessions stay silent. No DSH installation is required.
+Start a Kimi Code session. Only when no device is configured and the machine-wide onboarding marker is still unused does the first session after plugin install/update open the `/passport` setup page once. Later sessions stay silent; if the page did not open, use the command below. No DSH installation is required.
 
 To reopen the page later, use the plugin command:
 
@@ -284,8 +286,9 @@ Or from a Claude Code session:
 /plugin install agent-notice@agent-notice
 ```
 
-Start a new session after installation. The first `SessionStart` opens the setup page
-once; reopen it later with:
+Start a new session after installation. Only when no device is configured and the
+machine-wide onboarding marker is still unused does the first `SessionStart` try to open
+the setup page; reopen it manually with:
 
 ```text
 /agent-notice:setup
@@ -300,7 +303,7 @@ node claude-code-plugin/setup-web.mjs --open
 Claude Code passes `CLAUDE_PLUGIN_DATA` to hooks; session state and the setup descriptor live there. Device config is shared in `~/.ai-passport.json`; the old `config.json` is migrated and retained.
 See [claude-code-plugin/README.md](claude-code-plugin/README.md).
 
-#### OpenClaw
+#### OpenClaw (experimental)
 
 Install [`openclaw-plugin/`](openclaw-plugin) as a local OpenClaw plugin:
 
@@ -362,9 +365,10 @@ node codex-plugin/install.mjs
 them silently until trusted — in the ChatGPT app use **Trust all** on the plugin detail
 page), and removes handlers an older version
 wrote to `~/.codex/hooks.json`. The plugin then appears on the ChatGPT Plugins page; restart
-the app if it does not. To remove everything, run `node codex-plugin/uninstall.mjs` — the
-app's own uninstall leaves the marketplace registration, hook trust records and
-`~/.codex/agent-notice/` behind.
+the app if it does not. To remove the Codex-side installation, run
+`node codex-plugin/uninstall.mjs`; it cleans the marketplace registration, hook trust
+records, plugin cache and `~/.codex/agent-notice/`. It deliberately leaves the shared
+`~/.ai-passport.json` untouched because other hosts may still use the device.
 
 **Manual install in the ChatGPT desktop app**
 
@@ -380,14 +384,14 @@ app's own uninstall leaves the marketplace registration, hook trust records and
 
    <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="Trusting the bundled hooks">
 
-4. Send any message — a new conversation, or the next message in an existing one; when no device is configured, the first hook event after install opens the `/passport` setup page using the machine-wide marker.
+4. Send any message — a new conversation, or the next message in an existing one; when no device is configured and the machine-wide onboarding marker is still unused, the first hook event after install opens the `/passport` setup page.
 
    <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="First session triggers the setup page">
 
-When no device is configured, the first Codex message after install (and after a plugin
-update) opens the bundled `/passport` setup page in the system browser via the machine-wide
-marker — a new conversation works, and so does the next message in an existing
-conversation. Connect the device over USB-C and configure Wi-Fi. Reopen it later with
+When no device is configured and the machine-wide onboarding marker is still unused, the
+first Codex message after install (and after a plugin update) opens the bundled `/passport`
+setup page in the system browser. A new conversation works, and so does the next message in
+an existing conversation. Connect the device over USB-C and configure Wi-Fi. Reopen it later with
 `node codex-plugin/setup-web.mjs --open`, or pair explicitly without the page:
 `node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]` (`--clear` only
 clears the active selection). The plugin no longer scans `/24` or writes
@@ -479,13 +483,13 @@ CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)) runs these on 
 ## Security
 
 - DSH, Kimi Code, Claude Code, Codex, and OpenClaw each start their own `127.0.0.1` loopback setup-server on demand; Hermes runs a protocol-compatible Python stdlib loopback service. OpenClaw does not register `/passport` on the Gateway; use the session-scoped URL from `openclaw agent-notice url`.
-- Every setup-server generates a high-entropy session capability per launch, delivered to the page only through the URL fragment and required in `X-Passport-Capability`; write operations also require the page-injected CSRF token. They validate Host/Origin, Content-Type and body size, and set CSP/nosniff/no-store. The general config API never returns tokens; viewing a saved token requires an explicit, short-lived, single-use two-step grant. Capability/CSRF defend against web pages, not against other processes under the same OS account (an explicit threat boundary).
+- Every setup-server generates a high-entropy session credential at launch and delivers it to the page through the URL fragment. The credential remains valid until that setup service exits; it is not consumed by a single request. Keep it with the initiating user and their local browser, and never store it in the repository or logs or pass it to third parties. API calls require it in `X-Passport-Capability`; write operations also require the page-injected CSRF token. They validate Host/Origin, Content-Type and body size, and set CSP/nosniff/no-store. The general config API never returns device tokens, and token values are not written to logs. Only the setup page can display a token, and viewing a saved token requires an explicit, short-lived, single-use two-step grant; a newly generated token is shown to the user during provisioning. Capability/CSRF defend against web pages, not against other processes under the same OS account (an explicit threat boundary).
 - Scan targets are chosen by the server from local interfaces (virtual/VPN interfaces are excluded with a warning); pages cannot submit arbitrary targets. An IP obtained from USB provisioning is accepted only inside that provisioning session, bound to the serial-confirmed deviceId, as a private IPv4:8080 address.
 - Wi-Fi credentials move only from the page to the device over USB serial.
-- The device URL and per-device token are stored only in the shared `~/.ai-passport.json`, with best-effort 0700/0600 permissions (Windows relies on the user-profile ACL). Legacy host files are only migrated, never rewritten; logs and pages never print tokens or Wi-Fi passwords. Pending transactions live under `~/.ai-passport/pending/` and are persisted before touching the device.
+- `~/.ai-passport.json` is the authoritative device store (active selection, saved URLs and per-device tokens), with best-effort 0700/0600 permissions (Windows relies on the user-profile ACL). Tokens can also exist in legacy host configs retained for rollback, pending transactions under `~/.ai-passport/pending/`, `AGENT_NOTICE_*` environment overrides, CLI `--token` arguments where supported, and on Windows in Codex's short-lived background launcher when a token override is passed. Legacy host files are never rewritten; pending transactions are persisted before the device is touched. Wi-Fi passwords are not stored or logged.
 - Device tokens accept only 1–79 bytes of visible ASCII (0x21–0x7E); spaces, control characters, non-ASCII and oversized values are rejected by software/firmware, never truncated.
 - On HTTP 401 the hosts keep the shared config and record a rate-limited `token-invalid` issue in `~/.ai-passport/device-issues.json` (no token). `--status`, `/agent-notice status`, `openclaw agent-notice status` and the setup page point the user to re-pair.
-- The device HTTP API is intended for a trusted LAN. Set a token before exposing the device beyond that network.
+- The device HTTP API is intended for a trusted LAN. Do not expose it directly to the public internet. A token provides LAN access control, not transport encryption, and `/api/v1/health` and `/api/v1/status` remain unauthenticated. For remote access, use a VPN or a controlled TLS reverse proxy.
 
 ## Acknowledgements
 

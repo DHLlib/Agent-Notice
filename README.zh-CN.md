@@ -70,11 +70,13 @@
 | **DeepSeek Harness (DSH)** | ✅ 已验证 | [`dsh-plugin/`](dsh-plugin) |
 | **Kimi Code** | ✅ 已验证 | [`kimi-code-plugin/`](kimi-code-plugin) |
 | **Claude Code** | ⚠️ 实验性 | [`claude-code-plugin/`](claude-code-plugin) |
-| **OpenClaw** | ✅ 已验证 | [`openclaw-plugin/`](openclaw-plugin) |
+| **OpenClaw** | ⚠️ 实验性 | [`openclaw-plugin/`](openclaw-plugin) |
 | **OpenAI Codex** | ✅ 已验证 | [`codex-plugin/`](codex-plugin) |
 | **Hermes** | ⚠️ 实验性 | [`hermes-plugin/`](hermes-plugin) |
 
-DeepSeek Harness、Kimi Code、OpenClaw 和 Codex 均已在固件 **0.4.4** 上完成端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、宿主提供时的 `/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件已在真实 OpenClaw 宿主中安装，并完成端到端验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Codex 已在 ChatGPT 桌面版中完成验证：hook 安装、hook 信任授予、真实会话在看板上出现并由运行中变为完成、以及 daemon 推送到设备。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。固件 **0.4.5** 将看板扩展到 8 个来源 / 16 个会话，8 个来源槽全满时拒绝新来源而不是挤掉活跃来源，并让两个看板页面都支持滚动；容量、来源准入、TTL 回收和滚动均已在真机验证。以上是共享设备配置/setup-server 改造之前的验证结果；新的共享配置、迁移、配对 token 状态机和 setup-server 安全由自动化测试覆盖，尚未在真实宿主与真机 USB 上重新端到端验收。
+状态表示宿主支持成熟度；各项验证的范围见下方说明。
+
+在共享设备配置/setup-server 改造之前，DeepSeek Harness、Kimi Code、OpenClaw 和 Codex 在固件 **0.4.4** 上完成过端到端验证：会话追踪、`Agent/项目` 分组、运行/完成/失败颜色、宿主提供时的 `/passport` 配网页，以及多 Agent 看板合并。OpenClaw 插件曾在真实 OpenClaw 宿主中安装并完成验证：插件安装、局域网自动发现、看板推送，以及由 Gateway 提供的 `/passport` 配网页。Codex 曾在 ChatGPT 桌面版中完成验证：hook 安装、hook 信任授予、真实会话在看板上出现并由运行中变为完成、以及 daemon 推送到设备。Claude Code 和 Hermes 为实验性支持：状态机与 hook 适配已测试，但尚未在真实宿主中加载验证。固件 **0.4.5** 将看板扩展到 8 个来源 / 16 个会话，8 个来源槽全满时拒绝新来源而不是挤掉活跃来源，并让两个看板页面都支持滚动；容量、来源准入、TTL 回收和滚动均已在真机验证。新的共享配置、迁移、配对 token 状态机和 setup-server 安全由自动化测试覆盖，尚未在真实宿主与真机 USB 上重新端到端验收。
 
 固件 **0.4.6** 增加共享设备配置所需的设备协议：`apiVersion: 2`、稳定的 `deviceId`、fail-closed 的 `tokenState`/`tokenRequired`、只读 `/api/v1/auth`、串口 `token.clear` 和显式的队列满错误。固件宿主测试与 ESP-IDF 5.5.3 构建已通过，`setup/flasher/` 中的固件产物和 `firmware/agent-notice.patch` 已同步到 0.4.6；但新配网流程在真实宿主、浏览器 Web Serial 和真机上的验收仍待完成。
 
@@ -164,9 +166,9 @@ python -m http.server 8790 --bind 127.0.0.1 --directory setup
 
 烧录页会写入 bootloader、分区表和应用程序；不会擦除 NVS，所以 Wi-Fi 设置可以保留。ESP Web Tools 已经内置在 `setup/flasher/esp-web-tools/`，页面不依赖 CDN。Wi-Fi 密码只在浏览器和设备 USB 串口之间传递，不经过任何 Agent 或模型。
 
-### 3. 安装任意 Agent 适配器
+### 3. 共享设备配置与配对
 
-安装你实际使用的宿主插件。六个宿主现在共用同一份本机设备配置 `%USERPROFILE%\.ai-passport.json`（macOS/Linux 为 `~/.ai-passport.json`）和同一套配对规则，不再由宿主自动扫描 `/24` 或自动写入私有配置。每个宿主按需启动自己的 loopback setup-server，提供由 `packages/shared/src/web` 生成的同一份 `/passport` 配网页（Hermes 用 Python 实现协议兼容的 setup-server，页面资源仍来自同一份源）。页面提供【识别 COM】和【网络扫描】：串口配网必须由用户点击触发浏览器串口选择器，网络配对只验证/保存设备已有 token。旧固件（缺少 `apiVersion`/`deviceId`/`tokenState`）需要先升级。新的共享配置/配对流程已由自动化测试覆盖，但尚未在真实宿主和真机 USB 上完成端到端验收。
+六个宿主现在共用同一份本机设备配置 `%USERPROFILE%\.ai-passport.json`（macOS/Linux 为 `~/.ai-passport.json`）和同一套配对规则，不再由宿主自动扫描 `/24` 或自动写入私有配置。每个宿主按需启动自己的 loopback setup-server，提供由 `packages/shared/src/web` 生成的同一份 `/passport` 配网页（Hermes 用 Python 实现协议兼容的 setup-server，页面资源仍来自同一份源）。页面提供【识别 COM】和【网络扫描】：串口配网必须由用户点击触发浏览器串口选择器，网络配对只验证/保存设备已有 token。旧固件（缺少 `apiVersion`/`deviceId`/`tokenState`）需要先升级。新的共享配置/配对流程已由自动化测试覆盖，但尚未在真实宿主和真机 USB 上完成端到端验收。
 
 <details>
 <summary>或者从源码编译固件</summary>
@@ -211,10 +213,10 @@ http://127.0.0.1:<setup-port>/passport
 ```text
 /plugins install <kimi-code-plugin 的绝对路径>
 /plugins enable agent-notice
-/plugins reload
+/reload
 ```
 
-启动一个 Kimi Code 会话。未配置设备时，安装/更新后的首次会话会按全机器级 marker 启动 `/passport` 配网页并在浏览器打开一次；多个宿主安装在同一台机器上也只弹一次。之后用命令或设置手动打开。不需要安装 DSH。
+启动一个 Kimi Code 会话。仅当尚未配置设备且全机器级首次引导 marker 尚未被占用时，安装/更新后的首次会话才会启动 `/passport` 配网页并在浏览器打开一次；多个宿主安装在同一台机器上也只弹一次。如果页面没有自动打开，用下面的命令手动打开。不需要安装 DSH。
 
 之后重新打开配网页：
 
@@ -254,7 +256,7 @@ claude plugin install agent-notice@agent-notice
 /plugin install agent-notice@agent-notice
 ```
 
-安装后启动新会话。首次 `SessionStart` 会自动打开配网页；之后可用：
+安装后启动新会话。仅当尚未配置设备且全机器级首次引导 marker 尚未被占用时，首次 `SessionStart` 才会尝试自动打开配网页；否则用下面的命令手动打开：
 
 ```text
 /agent-notice:setup
@@ -268,7 +270,7 @@ node claude-code-plugin/setup-web.mjs --open
 
 Claude Code 会向 hook 传入 `CLAUDE_PLUGIN_DATA`，会话状态和 setup 描述符保存在该目录；设备配置和其他宿主共享 `~/.ai-passport.json`，旧 `config.json` 会被迁移并保留。详见 [claude-code-plugin/README.md](claude-code-plugin/README.md)。
 
-#### OpenClaw
+#### OpenClaw（实验性）
 
 把 [`openclaw-plugin/`](openclaw-plugin) 作为本地插件安装：
 
@@ -279,7 +281,7 @@ openclaw plugins enable agent-notice
 
 `--force` 是必需的：本地路径不是 ClawHub 来源；`--accept-capabilities` 用于接受读取会话内容的权限声明。如果插件之前处于禁用状态，重新安装会保留禁用状态，需要显式执行 `openclaw plugins enable agent-notice`。
 
-直接运行 `openclaw agent-notice url`：插件会按需启动自己的 loopback setup-server 并打印带 `#cap=...` 一次性会话能力的地址。插件不再在 Gateway 进程内提供页面，也不再注册 `/passport` 路由（向未经能力认证的本机调用方重定向带 `#cap` 的地址会绕过会话能力保护）。插件不再自动扫描 `/24` 或写 `~/.openclaw/agent-notice.json`（旧文件只作为迁移输入保留）。远端/容器 Gateway 不支持本机共享流程。
+直接运行 `openclaw agent-notice url`：插件会按需启动自己的 loopback setup-server 并打印带 `#cap=...` 会话能力的地址（本次 setup 服务运行期间有效）。插件不再在 Gateway 进程内提供页面，也不再注册 `/passport` 路由（向未经能力认证的本机调用方重定向带 `#cap` 的地址会绕过会话能力保护）。插件不再自动扫描 `/24` 或写 `~/.openclaw/agent-notice.json`（旧文件只作为迁移输入保留）。远端/容器 Gateway 不支持本机共享流程。
 
 卸载后会残留一个被禁用的 `plugins.entries.agent-notice` 配置项，用 `openclaw config unset plugins.entries.agent-notice` 删除。Gateway 已不再注册 `/passport`；如果该路径显示的是 Gateway 的 Control UI 兜底页，说明没有使用插件本机 setup-server 的地址。请使用 `openclaw agent-notice url` 打印的地址，并检查本机页面里的 `passport-host`。
 
@@ -314,8 +316,9 @@ marketplace。安装脚本依次注册该 marketplace、安装 `agent-notice@age
 Codex 自己的 app-server RPC（`hooks/list` → `config/batchWrite`）授予插件 hook 信任
 （插件 hook 默认 untrusted，Codex 会静默丢弃未信任的 hook；ChatGPT 桌面版在插件详情页提供「全部信任」），并删掉
 旧版写入 `~/.codex/hooks.json` 的 handler。安装后插件会出现在 ChatGPT 的插件页；没看到
-就重启应用。彻底卸载请运行 `node codex-plugin/uninstall.mjs`——应用自带的卸载会留下
-marketplace 注册、hook 信任记录和 `~/.codex/agent-notice/`。
+就重启应用。要移除 Codex 侧安装，请运行 `node codex-plugin/uninstall.mjs`；它会清理
+marketplace 注册、hook 信任记录、插件缓存和 `~/.codex/agent-notice/`。它不会修改共享的
+`~/.ai-passport.json`，因为其他宿主可能仍在使用该设备。
 
 **手动安装（ChatGPT 桌面版）**
 
@@ -331,11 +334,11 @@ marketplace 注册、hook 信任记录和 `~/.codex/agent-notice/`。
 
    <img src="codex-plugin/assets/install/03-trust-hooks.png" width="560" alt="全部信任 hooks">
 
-4. 新建会话或继续一个旧会话，发送任意消息；未配置时安装后的第一条 hook 事件会按全机器级 marker 用系统浏览器打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；未配置且全机器级首次引导 marker 尚未被占用时，安装后的第一条 hook 事件会按全机器级 marker 用系统浏览器打开 `/passport` 配置页。
 
    <img src="codex-plugin/assets/install/04-open-setup.png" width="560" alt="首次会话打开配置页">
 
-未配置时，安装/更新后的第一条 Codex 消息（新会话或继续旧会话都行）会按全机器级 marker 在系统浏览器打开随包的
+未配置且全机器级首次引导 marker 尚未被占用时，安装/更新后的第一条 Codex 消息（新会话或继续旧会话都行）会按全机器级 marker 在系统浏览器打开随包的
 `/passport` 配置页，用 USB-C 数据线连接设备即可配网或保存地址。之后可以用
 `node codex-plugin/setup-web.mjs --open` 重新打开；也可以不用页面做显式网络配对：
 `node codex-plugin/setup.mjs --url http://<ip>:8080 [--token <token>]`（`--clear` 只清除当前设备选择）。
@@ -420,14 +423,14 @@ CI（[`.github/workflows/tests.yml`](.github/workflows/tests.yml)）在每次 pu
 
 ## 安全
 
-- DSH、Kimi Code、Claude Code、Codex、OpenClaw 按需各自启动只绑定 `127.0.0.1` 的 loopback setup-server；Hermes 使用 Python stdlib 实现同协议的 loopback 服务。OpenClaw 不在 Gateway 上注册 `/passport`，从 `openclaw agent-notice url` 获取带一次性能力的本机地址。
-- setup-server 每次启动生成高熵会话能力（只在 URL fragment 交付页面），API 要求 `X-Passport-Capability`；写操作再要求页面注入的 CSRF token；校验 Host/Origin、Content-Type 和请求体大小，设置 CSP/nosniff/no-store。通用配置 API 不返回 token；token 查看需要用户显式操作、短时、单次、两段授权。能力/CSRF 只能防网页，不防同一系统账户下的其他进程（明确威胁边界）。
+- DSH、Kimi Code、Claude Code、Codex、OpenClaw 按需各自启动只绑定 `127.0.0.1` 的 loopback setup-server；Hermes 使用 Python stdlib 实现同协议的 loopback 服务。OpenClaw 不在 Gateway 上注册 `/passport`，从 `openclaw agent-notice url` 获取带本次 setup 服务会话能力的本机地址。
+- setup-server 每次启动生成高熵会话凭据，通过 URL fragment 交给页面。该凭据在本次 setup 服务退出前一直有效，不是单次请求消费；只交给发起安装的用户及其本机浏览器，不要存入仓库、日志或转给第三方。API 要求 `X-Passport-Capability`；写操作再要求页面注入的 CSRF token；校验 Host/Origin、Content-Type 和请求体大小，设置 CSP/nosniff/no-store。通用配置 API 不返回设备 token，token 值不写入日志。只有 setup 页面可以显示 token：查看已保存 token 需要用户显式、短时、单次的两段授权；新生成的 token 会在配网流程中向用户显示。能力/CSRF 只能防网页，不防同一系统账户下的其他进程（明确威胁边界）。
 - 网络扫描目标由服务端从本机接口决定，排除虚拟/VPN 网卡并提示；页面不能提交任意目标。串口配网返回的 IP 只能在 provisioning 会话内、绑定串口确认的 deviceId 且为私网 IPv4:8080 时提交。
 - Wi-Fi 凭据只从页面通过 USB 串口写入设备。
-- 设备 URL 和按设备保存的 token 只保存在共享 `~/.ai-passport.json`，目录/文件尽量收紧为 0700/0600（Windows 依赖用户目录 ACL）；旧宿主配置只迁移不回写，不进入本仓库。日志和页面不打印 token/Wi-Fi 密码；待完成事务保存到 `~/.ai-passport/pending/`，先落盘再写设备。
+- `~/.ai-passport.json` 是设备配置的权威存储（当前设备选择、已保存地址和按设备 token），目录/文件尽量收紧为 0700/0600（Windows 依赖用户目录 ACL）。token 还可能出现在保留作回滚的旧宿主配置、`~/.ai-passport/pending/` 待完成事务、`AGENT_NOTICE_*` 环境覆盖、支持 `--token` 的 CLI 参数，以及 Windows 上 Codex 传入 token 覆盖时短暂创建的启动用 `.cmd` 中。旧宿主配置不会被改写；待完成事务先落盘再写设备。Wi-Fi 密码不保存、不写日志。
 - 设备 token 只接受 1–79 字节可见 ASCII（0x21–0x7E）；空格、控制字符、非 ASCII 和超长值由软件/固件拒绝，不会截断。
 - 设备返回 401 时宿主不清除共享配置，而是把 `token-invalid` 限频记录到 `~/.ai-passport/device-issues.json`（不含 token）；`--status`、`/agent-notice status`、`openclaw agent-notice status` 和配网页会提示打开配网页重新配对。
-- 设备 HTTP API 面向可信局域网。如果要暴露到局域网之外，请先设置 token。
+- 设备 HTTP API 面向可信局域网，不要直接暴露到公网。token 只提供局域网访问控制，不提供传输加密，且 `/api/v1/health`、`/api/v1/status` 始终免鉴权。需要远程访问时，请使用 VPN 或带 TLS 的受控反向代理。
 
 ## 致谢
 

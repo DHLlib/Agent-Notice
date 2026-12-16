@@ -3,7 +3,7 @@
 把 OpenClaw 会话状态推送到 FoloToy AI Passport 看板。
 
 > 实验性：基于 OpenClaw 插件 SDK 的 `definePluginEntry` / `api.on` 接口实现。
-> 已在 OpenClaw 2026.12.10 中实际加载，4 个 typed hook 与 lifecycle 事件订阅均注册成功。
+> 旧版已在 OpenClaw 2026.12.10 中实际加载，4 个 typed hook 与 lifecycle 事件订阅均注册成功；当前共享配网改造后的流程尚未在真实宿主完成端到端复验。
 
 ## 安装
 
@@ -17,6 +17,8 @@ openclaw plugins enable agent-notice
 如果插件之前处于禁用状态，重新安装不会自动把它改回启用，`plugins enable` 这一步不能省略。
 安装后用 `openclaw agent-notice url` 取得配置页地址。`--accept-capabilities` 会接受读取会话
 内容的权限声明；如果 typed hook 没有运行，再检查 `plugins.entries.agent-notice.hooks.allowConversationAccess`。
+
+使用前确认设备已刷入 Agent Notice **0.4.6+** 固件，并与宿主处于同一 2.4 GHz 局域网。
 
 插件清单：
 
@@ -84,7 +86,7 @@ OpenClaw 的 `before_agent_run` / `agent_end` 是 attempt 级 hook：一次执�
 
 ```bash
 openclaw agent-notice url
-# http://127.0.0.1:<setup-port>/passport#cap=<一次性会话能力>
+# http://127.0.0.1:<setup-port>/passport#cap=<本次 setup 服务会话凭据>
 ```
 
 命令会按需启动本机 setup-server 并输出描述符里的完整 URL（含 `#cap=`）。插件不在
@@ -117,5 +119,5 @@ Gateway 进程内提供页面/API，也**不再注册 `/passport` 路由**：向
 ## 测试
 
 ```bash
-node --test openclaw-plugin/test/board.test.mjs openclaw-plugin/test/discover.test.mjs
+node --test openclaw-plugin/test/board.test.mjs openclaw-plugin/test/discover.test.mjs openclaw-plugin/test/setup-route.test.mjs
 ```

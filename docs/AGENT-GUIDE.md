@@ -30,25 +30,36 @@
 3. **不要自己猜 DSH / setup 服务端口。**
    - DSH：用 `passport_setup` 工具，或设置页的打开按钮。
    - Kimi：用 `/agent-notice:setup`，它会复用或替换 setup 服务。
-   - Claude Code / Codex：用 `/agent-notice:setup` 或 `setup-web.mjs --open`。
+   - Claude Code：用 `/agent-notice:setup`；Codex：用 `node codex-plugin/setup-web.mjs --open`（没有斜杠命令）。
    - OpenClaw：用 `openclaw agent-notice url`，它会按需启动本机 loopback setup-server。
    - Hermes：用 `/agent-notice setup` 或 `hermes agent-notice setup`。
    - 需要调试时读描述文件，不要硬编码 `8787`。
 
    六家的配网页路径都是 `/passport`。每个宿主按需启动自己的 loopback setup-server
    （默认从 8787 顺延，DSH 使用进程内服务/系统分配端口）。描述文件里的 `url` 是
-   唯一准确地址，可能带 `#cap=...` 一次性会话能力片段，必须完整交给用户。
+   唯一准确地址，可能带 `#cap=...` 本次 setup 服务会话凭据；该凭据在本次服务运行期间有效，
+   必须完整交给发起安装的用户用于本机浏览器，不要截断、长期保存或转给他人。
 
-4. **不要把凭据写进仓库或聊天。**
+4. **不要把设备凭据写进仓库或聊天。**
    设备 URL、token、Wi-Fi 密码都属于用户本地数据。六个宿主共享
    `~/.ai-passport.json`（Windows 为 `%USERPROFILE%\.ai-passport.json`），
-   只有 setup-server/配对内核写入；宿主私有旧配置文件只作为迁移输入保留。
+   由 setup-server/配对内核写入；宿主私有旧配置文件只作为迁移输入保留，但可能仍含旧 token。
+   token 还可能存在于 pending、环境覆盖和 Windows Codex 的临时启动文件中；不要为了排障复制或转发这些文件。
+   配网页会话凭据按第 3 条只交给发起安装的用户；不要把它当设备 token 或公开分享。
 
 5. **不要操作 FoloToy 的上游远程仓库。**
    固件源码的个人远程是 `DHLlib/AI-Passport-Firmware`；
    插件仓库是 `DHLlib/Agent-Notice`。
 
 6. **没有用户明确要求，不要刷机、不要推送远程、不要改配置。**
+
+7. **完成条件。**
+   Agent 只能提醒用户刷机，不能自行刷写固件。只有设备已刷入 **0.4.6 或更高版本**、
+   插件已加载、设备已完成 2.4 GHz Wi-Fi 配网并配对成功，才能报告设备已就绪；
+   未刷固件时先按独立 `setup/` 页面或 `firmware/README.md` 引导用户刷机。
+   未配网时，可在独立 `setup/` 页面先完成 Wi-Fi，或在安装宿主插件后通过配网页完成（token 操作仅限 USB）。
+   无法直接读取设备状态时，让用户确认或在配网页/`GET /api/v1/health` 核对固件版本和
+   `apiVersion`/`deviceId`/`tokenState`，不要臆测。
 
 ---
 
@@ -59,9 +70,9 @@
 | 使用 DeepSeek Harness | 安装 `dsh-plugin/`，使用 DSH 工具或设置页 |
 | 使用 Kimi Code | 安装 `kimi-code-plugin/`，使用 `/agent-notice:setup` |
 | 使用 Claude Code | 安装 `claude-code-plugin/`（实验性），使用 `/agent-notice:setup` |
-| 使用 OpenClaw | 安装 `openclaw-plugin/`，用 `openclaw agent-notice url` 取本机配置页地址 |
+| 使用 OpenClaw | 安装 `openclaw-plugin/`（实验性），用 `openclaw agent-notice url` 取本机配置页地址 |
 | 使用 Hermes | 安装 `hermes-plugin/`（实验性），用 `/agent-notice setup` 或 `hermes agent-notice setup` 打开 Python setup-server 配网页（原生 Windows 支持；WSL2/Docker/Termux/远端不支持） |
-| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`，运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；未配置时安装后的首次消息会按全机器级 marker 打开配置页 |
+| 使用 Codex（ChatGPT 桌面版 / Codex CLI） | 安装 `codex-plugin/`，运行 `node codex-plugin/install.mjs`，或在 ChatGPT 插件页添加本仓库为市场后安装并点「全部信任」；未配置且全机级 marker 未占用时，安装后的首次消息会按 marker 打开配置页 |
 | 只写自己的 Agent | 直接调用设备 HTTP API，不需要安装插件 |
 | 还没有刷固件 | 先按 `setup/flasher/` 或 `firmware/README.md` 刷入最新固件（当前 0.4.6；共享配网需 0.4.6+） |
 
@@ -106,7 +117,7 @@ codex / ChatGPT 桌面版   → Codex
 | `passport_notify` | 发送一次性通知卡片 |
 
 `passport_setup` 会直接调用系统浏览器，不需要用户知道 DSH 端口或 setup 服务端口。
-工具结果里会包含配网页 URL；如果 URL 带 `#cap=...` 片段，这是本次 setup 服务的一次性会话能力，必须完整返回给用户。
+工具结果里会包含配网页 URL；如果 URL 带 `#cap=...` 片段，这是本次 setup 服务启动生成的访问凭据（只在该服务运行期间有效），必须完整返回给用户，不要截掉、长期保存或转发给无关人员。
 
 DSH 自己端口上的 `/passport` 受 DSH 会话鉴权保护，系统浏览器打开会得到 401；
 它不是配网入口，不要手动拼这个地址。DSH 端口现在只保留插件设置页使用的桥接 API
@@ -132,7 +143,7 @@ passport_setup
 2. 选择正确的串口。
 3. 输入 2.4 GHz Wi-Fi SSID 和密码。
 4. 点击保存并连接。
-5. 等设备重启并联网。
+5. 等待设备连接 Wi-Fi 并返回 IP 地址。
 
 不要代用户填写 Wi-Fi 密码。
 
@@ -185,7 +196,7 @@ DSH 旧的 credentials 记录会自动迁移并保留作为回滚来源。
 /reload
 ```
 
-安装后第一次 Kimi 会话会自动打开一次配网页。
+仅当尚未配置设备且全机级首次引导 marker 尚未被占用时，安装后第一次 Kimi 会话才会尝试自动打开配网页。
 之后使用命令重新打开：
 
 ```text
@@ -204,7 +215,7 @@ DSH 旧的 credentials 记录会自动迁移并保留作为回滚来源。
 
 配网页的实际地址会在后台服务启动后写入
 `~/.kimi-code/agent-notice/setup-web.json` 的 `url` 字段；需要把地址发给用户时读取该字段。
-`url` 可能带 `#cap=...` 一次性会话能力，必须完整返回（包含 fragment）。
+`url` 可能带 `#cap=...` 本次 setup 服务会话凭据，必须完整返回（包含 fragment）；不要长期保存或转发给无关人员。
 
 ### 3.3 手动网络配对
 
@@ -215,8 +226,10 @@ node <plugin-root>/setup.mjs --url http://<device-ip>:8080
 ```
 
 这条命令只走只读 health/auth 验证、保存已有 token（可选 `--token`）并发送一次测试通知；
-网络流程不会生成、改写或清除设备端 token。设备没有 token 时可用 `--token` 或先走 USB 配网。
+网络流程不会生成、改写或清除设备端 token。设备已设置 token 但本机尚未保存时，可用 `--token`
+提供该 token；要启用、更换或清除设备 token 必须通过 USB 配网（设备保持开放时不需要 `--token`）。
 `--clear` 只清除当前设备选择，保留已保存设备和 token；`--status` 打印共享配置摘要。
+使用 `--token` 时 token 可能出现在 shell 历史或进程列表；优先使用配网页或共享配置。
 旧版 `~/.kimi-code/agent-notice/config.json` 会被自动迁移到共享配置，文件保留作回滚。
 
 ### 3.4 停止 daemon
@@ -267,7 +280,7 @@ claude plugin install agent-notice@agent-notice
 /plugin install agent-notice@agent-notice
 ```
 
-安装后启动新会话。首次 `SessionStart` 会自动打开配网页；之后可用：
+安装后启动新会话。仅当尚未配置设备且全机级首次引导 marker 尚未被占用时，首次 `SessionStart` 才会尝试自动打开配网页；否则用下面的命令手动打开：
 
 ```text
 /agent-notice:setup
@@ -303,7 +316,7 @@ SessionEnd        → 移除
 
 ---
 
-## 5. OpenClaw
+## 5. OpenClaw（实验性）
 
 ### 5.1 安装
 
@@ -322,7 +335,7 @@ openclaw plugins enable agent-notice
 地址由插件按需启动的 loopback setup-server 提供，例如：
 
 ```text
-http://127.0.0.1:<setup 端口>/passport#cap=<一次性会话能力>
+http://127.0.0.1:<setup 端口>/passport#cap=<本次 setup 服务会话凭据>
 ```
 
 不要猜端口，直接运行：
@@ -353,7 +366,7 @@ AGENT_NOTICE_DEVICE_URL=http://<device-ip>:8080
 AGENT_NOTICE_TOKEN=            # 设备没设 token 就留空
 ```
 
-未配置时首次 hook/启动会按全机器级 marker 启动一次 setup 引导；之后用上面的 URL 命令手动打开。
+仅当未配置且全机级 marker 尚未被占用时，首次 hook/启动才会按 marker 启动一次 setup 引导；否则用上面的 URL 命令手动打开。
 
 ### 5.4 卸载残留
 
@@ -373,13 +386,19 @@ openclaw config unset plugins.entries.agent-notice
 
 ### 6.1 安装
 
-把 `hermes-plugin/` 复制到 Hermes 的插件目录，目录名必须是 `agent-notice`：
+优先通过 Hermes CLI 安装：
 
-```text
-~/.hermes/plugins/agent-notice/
+```bash
+hermes plugins install <Agent-Notice 的绝对路径>/hermes-plugin
 ```
 
-然后在 `~/.hermes/config.yaml` 的 `plugins.enabled` 里启用：
+如果 CLI 不可用，把 `hermes-plugin/` 复制到 Hermes 用户插件目录下的 `agent-notice/`：
+
+- 原生 Windows 默认：`%LOCALAPPDATA%\hermes\plugins\agent-notice/`
+- POSIX 默认：`~/.hermes/plugins/agent-notice/`
+- 设置了 `HERMES_HOME` 时：`%HERMES_HOME%\plugins\agent-notice/`（POSIX 为 `$HERMES_HOME/plugins/agent-notice/`）
+
+然后在对应数据根的 `config.yaml`（原生 Windows 默认 `%LOCALAPPDATA%\hermes\config.yaml`，POSIX 默认 `~/.hermes/config.yaml`）的 `plugins.enabled` 里启用：
 
 ```yaml
 plugins:
@@ -427,7 +446,7 @@ hermes agent-notice setup # CLI 子命令
 ```
 
 命令会按需启动本机 loopback setup-server 并返回带 `#cap=...` 的地址，需要完整交给用户。
-首个会话 hook 会按全机器级 marker 做一次首次引导；`register(ctx)` 不阻塞启动。
+仅当未配置设备且全机级首次引导 marker 尚未被占用时，首个会话 hook 才会尝试自动打开配网页；否则用上面的命令手动打开。`register(ctx)` 不阻塞启动。
 WSL2、Docker、Termux、SSH 远端和远端 Gateway 不共享用户目录、USB 与系统浏览器，
 必须明确拒绝本机共享流程。
 
@@ -464,15 +483,15 @@ node codex-plugin/install.mjs
 1. **插件** → 右上角**添加** → **添加插件市场**，来源填仓库的绝对路径（例如 `D:\Project\AI-passport\Agent-Notice`），点**添加市场**；
 2. 在插件列表里点 **Agent Notice** 右侧的 **+** 安装；
 3. 进入插件详情页，点**全部信任**（4 个 hook 必须信任后才会运行）；
-4. 新建会话或继续一个旧会话，发送任意消息；安装后的第一条 hook 事件会自动打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；仅当尚未配置设备且全机级首次引导 marker 尚未被占用时，安装后的第一条 hook 事件才会尝试自动打开 `/passport` 配置页；否则用下面的命令手动打开。
 
-卸载用 `node codex-plugin/uninstall.mjs`：它还会清掉 marketplace 注册、`[hooks.state]` 信任记录、插件缓存和 `~/.codex/agent-notice/`（加 `--keep-data` 保留设备地址）。ChatGPT 插件页的卸载只会删掉插件条目和缓存，上述残留不会自动清。
+要清理 Codex 侧安装，用 `node codex-plugin/uninstall.mjs`：它还会清掉 marketplace 注册、`[hooks.state]` 信任记录、插件缓存和 `~/.codex/agent-notice/`；加 `--keep-data` 只保留旧版 `config.json`。它不会修改共享的 `~/.ai-passport.json`，其他宿主仍可能继续使用该设备。ChatGPT 插件页的卸载只会删掉插件条目和缓存，上述残留不会自动清。
 
 ### 7.2 配置设备
 
 插件自带 `/passport` 配置页：`setup-web.mjs` 使用 shared 的 setup-server，页面是生成到 `codex-plugin/setup-page/` 的静态文件，随插件包分发。
 
-- **未配置时安装/更新后的第一条消息**（新会话或旧会话里发都行）会按全机器级 marker 在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
+- **未配置且全机级首次引导 marker 尚未被占用时**，安装/更新后的第一条消息（新会话或旧会话里发都行）会在系统浏览器打开配置页，用 USB-C 数据线连接设备即可配网或保存地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
 - 也可以不用页面，做显式网络配对（只读验证 + 保存已有 token）：
 
@@ -480,6 +499,8 @@ node codex-plugin/install.mjs
 node codex-plugin/setup.mjs --url http://<device-ip>:8080 --token <token>
 node codex-plugin/setup.mjs --clear
 ```
+
+`setup.mjs --token` 会让 token 出现在进程参数/命令历史中；优先使用配网页或共享配置。
 
 设备配置保存在共享的 `~/.ai-passport.json`；旧版 `~/.codex/agent-notice/config.json`
 会被迁移并保留。插件不再自动扫描 `/24` 或自动写入宿主配置。环境变量必须成对使用：
@@ -551,10 +572,16 @@ http://<device-ip>:8080
 ```bash
 curl http://<device-ip>:8080/api/v1/health
 curl http://<device-ip>:8080/api/v1/status
+curl -H 'X-Passport-Token: <token>' http://<device-ip>:8080/api/v1/auth
 ```
 
-`/health` 返回固件版本、Wi-Fi 状态和 IP。
+`/health` 返回固件版本、`apiVersion`（当前为 `2`）、`deviceId`、`tokenState`、
+`tokenRequired`、Wi-Fi 状态和 IP。
 `/status` 返回电量、电压和串口状态。
+`/auth` 是只读的 token 验证端点：匹配或设备开放返回 `200`，缺失/错误返回 `401`，
+token 读取失败返回 `503`；不会发送通知。
+`/health` 和 `/status` 不需要 token；缺少 `apiVersion`/`deviceId`/`tokenState` 的旧固件
+不支持共享配网。
 
 ### 8.2 发送通知
 
@@ -572,6 +599,9 @@ curl -X POST http://<device-ip>:8080/api/v1/notify \
 | `title` | 是 | 标题，最多 64 字节 |
 | `summary` | 否 | 内容，最多 300 字节 |
 | `status` | 否 | `success` / `error` / `info` |
+
+`POST /api/v1/notify` 成功入队返回 `202`。通知队列固定为 8 条，不会丢弃旧通知；
+队列满时 HTTP 返回 `503`，串口 `notify` 返回 `{"ok":false,"error":"queue full"}`。
 
 ### 8.3 推送会话看板
 
@@ -627,6 +657,10 @@ X-Passport-Token: <token>
 ```
 
 `/api/v1/health` 和 `/api/v1/status` 不需要 token。
+`/api/v1/auth` 检查设备 token。token 必须是 1–79 字节可见 ASCII（`0x21`–`0x7E`）；
+设备没有设置或清除 token 的 HTTP 端点，只能通过 USB 串口的 `config.set`/`token.clear`
+操作。网络配对只读验证已有 token。`tokenState: "error"` 时受保护接口返回 `503`，
+不会退化为开放访问；缺失或错误的 token 返回 `401`。
 
 ---
 
@@ -656,22 +690,29 @@ yield end 保持 `running`，避免长会话反复出现 done → running → do
 
 ## 10. 验证清单
 
-全部通过才算完成：
+安装完成后，只检查当前宿主及实际安装的宿主；不要为了满足清单去安装其余插件。
 
-- [ ] DSH / Kimi / Claude Code / OpenClaw / Hermes / Codex 插件已安装并启用
-- [ ] 配网页已在系统浏览器打开过（六个宿主都提供 `/passport` 配网页）
+- [ ] 当前要使用的宿主插件已安装并启用（DSH / Kimi Code / Claude Code / OpenClaw / Hermes / Codex 中对应一项）
+- [ ] 设备已刷入 Agent Notice 0.4.6 或更高版本固件
 - [ ] 设备已连接 2.4 GHz Wi-Fi
-- [ ] `GET /api/v1/health` 返回 `ok: true`
-- [ ] 共享配置 `%USERPROFILE%\.ai-passport.json`（POSIX：`~/.ai-passport.json`）中
-      `activeDeviceId` 指向设备；`/passport/api/config` 不返回明文 token
-- [ ] 各宿主的旧配置文件（DSH 凭证 / kimi / claude / codex / openclaw / hermes）已迁移并保留
+- [ ] `GET /api/v1/health` 返回 `ok: true`、`apiVersion: 2`，且 `tokenState`/`tokenRequired` 与设备状态一致
+- [ ] 若走共享配置/配网页流程：当前宿主的配网页已在系统浏览器打开过，共享配置
+      `%USERPROFILE%\.ai-passport.json`（POSIX：`~/.ai-passport.json`）中 `activeDeviceId` 指向设备，
+      且 `/passport/api/config` 不返回明文 token
+- [ ] 若只用 CLI 显式网络配对或完整环境变量覆盖：配对命令成功，或 `AGENT_NOTICE_DEVICE_URL`/
+      `AGENT_NOTICE_TOKEN` 成对设置（开放设备也需显式空 token），没有半截覆盖警告，
+      且设备 `/api/v1/auth` 返回 `200`（或预期状态）
+- [ ] 当前宿主的旧配置文件（如果存在）已迁移并保留；未安装宿主的旧文件无需检查
 - [ ] `/passport` 页面能打开（地址里的 `#cap=...` 未截断），显示的是本插件页面
 - [ ] 发起一个真实会话，看板出现 `Agent/Project`
 - [ ] 会话结束后状态变为 `done`，颜色为绿色
-- [ ] 多 Agent 同时运行时看板不闪烁
+- [ ] 如果安装了多个宿主并同时运行，看板不闪烁
+
+以下宿主专属项仅在实际安装该宿主时检查：
+
 - [ ] Claude Code：`CLAUDE_PLUGIN_DATA` 下生成了 `state.json`（实验性）
 - [ ] OpenClaw：`openclaw agent-notice url` 能打印本机 loopback 地址，Gateway 日志没有插件加载报错
-- [ ] Hermes：`~/.hermes/config.yaml`（或 Windows 数据根）的 `plugins.enabled` 含 `agent-notice`，hook 无异常；`/agent-notice setup` 能返回配网页地址
+- [ ] Hermes：对应数据根的 `config.yaml` 中 `plugins.enabled` 含 `agent-notice`，hook 无异常；`/agent-notice setup` 能返回配网页地址
 - [ ] Codex：发起真实会话后 `~/.codex/agent-notice/state.json` 已生成并更新
 - [ ] Codex：共享配置中有当前设备，或设置了完整 URL+token 环境变量
 - [ ] Codex：设备显示 `Codex/项目`
@@ -710,12 +751,12 @@ node packages/shared/build.mjs --check
 | 设备开放但本地仍有 token | `tokenRequired=false` | 页面确认“接受开放模式并清空本地 token”，或通过 USB 重新启用 token |
 | 看板没有内容 | 是否只推了 `idle` | 推 `running` / `done` / `error` |
 | 看板 20 秒后消失 | source 是否停止推送 | 保持 5 秒心跳 |
-| 401 invalid token | 请求是否带 `X-Passport-Token` | 加 header 或清空设备 token |
+| 401 invalid token | 请求是否带 `X-Passport-Token` | 加正确 header；如确需关闭 token，只能在 USB 配网/串口流程中显式执行 `token.clear` |
 | 413 body too large | 请求体是否超过 2048 字节 | 减少 session 数量或缩短标签 |
 | Kimi 重装报 `EBUSY` | daemon 是否占用插件目录 | 先 `daemon.mjs --stop` 再重装 |
 | Kimi hook 5 秒超时 | 插件版本是否过旧 | 更新插件；推送由 daemon 负责 |
 | Codex 插件 hook 装了但没反应 | `~/.codex/config.toml` 的 `[hooks.state."agent-notice@agent-notice:…"]` 是否带 `trusted_hash`；安装后是否重启过 ChatGPT 桌面版 | 未信任的 hook 会被 Codex 静默丢弃；重新运行 `node codex-plugin/install.mjs` 授予信任，再重启应用 |
-| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | 各 JS 宿主的 setup 服务在 30 分钟无请求、插件文件被删除后 ≤5 秒或进程结束时退出；Hermes Python setup 服务同样 30 分钟空闲退出；都不是就先怀疑旧版本 |
+| setup 服务一直不退出 | 页面是否已关、插件是否已卸载 | DSH 的进程内 setup 服务随插件卸载或 DSH 退出而关闭；其余 JS 宿主的独立 setup 进程在 30 分钟无请求、插件文件被删除后 ≤5 秒或进程结束时退出；Hermes Python setup 服务在 30 分钟空闲后退出；都不是就先怀疑旧版本 |
 | 配网页关掉后串口仍被占用 | 配置页是否还开着、后端是否已经停了 | 配置页在连续 3 次健康检查失败后会主动断开串口；否则先关页面或结束 setup 进程，再重连 |
 | `/agent-notice:setup` 很慢 | Kimi 模型首 token 延迟 | 看 Kimi 日志；插件脚本只占约 1 秒 |
 | 设备离线 | `health` 是否可达 | 检查 Wi-Fi、IP、防火墙 |
@@ -727,8 +768,9 @@ node packages/shared/build.mjs --check
 ### 安装完成后
 
 ```text
-插件已安装。配网页地址：<setup-url>（包含 #cap= 时不要删掉）。
-请用 USB-C 数据线连接设备，然后在系统 Chrome/Edge 中完成 Wi-Fi 配网。
+插件已安装。设备状态：<固件 0.4.6+？/ Wi-Fi 已配？/ 已配对？>；待完成：<缺失步骤>。
+配网页地址：<setup-url>（包含 #cap= 时不要删掉）。
+请用 USB-C 数据线连接设备，然后在系统 Chrome/Edge 中完成需要的配网/配对步骤。
 Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 ```
 
@@ -739,14 +781,15 @@ Wi-Fi 密码只会在配网页和 USB 串口之间传递，不会发给我。
 在 Kimi Code / Claude Code 中执行 /agent-notice:setup，
 或在 OpenClaw 中运行 openclaw agent-notice url 后打开那个地址。
 Hermes 中执行 /agent-notice setup（或终端 hermes agent-notice setup）打开配网页。
-Codex 的配置页会在未配置时安装后的第一条消息按全机器级 marker 自动打开；
+Codex 的配置页会在未配置且全机级 marker 尚未被占用时，按安装后的第一条消息自动打开；
 也可以用 node codex-plugin/setup-web.mjs --open 重新打开，或运行 node codex-plugin/setup.mjs --url ... 做显式网络配对。
 ```
 
 ### 验证完成
 
 ```text
-已验证：设备在线，插件已连接，看板能显示 running/done/error。
+已验证：设备已刷入 Agent Notice 0.4.6+ 固件，已连接 2.4 GHz Wi-Fi 并配对成功，
+插件已连接，看板能显示 running/done/error。
 Wi-Fi 密码没有进入对话或日志。
 ```
 

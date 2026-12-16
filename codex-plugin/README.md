@@ -15,7 +15,7 @@ Codex 插件 hooks
   → 看板：Codex/项目、会话、运行/完成/失败
 ```
 
-状态机、看板协议、配置存储、局域网发现、设置服务器都复用 `packages/shared`，本插件只做 payload 映射、Codex 侧安装与配置页。
+状态机、看板协议、配置存储和设置服务器都复用 `packages/shared`，本插件只做 payload 映射、Codex 侧安装与配置页。
 
 ## 要求
 
@@ -56,7 +56,7 @@ node codex-plugin/install.mjs
 
    ![全部信任 hooks](assets/install/03-trust-hooks.png)
 
-4. 新建会话或继续一个旧会话，发送任意消息；安装后的第一条 hook 事件会自动用系统浏览器打开 `/passport` 配置页。
+4. 新建会话或继续一个旧会话，发送任意消息；仅当尚未配置设备且全机级首次引导 marker 尚未被占用时，安装后的第一条 hook 事件才会尝试自动打开 `/passport` 配置页；否则运行 `node codex-plugin/setup-web.mjs --open`。
 
    ![首次会话打开配置页](assets/install/04-open-setup.png)
 
@@ -68,7 +68,7 @@ ChatGPT 插件页或 `codex plugin remove` 的卸载只会移除 `[plugins."agen
 
 - `[marketplaces.agent-notice]` 注册（marketplace 可以承载多个插件，Codex 不会判断能否一并删除）
 - `[hooks.state."agent-notice@agent-notice:…"]` 信任记录
-- `~/.codex/agent-notice/` 插件数据（设备地址、状态、daemon 文件）
+- `~/.codex/agent-notice/` 插件数据（旧设备配置、状态、daemon 文件）
 
 用仓库里的卸载脚本一次清掉：
 
@@ -76,13 +76,15 @@ ChatGPT 插件页或 `codex plugin remove` 的卸载只会移除 `[plugins."agen
 node codex-plugin/uninstall.mjs
 ```
 
-它会停掉后台 daemon / 配置页服务、卸载插件、移除 marketplace、删掉信任记录、删掉插件缓存和 `~/.codex/agent-notice/`（连同设备地址配置）。只想保留设备地址时加 `--keep-data`。
+它会停掉后台 daemon / 配置页服务、卸载插件、移除 marketplace、删掉信任记录、删掉插件缓存和 `~/.codex/agent-notice/`。它不会修改共享的 `~/.ai-passport.json`：设备选择、已保存地址和 token 仍可供其他宿主使用。只想保留旧版 `~/.codex/agent-notice/config.json` 时加 `--keep-data`；该选项仍会清理运行文件。
+
+若要让本机停止使用该设备，可在配网页或运行 `node codex-plugin/setup.mjs --clear` 清除当前设备选择（已保存设备和 token 仍保留）。要彻底移除保存的 token，需先确认其他宿主不再使用，再编辑或删除共享配置中的对应条目，并通过 USB 重新生成或清除设备端 token。
 
 ## 配置设备
 
 插件自带 `/passport` 配置页（`setup-web.mjs` + 生成到 `setup-page/` 的静态页面，页面与其它宿主的设置页同一份源）。
 
-- **未配置时安装/更新后的第一条消息**（新会话或旧会话里发都行）会按全机器级 marker 在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
+- **未配置且全机级首次引导 marker 尚未被占用时**，安装/更新后的第一条消息（新会话或旧会话里发都行）会在系统浏览器打开配置页：用 USB-C 数据线连接设备即可配网或保存设备地址；
 - 想再次打开：在仓库根目录运行 `node codex-plugin/setup-web.mjs --open`；
 - 也可以不用页面，做显式网络配对（只读验证 + 保存已有 token，不改写设备 token）：
 
@@ -133,6 +135,7 @@ AGENT_NOTICE_NO_OPEN=1         # 跳过自动打开浏览器（CI / 测试用）
 ## 已知限制
 
 - **Windows 上 hook 命令不能带引号**：Codex 按空格拆命令行且不剥引号；插件 hook 用 `node ${PLUGIN_ROOT}/hooks/agent-notice.mjs`，所以插件缓存路径（即用户目录）含空格时无法执行。
+- **token 的环境覆盖**：若设置了 `AGENT_NOTICE_TOKEN`，Windows 后台启动会把必要环境写入随机临时 `.cmd`，启动后立即删除；文件存在期间，同账户的其他进程可能读取。`setup.mjs --token` 也会让 token 出现在命令行参数或历史中。优先使用配网页或共享配置；这些副本仍在同一 OS 账户威胁边界内。
 - 没有错误事件，也没有 `SessionEnd`：`Stop` 无法区分成功和失败，插件无法把某次会话标成失败。
 - 标签只能取首条 prompt；Codex hooks 不暴露会话标题。
 - 子 Agent 的事件也会经过 hooks；目前无法区分，主会话与子会话会各自占一行。
@@ -156,10 +159,10 @@ node --test codex-plugin/test/core.test.mjs
 ```text
 .codex-plugin/plugin.json   插件清单（名称、版本、interface、hooks 入口）
 hooks/hooks.json            4 个事件 → node ${PLUGIN_ROOT}/hooks/agent-notice.mjs
-hooks/agent-notice.mjs      hook 入口；读 stdin，写状态，必要时拉起 daemon，首次自动打开配置页
+hooks/agent-notice.mjs      hook 入口；读 stdin，写状态，必要时拉起 daemon；未配置且 marker 未占用时首次自动打开配置页
 lib/core.mjs                payload → 统一事件；状态、配置、daemon 管理
 lib/background.mjs          后台进程启动（Windows 走 WMI，POSIX 走 detached spawn）
-lib/onboarding.mjs          未配置时首次事件按全机器级 marker 自动打开配置页
+lib/onboarding.mjs          未配置且 marker 未占用时，首次事件按全机级 marker 自动打开配置页
 setup-web.mjs               /passport 配置页服务（shared/setup-server）
 setup-page/                 配置页生成产物（build.mjs，勿手改）
 setup.mjs                   显式网络配对 CLI（--url / --token / --clear / --status；不自动发现）

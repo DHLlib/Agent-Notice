@@ -40,7 +40,7 @@ claude plugin install agent-notice@agent-notice
 
 ## 配网
 
-未配置设备时，首次 `SessionStart` 会按全机器级 marker 自动打开配置页（多个宿主只弹一次）。也可以手动运行：
+仅当尚未配置设备且全机器级 marker 尚未被占用时，首次 `SessionStart` 会按全机器级 marker 自动打开配置页（多个宿主只弹一次）。也可以手动运行：
 
 ```text
 /agent-notice:setup
@@ -83,7 +83,7 @@ onboarding.json    # 旧版宿主 marker（新引导使用全机器级 ~/.ai-pas
 ```
 
 设备配置与其他宿主共享 `~/.ai-passport.json`（Windows 为 `%USERPROFILE%\.ai-passport.json`）。
-`setup-web.json` 的 `url` 可能带 `#cap=...` 一次性会话能力，返回给用户时必须保留完整 URL。
+`setup-web.json` 的 `url` 可能带 `#cap=...` 本次 setup 服务会话凭据，返回给用户时必须保留完整 URL；不要长期保存或转发给无关人员。
 
 没有 `CLAUDE_PLUGIN_DATA` 时回退到：
 
