@@ -7,7 +7,8 @@
 // 不会清理：
 //   - [marketplaces.agent-notice] 注册（marketplace 可承载多个插件）
 //   - [hooks.state."agent-notice@agent-notice:…"] 信任记录
-//   - ~/.codex/agent-notice/ 插件数据（设备地址、状态、daemon 文件）
+//   - ~/.codex/agent-notice/ 插件数据（旧设备配置、状态、daemon 文件）
+// 共享的 ~/.ai-passport.json 不会被修改；其他宿主可能仍在使用该设备。
 // 这个脚本把上述内容连同后台进程一起清掉。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -118,6 +119,7 @@ function main() {
   const stillThere = fs.existsSync(configPath)
     ? fs.readFileSync(configPath, 'utf8').split(/\r?\n/).filter((line) => line.includes('agent-notice'))
     : []
+  console.log('shared config: untouched (~/.ai-passport.json)')
   console.log(`verify: config mentions agent-notice: ${stillThere.length > 0}`)
   console.log('done')
 }
